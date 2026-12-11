@@ -122,7 +122,8 @@ select tests.ok($q$insert into contacts (id, event_id, name, phone) values ('c1'
 select tests.ok($q$insert into pledges (id, event_id, contact_id, amount) values ('p1', 'ev1', 'c1', 100000)$q$, 'committee adds a pledge');
 select tests.ok($q$insert into payments (id, event_id, amount, recorded_by) values ('pay1', 'ev1', 50000, 'b0000000-0000-0000-0000-00000000000b')$q$, 'committee records a payment');
 select tests.ok($q$insert into budget_items (id, event_id, description) values ('b1', 'ev1', 'Ukumbi')$q$, 'committee adds a budget item');
-select tests.ok($q$insert into messages (id, event_id, contact_id, channel, body) values ('m1', 'ev1', 'c1', 'sms', 'Asante')$q$, 'committee queues a message');
+select tests.refused($q$insert into messages (id, event_id, contact_id, channel, body) values ('m0', 'ev1', 'c1', 'sms', 'Asante')$q$, 'messages are only added through queue_messages (which spends credits)');
+select tests.is($q$select queue_messages('ev1', 'sms', 'thank_you', '[{"id": "m1", "contact_id": "c1", "body": "Asante"}]')$q$, 1, 'committee queues a message and spends one credit');
 select tests.refused($q$insert into messages (id, event_id, contact_id, channel, body, status) values ('m2', 'ev1', 'c1', 'sms', 'x', 'sent')$q$, 'cannot add a message as already sent');
 select tests.refused($q$update messages set status = 'sent' where id = 'm1'$q$, 'committee cannot mark messages sent');
 select tests.ok($q$insert into audit (id, event_id, actor_id, action) values ('a1', 'ev1', 'b0000000-0000-0000-0000-00000000000b', 'add_contact')$q$, 'committee writes audit');

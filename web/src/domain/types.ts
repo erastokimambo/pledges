@@ -129,6 +129,10 @@ export interface MessageDoc {
   kind: MessageKind;
   body: string;
   status: 'queued' | 'sending' | 'sent' | 'failed';
+  /** Credits this message cost (refunded if it fails). Set by the server. */
+  credits?: number;
+  error?: string;
+  sentAt?: string;
   createdAt: string;
 }
 

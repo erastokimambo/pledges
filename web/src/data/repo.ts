@@ -1,7 +1,8 @@
 // The single data-access layer. Pages and hooks talk only to this interface.
 // Moving from Firestore to PostgreSQL later means writing one new implementation of it.
 
-import type { CollectionMap, CollectionName, ID } from '../domain/types';
+import type { Channel, CollectionMap, CollectionName, ID, MessageKind } from '../domain/types';
+import { NotEnoughCredits, messageCredits } from '../domain/messages';
 
 export type Unsubscribe = () => void;
 export type NewDoc<T> = Omit<T, 'id' | 'createdAt'> & { id?: ID; createdAt?: string };
@@ -26,6 +27,11 @@ export interface DataStore {
   /** Site-wide settings such as public pricing: anyone can read, only super admins can write. */
   getSetting?<T>(key: string): Promise<T | null>;
   setSetting?<T extends object>(key: string, value: T): Promise<void>;
+  /**
+   * Queues messages for an event and spends its credits, all or nothing (see messageCredits).
+   * Throws NotEnoughCredits when the event cannot afford them. Returns the credits spent.
+   */
+  queueMessages(eventId: ID, channel: Channel, kind: MessageKind, items: { contactId: ID; body: string }[]): Promise<number>;
   /** Join events this verified email was invited to (committee invites). */
   claimInvites?(uid: string, email: string): Promise<number>;
 }
@@ -41,3 +47,23 @@ export const shortCode = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 };
+
+/**
+ * queueMessages for stores without a server (demo and the retiring Firestore store): checks and spends
+ * credits in the browser. The Supabase store does the same in one database transaction instead.
+ */
+export async function queueMessagesLocally(
+  store: Pick<DataStore, 'get' | 'createMany' | 'update'>,
+  eventId: ID, channel: Channel, kind: MessageKind, items: { contactId: ID; body: string }[],
+): Promise<number> {
+  const ev = await store.get('events', eventId);
+  if (!ev) throw new Error('Event not found');
+  const left = channel === 'sms' ? ev.smsCredits : ev.whatsappCredits;
+  const docs = items.map((i) => ({ eventId, contactId: i.contactId, channel, kind, body: i.body, status: 'queued' as const }));
+  const needed = docs.reduce((n, d) => n + messageCredits(channel, d.body), 0);
+  if (needed > left) throw new NotEnoughCredits(channel, needed, left);
+  if (!needed) return 0;
+  await store.createMany('messages', docs);
+  await store.update('events', eventId, channel === 'sms' ? { smsCredits: left - needed } : { whatsappCredits: left - needed });
+  return needed;
+}

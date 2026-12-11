@@ -2,7 +2,7 @@
 // Same interface as the Firestore store.
 
 import type { CollectionMap, CollectionName, ID } from '../domain/types';
-import { type DataStore, type NewDoc, newId } from './repo';
+import { type DataStore, type NewDoc, newId, queueMessagesLocally } from './repo';
 import { seedDemo } from './seed';
 
 const KEY = 'epp-demo-v1';
@@ -93,6 +93,9 @@ export function createLocalStore(): DataStore {
     },
     async setSetting(key, value) {
       try { localStorage.setItem(`epp-setting-${key}`, JSON.stringify(value)); } catch { /* ignore */ }
+    },
+    async queueMessages(eventId, channel, kind, items) {
+      return queueMessagesLocally(this, eventId, channel, kind, items);
     },
   } satisfies DataStore;
 }
