@@ -56,6 +56,7 @@ export default function Cards() {
           { key: 'hc', label: 'Headcount', align: 'right', render: (c) => c.headcount },
           { key: 'side', label: 'Side', render: (c) => (c.side === 'in_laws' ? "In-laws' side" : 'Our side') },
           { key: 'rsvp', label: 'RSVP', render: (c) => ({ yes: 'Coming', no: 'Not coming', pending: 'Waiting' })[c.rsvp ?? 'pending'] },
+          { key: 'in', label: 'Checked in', align: 'right', render: (c) => (c.checkedIn ? `${c.checkedIn} / ${c.headcount}` : '—') },
           { key: 'code', label: 'Code', render: (c) => <Box component="span" sx={{ fontFamily: 'monospace' }}>{c.code}</Box>, text: (c) => c.code },
           { key: 'edit', label: '', render: (c) => <Button size="small" onClick={(e) => { e.stopPropagation(); setEdit(c); }}>Edit</Button> },
         ]}
