@@ -9,6 +9,15 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { encrypt, decrypt, mask, verifyTotp } from './crypto.js';
 import { providers } from './providers.js';
+import { sendQueued } from './jobs.js';
+
+// Fail loudly in the logs (but keep serving /health) when required settings are missing.
+for (const name of ['MASTER_KEY', 'JOB_SECRET', 'ALLOWED_ORIGINS']) {
+  if (!process.env[name]) console.warn(`WARNING: ${name} is not set. See server/README.md.`);
+}
+if (process.env.MASTER_KEY && Buffer.from(process.env.MASTER_KEY, 'base64').length !== 32) {
+  console.warn('WARNING: MASTER_KEY must be 32 random bytes, base64-encoded (openssl rand -base64 32).');
+}
 
 initializeApp();
 const db = getFirestore();
@@ -41,7 +50,7 @@ async function user(req) {
 
 const requireSuperAdmin = async (req, res, next) => {
   const u = await user(req);
-  if (!u?.superAdmin) return res.status(403).json({ error: 'Super admin only' });
+  if (!u?.superAdmin || !u.email_verified) return res.status(403).json({ error: 'Super admin only' });
   req.user = u;
   next();
 };
@@ -74,6 +83,21 @@ app.put('/admin/integrations/:provider', requireSuperAdmin, requireOtp, async (r
   await ref.set({ fields, updatedAt: FieldValue.serverTimestamp(), updatedBy: req.user.uid });
   await db.collection('audit').add({ eventId: '_platform', actorId: req.user.uid, action: 'update_integration', target: req.params.provider, createdAt: new Date().toISOString() });
   res.json(Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, mask(v)])));
+});
+
+/** Sends one test message with the saved keys, so a super admin can check them right away. */
+app.post('/admin/integrations/:provider/test', requireSuperAdmin, requireOtp, async (req, res) => {
+  const send = providers[req.params.provider];
+  if (!send) return res.status(404).json({ error: 'This provider cannot send messages' });
+  const phone = String(req.body?.phone ?? '').trim();
+  if (!phone) return res.status(400).json({ error: 'Enter a phone number to send the test to' });
+  try {
+    await send(await settingsFor(req.params.provider), { phone, body: 'Pledges test message. Ujumbe wa majaribio.' });
+  } catch (e) {
+    return res.status(502).json({ error: String(e?.message ?? e) });
+  }
+  await db.collection('audit').add({ eventId: '_platform', actorId: req.user.uid, action: 'test_integration', target: req.params.provider, createdAt: new Date().toISOString() });
+  res.json({ ok: true });
 });
 
 async function settingsFor(provider) {
@@ -122,24 +146,16 @@ app.post('/me/claim-invites', async (req, res) => {
 // ---- Message sending job (Cloud Scheduler, every few minutes) ----
 app.post('/jobs/send-messages', async (req, res) => {
   if (!process.env.JOB_SECRET || req.headers['x-job-secret'] !== process.env.JOB_SECRET) return res.sendStatus(403);
-  const queued = await db.collection('messages').where('status', '==', 'queued').limit(200).get();
-  const settings = {};
-  let sent = 0, failed = 0;
-  for (const m of queued.docs) {
-    const ch = m.get('channel');
-    try {
-      settings[ch] ??= await settingsFor(ch);
-      const contact = await db.doc(`contacts/${m.get('contactId')}`).get();
-      if (contact.get('optedOut')) throw new Error('opted out');
-      await providers[ch](settings[ch], { phone: contact.get('phone'), body: m.get('body') });
-      await m.ref.update({ status: 'sent', sentAt: new Date().toISOString() });
-      sent++;
-    } catch (e) {
-      await m.ref.update({ status: 'failed', error: String(e.message ?? e) });
-      failed++;
-    }
-  }
-  res.json({ sent, failed });
+  const out = await sendQueued({ db, providers, settingsFor });
+  console.log('send-messages', JSON.stringify(out));
+  res.json(out);
+});
+
+// JSON errors instead of Express's HTML page; details stay in the logs.
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  if (res.headersSent) return;
+  res.status(err.status ?? 500).json({ error: err.expose ? err.message : 'Server error' });
 });
 
 const port = Number(process.env.PORT ?? 8080);
