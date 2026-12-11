@@ -16,11 +16,11 @@ const en = {
 
 const sw: typeof en = {
   app: 'Michango',
-  nav: { dashboard: 'Muhtasari', contacts: 'Wachangiaji', pledges: 'Ahadi', payments: 'Malipo', budget: 'Bajeti', cards: 'Kadi', messages: 'Ujumbe', reports: 'Ripoti', committee: 'Kamati', events: 'Matukio yangu', admin: 'Msimamizi mkuu' },
-  common: { add: 'Ongeza', save: 'Hifadhi', cancel: 'Ghairi', delete: 'Futa', edit: 'Hariri', import: 'Ingiza', export: 'Hamisha', search: 'Tafuta', name: 'Jina', phone: 'Simu', amount: 'Kiasi', status: 'Hali', date: 'Tarehe', total: 'Jumla', signOut: 'Toka', confirm: 'Thibitisha', close: 'Funga', undo: 'Rudisha' },
-  totals: { pledged: 'Ahadi', collected: 'Zilizokusanywa', outstanding: 'Zinazodaiwa', budget: 'Bajeti', spent: 'Zilizolipwa kwa watoa huduma', gap: 'Makusanyo dhidi ya bajeti', unallocated: 'Hazijalinganishwa' },
-  status: { pledged: 'Ameahidi', part_paid: 'Amelipa sehemu', paid: 'Amelipa', overpaid: 'Amezidisha', matched: 'Imelinganishwa', review: 'Kagua', unmatched: 'Haijalinganishwa' },
-  groups: { family: 'Familia', friends: 'Marafiki', colleagues: 'Wafanyakazi wenzangu', church: 'Kanisa', in_laws: 'Upande wa wakwe', other: 'Wengine' },
+  nav: { dashboard: 'Muhtasari', contacts: 'Wachangiaji', pledges: 'Ahadi', payments: 'Malipo', budget: 'Bajeti', cards: 'Kadi', messages: 'Ujumbe', reports: 'Ripoti', committee: 'Kamati', events: 'Shughuli zangu', admin: 'Msimamizi mkuu' },
+  common: { add: 'Ongeza', save: 'Hifadhi', cancel: 'Ghairi', delete: 'Futa', edit: 'Badilisha', import: 'Ingiza', export: 'Pakua', search: 'Tafuta', name: 'Jina', phone: 'Namba ya simu', amount: 'Kiasi', status: 'Hali', date: 'Tarehe', total: 'Jumla', signOut: 'Ondoka', confirm: 'Thibitisha', close: 'Funga', undo: 'Rudisha' },
+  totals: { pledged: 'Ahadi', collected: 'Makusanyo', outstanding: 'Salio la ahadi', budget: 'Bajeti', spent: 'Malipo kwa watoa huduma', gap: 'Makusanyo dhidi ya bajeti', unallocated: 'Bado hazijatambuliwa' },
+  status: { pledged: 'Ameahidi', part_paid: 'Amelipa sehemu', paid: 'Amelipa', overpaid: 'Amelipa zaidi', matched: 'Imetambuliwa', review: 'Inahitaji uhakiki', unmatched: 'Haijatambuliwa' },
+  groups: { family: 'Familia', friends: 'Marafiki', colleagues: 'Wafanyakazi wenza', church: 'Kanisa', in_laws: 'Upande wa wakwe', other: 'Wengine' },
 };
 
 let saved: string | null = null;
