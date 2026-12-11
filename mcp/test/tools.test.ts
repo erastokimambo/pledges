@@ -143,7 +143,7 @@ describe('messages and credits', () => {
     const { call, store } = await connect(COMMITTEE);
     const dry = (await call('queue_messages', { eventId: 'ev1', channel: 'sms', dryRun: true })).data;
     expect(dry).toMatchObject({ recipients: 2, creditsLeft: 2 });
-    expect(dry.sample).toMatch(/^Habari John, kumbukumbu ya ahadi yako ya Harusi ev1: umeahidi TZS 100,000/);
+    expect(dry.sample).toMatch(/^Habari John, tunakukumbusha ahadi yako ya Harusi ev1: uliahidi TZS 100,000/);
     expect(dry.sample).toMatch(/STOP kujiondoa$/);
 
     const r = (await call('queue_messages', { eventId: 'ev1', channel: 'sms' })).data;
