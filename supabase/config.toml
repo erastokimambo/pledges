@@ -1,0 +1,3 @@
+# Supabase CLI settings. The hosted project is linked with:
+#   supabase link --project-ref zxxhsiklfjsgodenpgqu
+project_id = "pledges"
