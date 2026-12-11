@@ -41,11 +41,11 @@ export default function Pledges() {
     <>
       <PageHeader
         title={t('nav.pledges')}
-        subtitle="Sorted by the largest balance still owed."
+        subtitle={t('pledges.subtitle')}
         actions={<Button variant="contained" onClick={() => setEdit({ contact: null })}>{t('common.add')}</Button>}
       />
       <ToggleButtonGroup size="small" exclusive value={filter} onChange={(_, v) => v && setFilter(v)} sx={{ mb: 2, flexWrap: 'wrap' }}>
-        <ToggleButton value="all">All</ToggleButton>
+        <ToggleButton value="all">{t('more.all')}</ToggleButton>
         {(['pledged', 'part_paid', 'paid', 'overpaid'] as const).map((s) => <ToggleButton key={s} value={s}>{t(`status.${s}`)}</ToggleButton>)}
       </ToggleButtonGroup>
       <DataTable
@@ -55,14 +55,14 @@ export default function Pledges() {
           { key: 'name', label: t('common.name'), render: (r) => r.contact?.name ?? '—', text: (r) => r.contact?.name ?? '' },
           { key: 'phone', label: t('common.phone'), render: (r) => (r.contact ? formatPhone(r.contact.phone) : ''), text: (r) => r.contact?.phone ?? '' },
           { key: 'amount', label: t('totals.pledged'), align: 'right', render: (r) => money(r.amount) },
-          { key: 'got', label: 'Paid', align: 'right', render: (r) => money(r.got) },
-          { key: 'bal', label: 'Balance', align: 'right', render: (r) => money(Math.max(0, r.balance)) },
-          { key: 'due', label: 'Due', render: (r) => date(r.dueOn) },
+          { key: 'got', label: t('more.paid'), align: 'right', render: (r) => money(r.got) },
+          { key: 'bal', label: t('more.balance'), align: 'right', render: (r) => money(Math.max(0, r.balance)) },
+          { key: 'due', label: t('more.due'), render: (r) => date(r.dueOn) },
           { key: 'st', label: t('common.status'), render: (r) => <StatusChip status={r.st} label={t(`status.${r.st}`)} /> },
         ]}
       />
       <Dialog open={!!edit} onClose={() => setEdit(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{edit?.id ? 'Edit pledge' : 'Record a pledge'}</DialogTitle>
+        <DialogTitle>{edit?.id ? t('pledges.edit') : t('pledges.add')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Autocomplete
@@ -70,10 +70,10 @@ export default function Pledges() {
               getOptionLabel={(c) => `${c.name} · ${formatPhone(c.phone)}`}
               value={edit?.contact ?? null}
               onChange={(_, v) => setEdit({ ...edit, contact: v })}
-              renderInput={(p) => <TextField {...p} label="Contact" />}
+              renderInput={(p) => <TextField {...p} label={t('more.contact')} />}
             />
-            <TextField label="Amount (TZS)" type="number" value={edit?.amount ?? ''} onChange={(e) => setEdit({ ...edit, amount: Number(e.target.value) })} />
-            <TextField label="Promised payment date" type="date" value={edit?.dueOn ?? ''} onChange={(e) => setEdit({ ...edit, dueOn: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
+            <TextField label={t('more.amountTzs')} type="number" value={edit?.amount ?? ''} onChange={(e) => setEdit({ ...edit, amount: Number(e.target.value) })} />
+            <TextField label={t('pledges.dueDate')} type="date" value={edit?.dueOn ?? ''} onChange={(e) => setEdit({ ...edit, dueOn: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
           </Stack>
         </DialogContent>
         <DialogActions>

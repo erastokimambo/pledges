@@ -1,6 +1,7 @@
 import { Box, Paper, Stack, Typography, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, InputAdornment } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { tzs } from '../domain/money';
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -46,8 +47,9 @@ export interface Column<T> {
 }
 
 export function DataTable<T extends { id: string }>({
-  rows, columns, empty = 'Nothing here yet.', onRowClick, searchable = true,
+  rows, columns, empty, onRowClick, searchable = true,
 }: { rows: T[]; columns: Column<T>[]; empty?: string; onRowClick?: (r: T) => void; searchable?: boolean }) {
+  const { t } = useTranslation();
   const [q, setQ] = useState('');
   const filtered = useMemo(() => {
     if (!q.trim()) return rows;
@@ -59,7 +61,7 @@ export function DataTable<T extends { id: string }>({
       {searchable && (
         <Box sx={{ p: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
           <TextField
-            placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} sx={{ maxWidth: 320 }}
+            placeholder={t('table.search')} value={q} onChange={(e) => setQ(e.target.value)} sx={{ maxWidth: 320 }}
             slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> } }}
           />
         </Box>
@@ -80,7 +82,7 @@ export function DataTable<T extends { id: string }>({
               </TableRow>
             ))}
             {!filtered.length && (
-              <TableRow><TableCell colSpan={columns.length} sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>{empty}</TableCell></TableRow>
+              <TableRow><TableCell colSpan={columns.length} sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>{empty ?? t('table.empty')}</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
