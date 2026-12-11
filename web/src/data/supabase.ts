@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CollectionMap, CollectionName } from '../domain/types';
-import { type DataStore, newId } from './repo';
+import { type CheckInResult, type DataStore, newId } from './repo';
 
 // Supabase (Postgres) implementation of the DataStore. Access is enforced by the Row-Level Security
 // policies in supabase/migrations; this file only maps the app's camelCase documents to snake_case rows.
@@ -151,6 +151,23 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       const updatedAt = now();
       const { error } = await sb.from('settings').upsert({ key, value: { ...value, updatedAt }, updated_at: updatedAt });
       fail(error);
+    },
+
+    async checkIn(op) {
+      const { data, error } = await sb.rpc('check_in', { op_id: op.id, card_code: op.code, people: op.people, scanned_at: op.at });
+      fail(error);
+      const r = (data ?? {}) as Record<string, unknown>;
+      return {
+        status: r.status as CheckInResult['status'], cardId: r.card_id as string | undefined,
+        guestName: (r.guest_name as string | null) ?? undefined, headcount: r.headcount as number | undefined,
+        checkedIn: r.checked_in as number | undefined,
+      };
+    },
+
+    async undoCheckIn(opId) {
+      const { data, error } = await sb.rpc('undo_check_in', { op_id: opId });
+      fail(error);
+      return data == null ? null : Number(data);
     },
 
     async claimInvites() {
