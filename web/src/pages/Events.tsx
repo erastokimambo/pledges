@@ -6,11 +6,13 @@ import { store } from '../data';
 import { memberId } from '../data/repo';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
+import { useTranslation } from 'react-i18next';
 import type { EventType } from '../domain/types';
 
-const TYPES: [EventType, string][] = [['wedding', 'Wedding'], ['sendoff', 'Send-off'], ['kitchen_party', 'Kitchen party'], ['graduation', 'Graduation'], ['other', 'Other']];
+const TYPES: EventType[] = ['wedding', 'sendoff', 'kitchen_party', 'graduation', 'other'];
 
 export default function Events() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const nav = useNavigate();
   const { rows } = useCollection('events', null);
@@ -29,34 +31,34 @@ export default function Events() {
 
   return (
     <>
-      <PageHeader title="My events" subtitle="Each event runs for about six months, then becomes read-only." actions={<Button variant="contained" onClick={() => setOpen(true)}>New event</Button>} />
+      <PageHeader title={t('nav.events')} subtitle={t('events.subtitle')} actions={<Button variant="contained" onClick={() => setOpen(true)}>{t('events.new')}</Button>} />
       <DataTable
         rows={mine}
         onRowClick={(e) => nav(`/e/${e.id}`)}
-        empty="No events yet. Create your first one."
+        empty={t('events.empty')}
         columns={[
-          { key: 'name', label: 'Event', render: (e) => e.name, text: (e) => e.name },
-          { key: 'type', label: 'Type', render: (e) => TYPES.find((t) => t[0] === e.type)?.[1] },
-          { key: 'date', label: 'Date', render: (e) => date(e.date) },
-          { key: 'venue', label: 'Venue', render: (e) => e.venue, text: (e) => e.venue },
-          { key: 'status', label: 'Status', render: (e) => (e.status === 'active' ? 'Active' : 'Closed (read-only)') },
+          { key: 'name', label: t('more.event'), render: (e) => e.name, text: (e) => e.name },
+          { key: 'type', label: t('more.type'), render: (e) => t(`events.types.${e.type}`) },
+          { key: 'date', label: t('common.date'), render: (e) => date(e.date) },
+          { key: 'venue', label: t('more.venue'), render: (e) => e.venue, text: (e) => e.venue },
+          { key: 'status', label: t('common.status'), render: (e) => (e.status === 'active' ? t('events.active') : t('events.closed')) },
         ]}
       />
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
-        <DialogTitle>New event</DialogTitle>
+        <DialogTitle>{t('events.new')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField label="Event name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Harusi ya Neema & Daudi" />
-            <TextField select label="Type" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as EventType })}>
-              {TYPES.map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}
+            <TextField label={t('events.name')} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Harusi ya Neema & Daudi" />
+            <TextField select label={t('more.type')} value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as EventType })}>
+              {TYPES.map((v) => <MenuItem key={v} value={v}>{t(`events.types.${v}`)}</MenuItem>)}
             </TextField>
-            <TextField label="Date" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-            <TextField label="Venue" value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} />
+            <TextField label={t('common.date')} type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
+            <TextField label={t('more.venue')} value={f.venue} onChange={(e) => setF({ ...f, venue: e.target.value })} />
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpen(false)}>Cancel</Button>
-          <Button variant="contained" disabled={!f.name || !f.date} onClick={create}>Create</Button>
+          <Button onClick={() => setOpen(false)}>{t('common.cancel')}</Button>
+          <Button variant="contained" disabled={!f.name || !f.date} onClick={create}>{t('more.create')}</Button>
         </DialogActions>
       </Dialog>
     </>

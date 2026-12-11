@@ -43,14 +43,14 @@ export default function Contacts() {
     if (!edit?.name || !phone) return;
     if (edit.id) await store.update('contacts', edit.id, { name: edit.name, phone, group: edit.group ?? 'other' });
     else {
-      if (phones.has(phone)) { setMsg('A contact with that phone number already exists.'); return; }
+      if (phones.has(phone)) { setMsg(t('contacts.exists')); return; }
       await store.create('contacts', { eventId, name: edit.name, phone, group: edit.group ?? 'other' });
     }
     setEdit(null);
   }
 
   async function fromPhone() {
-    if (!picker) { setMsg('Picking from the phone works in Chrome on Android. On iPhone, share contacts as a vCard file and use Import.'); return; }
+    if (!picker) { setMsg(t('contacts.pickerUnsupported')); return; }
     const picked = await picker.select(['name', 'tel'], { multiple: true });
     const batch = newId();
     const docs = picked
@@ -59,7 +59,7 @@ export default function Contacts() {
       .map((p) => ({ eventId, name: p.name, phone: p.phone, group: 'other' as ContactGroup, importBatchId: batch }));
     await store.createMany('contacts', docs);
     setLastBatch(batch);
-    setMsg(`${docs.length} contacts added from the phone.`);
+    setMsg(t('contacts.addedFromPhone', { count: docs.length }));
   }
 
   async function undoImport() {
@@ -68,13 +68,13 @@ export default function Contacts() {
     const n = await store.removeWhere('contacts', eventId, 'importBatchId', lastBatch);
     await audit(eventId, user!.uid, 'undo_import', `${n} contacts`);
     setLastBatch(null);
-    setMsg(`Import undone: ${n} contacts removed.`);
+    setMsg(t('contacts.undone', { count: n }));
   }
 
   function exportAs(kind: 'csv' | 'vcf') {
     setExportEl(null);
     if (kind === 'csv')
-      downloadText('contacts.csv', toCsv(contacts.map((c) => ({ Name: c.name, Phone: formatPhone(c.phone), Group: t(`groups.${c.group}`), Pledged: pledgeTotal.get(c.id) ?? 0 }))));
+      downloadText('contacts.csv', toCsv(contacts.map((c) => ({ [t('common.name')]: c.name, [t('common.phone')]: formatPhone(c.phone), [t('more.group')]: t(`groups.${c.group}`), [t('totals.pledged')]: pledgeTotal.get(c.id) ?? 0 }))));
     else
       downloadText('contacts.vcf', contacts.map((c) => `BEGIN:VCARD\nVERSION:3.0\nFN:${c.name}\nTEL;TYPE=CELL:${c.phone}\nEND:VCARD`).join('\n'), 'text/vcard');
   }
@@ -83,9 +83,9 @@ export default function Contacts() {
     <>
       <PageHeader
         title={t('nav.contacts')}
-        subtitle={`${contacts.length} people`}
+        subtitle={t('contacts.people', { count: contacts.length })}
         actions={<>
-          <Button variant="outlined" onClick={fromPhone}>Add from phone</Button>
+          <Button variant="outlined" onClick={fromPhone}>{t('contacts.fromPhone')}</Button>
           <Button variant="outlined" onClick={() => setImportOpen(true)}>{t('common.import')}</Button>
           <Button variant="outlined" onClick={(e) => setExportEl(e.currentTarget)}>{t('common.export')}</Button>
           <Button variant="contained" onClick={() => setEdit({ group: 'family' })}>{t('common.add')}</Button>
@@ -95,19 +95,19 @@ export default function Contacts() {
         <MenuItem onClick={() => exportAs('csv')}>Excel / CSV</MenuItem>
         <MenuItem onClick={() => exportAs('vcf')}>vCard (.vcf)</MenuItem>
       </Menu>
-      {msg && <Alert severity="info" onClose={() => setMsg('')} sx={{ mb: 2 }} action={lastBatch ? <Button size="small" onClick={undoImport}>Undo import</Button> : undefined}>{msg}</Alert>}
+      {msg && <Alert severity="info" onClose={() => setMsg('')} sx={{ mb: 2 }} action={lastBatch ? <Button size="small" onClick={undoImport}>{t('contacts.undoImport')}</Button> : undefined}>{msg}</Alert>}
       <DataTable
         rows={contacts}
         onRowClick={(c) => setEdit(c)}
-        empty="No contacts yet. Add them one by one, import a file, or pick from the phone."
+        empty={t('contacts.empty')}
         columns={[
           { key: 'name', label: t('common.name'), render: (c) => c.name, text: (c) => c.name },
           { key: 'phone', label: t('common.phone'), render: (c) => formatPhone(c.phone), text: (c) => c.phone + ' ' + formatPhone(c.phone) },
-          { key: 'group', label: 'Group', render: (c) => t(`groups.${c.group}`), text: (c) => t(`groups.${c.group}`) },
+          { key: 'group', label: t('more.group'), render: (c) => t(`groups.${c.group}`), text: (c) => t(`groups.${c.group}`) },
           { key: 'pledged', label: t('totals.pledged'), align: 'right', render: (c) => (pledgeTotal.get(c.id) ? money(pledgeTotal.get(c.id)!) : '—') },
           {
             key: 'x', label: '', width: 48, render: (c) => (
-              <IconButton size="small" aria-label="Delete" onClick={async (e) => { e.stopPropagation(); if (confirm(`Remove ${c.name}?`)) { await store.remove('contacts', c.id); await audit(eventId, user!.uid, 'delete_contact', c.name); } }}>
+              <IconButton size="small" aria-label={t('common.delete')} onClick={async (e) => { e.stopPropagation(); if (confirm(t('contacts.confirmRemove', { name: c.name }))) { await store.remove('contacts', c.id); await audit(eventId, user!.uid, 'delete_contact', c.name); } }}>
                 <DeleteOutline fontSize="small" />
               </IconButton>
             ),
@@ -116,13 +116,13 @@ export default function Contacts() {
       />
 
       <Dialog open={!!edit} onClose={() => setEdit(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{edit?.id ? 'Edit contact' : 'Add contact'}</DialogTitle>
+        <DialogTitle>{edit?.id ? t('contacts.edit') : t('contacts.add')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField label={t('common.name')} value={edit?.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} autoFocus />
             <TextField label={t('common.phone')} value={edit?.phone ?? ''} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} placeholder="0714 876 756"
-              error={!!edit?.phone && !normalizePhone(edit.phone)} helperText={edit?.phone && !normalizePhone(edit.phone) ? 'Use a Tanzanian mobile number' : ' '} />
-            <TextField select label="Group" value={edit?.group ?? 'other'} onChange={(e) => setEdit({ ...edit, group: e.target.value as ContactGroup })}>
+              error={!!edit?.phone && !normalizePhone(edit.phone)} helperText={edit?.phone && !normalizePhone(edit.phone) ? t('contacts.phoneInvalid') : ' '} />
+            <TextField select label={t('more.group')} value={edit?.group ?? 'other'} onChange={(e) => setEdit({ ...edit, group: e.target.value as ContactGroup })}>
               {CONTACT_GROUPS.map((g) => <MenuItem key={g} value={g}>{t(`groups.${g}`)}</MenuItem>)}
             </TextField>
           </Stack>
@@ -136,7 +136,7 @@ export default function Contacts() {
       <ImportDialog
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        title="Import contacts (and pledges)"
+        title={t('contacts.importTitle')}
         fields={CONTACT_FIELDS}
         templateName="contacts-template.csv"
         existingPhones={phones}
@@ -154,7 +154,7 @@ export default function Contacts() {
           if (pledgeDocs.length) await store.createMany('pledges', pledgeDocs);
           await audit(eventId, user!.uid, 'import_contacts', `${contactDocs.length} contacts, ${pledgeDocs.length} pledges`);
           setLastBatch(batch);
-          setMsg(`${contactDocs.length} contacts and ${pledgeDocs.length} pledges imported.`);
+          setMsg(t('contacts.imported', { contacts: contactDocs.length, pledges: pledgeDocs.length }));
           return contactDocs.length;
         }}
       />

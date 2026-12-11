@@ -30,25 +30,25 @@ export default function Dashboard() {
 
       <Paper sx={{ p: 3, mb: 3 }}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="subtitle2">Collected so far</Typography>
-          <Typography variant="subtitle2">{pct}% of pledges</Typography>
+          <Typography variant="subtitle2">{t('dashboard.collectedSoFar')}</Typography>
+          <Typography variant="subtitle2">{t('dashboard.pctOfPledges', { pct })}</Typography>
         </Stack>
         <LinearProgress variant="determinate" value={Math.min(100, pct)} sx={{ height: 10, borderRadius: 5, bgcolor: '#eef2f7' }} />
         <Stack direction="row" sx={{ gap: 3, mt: 2, flexWrap: 'wrap' }}>
           {(['paid', 'part_paid', 'pledged', 'overpaid'] as const).map((k) => (
             <Box key={k}><Typography variant="h6">{counts[k]}</Typography><Typography variant="caption" color="text.secondary">{t(`status.${k}`)}</Typography></Box>
           ))}
-          <Box><Typography variant="h6" color={review ? 'warning.main' : undefined}>{review}</Typography><Typography variant="caption" color="text.secondary">Payments to review</Typography></Box>
+          <Box><Typography variant="h6" color={review ? 'warning.main' : undefined}>{review}</Typography><Typography variant="caption" color="text.secondary">{t('dashboard.toReview')}</Typography></Box>
         </Stack>
       </Paper>
 
       <Paper sx={{ p: 3 }}>
-        <Typography variant="subtitle2" sx={{ mb: 1.5 }}>Vendor balances coming up</Typography>
-        {dueSoon.length === 0 && <Typography variant="body2" color="text.secondary">No open vendor balances.</Typography>}
+        <Typography variant="subtitle2" sx={{ mb: 1.5 }}>{t('dashboard.vendorTitle')}</Typography>
+        {dueSoon.length === 0 && <Typography variant="body2" color="text.secondary">{t('dashboard.noVendor')}</Typography>}
         {dueSoon.map((b) => (
           <Stack key={b.id} direction="row" sx={{ py: 1, borderTop: '1px solid', borderColor: 'divider', justifyContent: 'space-between', gap: 2 }}>
-            <Typography variant="body2" noWrap>{b.vendor || b.description} <Typography component="span" variant="body2" color="text.secondary">· {b.category}</Typography></Typography>
-            <Typography variant="body2" noWrap sx={{ fontVariantNumeric: 'tabular-nums' }}>{money(b.agreedAmount - b.paidAmount)} by {date(b.balanceDueOn)}</Typography>
+            <Typography variant="body2" noWrap>{b.vendor || b.description} <Typography component="span" variant="body2" color="text.secondary">· {t(`budget.categories.${b.category}`)}</Typography></Typography>
+            <Typography variant="body2" noWrap sx={{ fontVariantNumeric: 'tabular-nums' }}>{t('dashboard.dueBy', { amount: money(b.agreedAmount - b.paidAmount), date: date(b.balanceDueOn) })}</Typography>
           </Stack>
         ))}
       </Paper>
