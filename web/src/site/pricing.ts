@@ -1,17 +1,22 @@
-// Public pricing shown on the marketing site. Edit prices here only.
-// PROPOSED amounts (Dec 2026), awaiting Era's confirmation.
+// Public pricing shown on the marketing site.
+// Super admins edit it on the Super admin page; it is saved in Firestore at settings/pricing.
+// DEFAULT_PRICING below is shown until something has been saved there.
+import { useEffect, useState } from 'react';
+import { store } from '../data';
 
 export type Lang = 'en' | 'sw';
 type Text = Record<Lang, string>;
 
 export interface Plan {
-  id: 'free' | 'event' | 'plus';
+  id: string;
   name: Text;
   /** Price in TZS per event. 0 = free. */
   price: number;
   blurb: Text;
   features: Text[];
   highlight?: boolean;
+  /** Hidden plans stay saved but are not shown on the site. */
+  hidden?: boolean;
 }
 
 export interface SmsBundle {
@@ -20,7 +25,7 @@ export interface SmsBundle {
   price: number;
 }
 
-export const PLANS: Plan[] = [
+const PLANS: Plan[] = [
   {
     id: 'free',
     name: { en: 'Free', sw: 'Bure' },
@@ -36,7 +41,7 @@ export const PLANS: Plan[] = [
   {
     id: 'event',
     name: { en: 'Event', sw: 'Shughuli' },
-    price: 49_000,
+    price: 300_000,
     blurb: { en: 'Everything a wedding or send-off committee needs.', sw: 'Kila kitu kamati ya harusi au send-off inahitaji.' },
     highlight: true,
     features: [
@@ -51,7 +56,7 @@ export const PLANS: Plan[] = [
   {
     id: 'plus',
     name: { en: 'Plus', sw: 'Plus' },
-    price: 129_000,
+    price: 600_000,
     blurb: { en: 'For big weddings and busy committees.', sw: 'Kwa harusi kubwa na kamati zenye kazi nyingi.' },
     features: [
       { en: 'Unlimited contributors', sw: 'Wachangiaji bila kikomo' },
@@ -64,11 +69,35 @@ export const PLANS: Plan[] = [
   },
 ];
 
-export const SMS_BUNDLES: SmsBundle[] = [
+const SMS_BUNDLES: SmsBundle[] = [
   { sms: 500, price: 17_500 },
   { sms: 2_000, price: 60_000 },
   { sms: 10_000, price: 250_000 },
 ];
+
+export interface Pricing {
+  plans: Plan[];
+  smsBundles: SmsBundle[];
+  /** Show "prices are being finalised" under the pricing. */
+  draftNote: boolean;
+}
+
+export const DEFAULT_PRICING: Pricing = { plans: PLANS, smsBundles: SMS_BUNDLES, draftNote: false };
+
+export const PRICING_KEY = 'pricing';
+
+/** Reads the saved pricing, falling back to the defaults. */
+export function usePricing(): Pricing {
+  const [pricing, setPricing] = useState<Pricing>(DEFAULT_PRICING);
+  useEffect(() => {
+    let alive = true;
+    store.getSetting?.<Pricing>(PRICING_KEY)
+      .then((p) => { if (alive && p?.plans?.length) setPricing({ ...DEFAULT_PRICING, ...p }); })
+      .catch(() => { /* keep defaults */ });
+    return () => { alive = false; };
+  }, []);
+  return pricing;
+}
 
 export function tzs(n: number): string {
   return 'TZS ' + n.toLocaleString('en-US');

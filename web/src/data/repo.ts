@@ -23,6 +23,9 @@ export interface DataStore {
   findCardByCode(code: string): Promise<CollectionMap['cards'] | null>;
   /** Public RSVP from the guest card page. */
   rsvp(code: string, answer: 'yes' | 'no'): Promise<void>;
+  /** Site-wide settings such as public pricing: anyone can read, only super admins can write. */
+  getSetting?<T>(key: string): Promise<T | null>;
+  setSetting?<T extends object>(key: string, value: T): Promise<void>;
   /** Join events this verified email was invited to (committee invites). */
   claimInvites?(uid: string, email: string): Promise<number>;
 }
