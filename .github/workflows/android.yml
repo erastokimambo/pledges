@@ -48,7 +48,7 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - uses: android-actions/setup-android@v3
+      # The Ubuntu runner already has the Android SDK (ANDROID_HOME); Gradle fetches any missing platform.
       - run: npm ci
       - name: Version name from package.json
         run: echo "ANDROID_VERSION_NAME=$(node -p "require('./package.json').version.replace(/^0\.0\.0$/, '1.0.0')")" >> "$GITHUB_ENV"
