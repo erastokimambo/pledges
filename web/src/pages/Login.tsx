@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Box, Button, Paper, Stack, TextField, Typography, Alert, Link, Tab, Tabs, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Box, Button, Paper, Stack, TextField, Typography, Alert, Link, Divider, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { FirebaseError } from 'firebase/app';
 import { useTranslation } from 'react-i18next';
 import { useAuth, OtpError, PHONE_SIGNIN } from '../auth/AuthContext';
@@ -41,15 +41,20 @@ export default function Login() {
         </Stack>
         {MODE === 'demo' ? <Demo /> : (
           <>
+            <Box sx={{ mt: 2 }}>
+              {method === 'phone' && PHONE_SIGNIN
+                ? <PhoneSignIn onNaming={setNaming} onHolding={setHolding} />
+                : <EmailSignIn />}
+            </Box>
+            {/* Phone is the main way in (sign in and sign up); email is the fallback. */}
             {PHONE_SIGNIN && !naming && (
-              <Tabs value={method} onChange={(_, v) => setMethod(v)} variant="fullWidth" sx={{ mb: 3, mt: 1 }}>
-                <Tab value="phone" label={t('auth.byPhone')} />
-                <Tab value="email" label={t('auth.byEmail')} />
-              </Tabs>
+              <>
+                <Divider sx={{ my: 3, color: 'text.secondary', typography: 'body2' }}>{t('auth.or')}</Divider>
+                <Button fullWidth variant="outlined" onClick={() => setMethod(method === 'phone' ? 'email' : 'phone')}>
+                  {method === 'phone' ? t('auth.useEmail') : t('auth.usePhone')}
+                </Button>
+              </>
             )}
-            {method === 'phone' && PHONE_SIGNIN
-              ? <PhoneSignIn onNaming={setNaming} onHolding={setHolding} />
-              : <EmailSignIn />}
           </>
         )}
       </Paper>
@@ -159,7 +164,7 @@ function PhoneSignIn({ onNaming, onHolding }: { onNaming(v: boolean): void; onHo
   return (
     <Stack spacing={2} component="form" onSubmit={send}>
       <Box>
-        <Typography variant="h5" sx={{ mb: 0.5 }}>{t('auth.signin')}</Typography>
+        <Typography variant="h5" sx={{ mb: 0.5 }}>{t('auth.phoneTitle')}</Typography>
         <Typography variant="body2" color="text.secondary">{t('auth.phoneNote')}</Typography>
       </Box>
       {err && <Alert severity="error">{err}</Alert>}
