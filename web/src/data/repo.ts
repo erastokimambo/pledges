@@ -34,6 +34,18 @@ export interface DataStore {
   queueMessages(eventId: ID, channel: Channel, kind: MessageKind, items: { contactId: ID; body: string }[]): Promise<number>;
   /** Join events this verified email was invited to (committee invites). */
   claimInvites?(uid: string, email: string): Promise<number>;
+  /** Venue check-in of one scan. Replaying the same op id counts nothing (offline phones replay their queue). */
+  checkIn?(op: { id: ID; code: string; people: number; at: string }): Promise<CheckInResult>;
+  /** Takes back one scan. Returns the card's new total, or null when the op id is unknown. */
+  undoCheckIn?(opId: ID): Promise<number | null>;
+}
+
+export interface CheckInResult {
+  status: 'ok' | 'repeat' | 'over' | 'unknown';
+  cardId?: ID;
+  guestName?: string;
+  headcount?: number;
+  checkedIn?: number;
 }
 
 /** Committee member documents are keyed by event and email, so an invite can be found and claimed. */

@@ -33,6 +33,7 @@ supabase db push
 | Anyone | read `settings` (public prices); open one card with `get_card(code)`; answer `rsvp(code, 'yes'/'no')` |
 | Confirmed account (email or phone) | create an event they own, with no credits |
 | Committee (`auth.uid()` in `events.member_ids`) | read their event's data; add/edit/delete while the event is `active`; queue messages with `queue_messages()` (spends credits) |
+| Committee, at the venue | `check_in(op_id, code, people)` and `undo_check_in(op_id)`; a replayed `op_id` counts nothing (offline phones replay their queue) |
 | Invited email | see their invite; join with `claim_invites()` once the email is confirmed |
 | Super admin (confirmed `kimambo.erasto@gmail.com`, `mifumoupdates@gmail.com`) | everything, incl. credits, close/reopen, delete, prices |
 
