@@ -26,6 +26,7 @@ A signed-in user with a **verified email** in `SUPER_ADMIN_EMAILS` (`src/index.j
 | `MASTER_KEY` | Encrypts the provider keys. **Never change or lose it**: keys saved with an old one can't be read and must be entered again. | `openssl rand -base64 32` |
 | `JOB_SECRET` | Shared secret Cloud Scheduler sends as `X-Job-Secret` | `openssl rand -hex 32` |
 | `ALLOWED_ORIGINS` | Web origins allowed to call the API, comma-separated | `https://pledges-8xs.pages.dev` (add the custom domain later) |
+| `OTP_SECRET` (optional) | Hashes sign-in text codes. If unset, derived from `MASTER_KEY` | `openssl rand -hex 32` |
 
 `PORT` is set by Cloud Run. Firestore and Firebase Auth use the service's own Google identity, so no key file is needed.
 
@@ -59,7 +60,7 @@ Run these from a terminal with the [gcloud CLI](https://cloud.google.com/sdk/doc
 ```bash
 gcloud config set project pledges-c87df
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  secretmanager.googleapis.com cloudscheduler.googleapis.com
+  secretmanager.googleapis.com cloudscheduler.googleapis.com iamcredentials.googleapis.com
 ```
 
 **3. Create the secrets** (they are typed into Secret Manager, never saved to a file):
@@ -74,10 +75,15 @@ openssl rand -hex 32    | tr -d '\n' | gcloud secrets create pledges-job-secret 
 ```bash
 gcloud iam service-accounts create pledges-api
 SA=pledges-api@pledges-c87df.iam.gserviceaccount.com
-for role in roles/datastore.user roles/firebaseauth.viewer roles/secretmanager.secretAccessor; do
+for role in roles/datastore.user roles/firebaseauth.admin roles/secretmanager.secretAccessor; do
   gcloud projects add-iam-policy-binding pledges-c87df --member=serviceAccount:$SA --role=$role
 done
+# Sign-in by text code creates Firebase custom tokens, which the service signs as itself:
+gcloud iam service-accounts add-iam-policy-binding $SA --member=serviceAccount:$SA \
+  --role=roles/iam.serviceAccountTokenCreator
 ```
+
+`firebaseauth.admin` is needed because sign-in by text code creates accounts for new phone numbers.
 
 **5. Deploy to Cloud Run** (from the repo root; builds `server/Dockerfile` with Cloud Build). Johannesburg, same region as Firestore:
 
