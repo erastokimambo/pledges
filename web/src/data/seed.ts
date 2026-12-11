@@ -11,7 +11,7 @@ export function seedDemo(db: DB): DB {
   const eventId = 'demo-wedding';
   db.events.push({
     id: eventId, name: 'Harusi ya Neema & Daudi', type: 'wedding', date: '2027-04-17', venue: 'Mlimani City Hall, Dar es Salaam',
-    ownerId: DEMO_USER.uid, memberIds: [DEMO_USER.uid], status: 'active', smsCredits: 500, whatsappCredits: 300, createdAt: t,
+    ownerId: DEMO_USER.uid, memberIds: [DEMO_USER.uid], status: 'active', plan: 'event', smsCredits: 500, whatsappCredits: 300, createdAt: t,
   });
   db.members.push({ id: newId(), eventId, userId: DEMO_USER.uid, email: DEMO_USER.email, name: DEMO_USER.name, role: 'owner', createdAt: t });
 

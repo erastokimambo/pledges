@@ -7,8 +7,9 @@
 reset role;
 insert into auth.users (id, email, email_confirmed_at) values
   (:kim, 'kim@example.com', now()), (:usher, 'usher@example.com', now()), (:out, 'out@example.com', now());
-insert into events (id, name, owner_id, member_ids) values
-  ('p2', 'Harusi ya Kim', :kim, array[:kim, :usher]::uuid[]);
+-- Cards need a paid plan (plans.test.sql).
+insert into events (id, name, owner_id, member_ids, plan) values
+  ('p2', 'Harusi ya Kim', :kim, array[:kim, :usher]::uuid[], 'event');
 insert into contacts (id, event_id, name, phone) values ('p2c1', 'p2', 'Bi Asha', '+255700000010');
 insert into cards (id, code, event_id, contact_id, headcount, guest_name) values ('KIM23456', 'KIM23456', 'p2', 'p2c1', 2, 'Bi Asha');
 

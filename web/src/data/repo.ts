@@ -1,7 +1,7 @@
 // The single data-access layer. Pages and hooks talk only to this interface.
 // Moving from Firestore to PostgreSQL later means writing one new implementation of it.
 
-import type { Channel, CollectionMap, CollectionName, ID, MessageKind } from '../domain/types';
+import type { Channel, CollectionMap, CollectionName, ID, MessageKind, PaymentMethod, PlanId } from '../domain/types';
 import { NotEnoughCredits, messageCredits } from '../domain/messages';
 
 export type Unsubscribe = () => void;
@@ -14,6 +14,8 @@ export interface DataStore {
     eventId: ID | null,
     cb: (rows: CollectionMap[K][]) => void,
   ): Unsubscribe;
+  /** One-off read of what subscribe() would deliver first (optional; avoids opening a live channel). */
+  list?<K extends CollectionName>(coll: K, eventId: ID | null): Promise<CollectionMap[K][]>;
   get<K extends CollectionName>(coll: K, id: ID): Promise<CollectionMap[K] | null>;
   create<K extends CollectionName>(coll: K, doc: NewDoc<CollectionMap[K]>): Promise<CollectionMap[K]>;
   createMany<K extends CollectionName>(coll: K, docs: NewDoc<CollectionMap[K]>[]): Promise<CollectionMap[K][]>;
@@ -38,6 +40,16 @@ export interface DataStore {
   checkIn?(op: { id: ID; code: string; people: number; at: string }): Promise<CheckInResult>;
   /** Takes back one scan. Returns the card's new total, or null when the op id is unknown. */
   undoCheckIn?(opId: ID): Promise<number | null>;
+
+  // Plans and payments to the platform. Not on the retiring Firestore backend; the UI hides them there.
+  /** Committee: record a payment to the platform's Lipa number for an upgrade or SMS bundle. */
+  requestOrder?(o: OrderRequest): Promise<CollectionMap['orders']>;
+  /** Super admin: every order, newest first (pending ones when onlyPending). */
+  listOrders?(onlyPending?: boolean): Promise<CollectionMap['orders'][]>;
+  /** Super admin: money arrived (upgrades the plan or adds SMS) or did not. */
+  decideOrder?(id: ID, decision: 'paid' | 'rejected', note?: string): Promise<void>;
+  /** Super admin: put an event on a plan by hand. */
+  setEventPlan?(eventId: ID, plan: PlanId): Promise<void>;
 }
 
 export interface CheckInResult {
@@ -46,6 +58,16 @@ export interface CheckInResult {
   guestName?: string;
   headcount?: number;
   checkedIn?: number;
+}
+
+export interface OrderRequest {
+  eventId: ID;
+  kind: 'plan' | 'sms';
+  plan?: 'event' | 'plus';
+  sms?: number;
+  method: PaymentMethod;
+  payerPhone: string;
+  reference: string;
 }
 
 /** Committee member documents are keyed by event and email, so an invite can be found and claimed. */

@@ -81,3 +81,25 @@ the same count (`messageCredits` in `web/src/domain/messages.ts`); the database 
 (`private.message_credits`). Credits are taken when messages are queued and given back if sending fails.
 Server-side jobs (e.g. automatic thank-yous) queue with `private.enqueue_messages(event_id, channel, kind, items)`,
 where an item's optional `dedupe_key` makes sure it is only ever queued once per event.
+
+## Automatic deploys
+
+`.github/workflows/supabase-deploy.yml` runs after CI passes on `main`: `supabase db push` (new migrations)
+and `supabase functions deploy` (all Edge Functions). It needs repository secrets `SUPABASE_ACCESS_TOKEN`
+and `SUPABASE_DB_PASSWORD`; without them it only warns. Run it by hand from the Actions tab
+("Deploy Supabase" → Run workflow) after adding them.
+
+## Moving the live data from Firebase
+
+`scripts/firestore-to-supabase/copy.mjs` copies accounts, events and everything under them, and the public
+prices. Run it once the migrations are applied (instructions at the top of the file). It upserts, so it can
+be run again right before switching the site over. Email users pick a new password with "Forgot password";
+phone users sign in with a code as before. Unsent messages are marked failed rather than sent late.
+
+## Switching the web app to Supabase
+
+Cloudflare Pages → `pledges` → Settings → Environment variables (Production and Preview):
+`VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL=https://zxxhsiklfjsgodenpgqu.supabase.co`,
+`VITE_SUPABASE_ANON_KEY=<anon/publishable key>`, then redeploy. Before that, in Supabase Auth set the
+Site URL to `https://pledges-8xs.pages.dev` (add `http://localhost:5173` and `https://*.pledges-8xs.pages.dev`
+as redirect URLs) and set up custom SMTP so confirmation and reset emails reach real users.

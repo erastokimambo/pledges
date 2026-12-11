@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Paper, Stack, TextField, Typography, Chip } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography, Chip } from '@mui/material';
 import { API_URL, LIVE, MODE, store } from '../data';
 import { idToken } from '../auth/AuthContext';
 import { useCollection } from '../data/hooks';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { resetDemo } from '../data/local';
 import AdminPricing from './AdminPricing';
+import AdminOrders from './AdminOrders';
+import { PLAN_IDS, planOf } from '../domain/plans';
+import type { PlanId } from '../domain/types';
 
 // Integration keys are entered here, never in the code or in GitHub.
 // The browser only ever sends a key to the API, which encrypts it and stores it;
@@ -76,6 +79,9 @@ export default function Admin() {
       <PageHeader title="Super admin" subtitle="Customers, events, public prices and integration keys." />
       {msg && <Alert severity={msg.sev} onClose={() => setMsg(null)} sx={{ mb: 2 }}>{msg.text}</Alert>}
 
+      <Typography variant="subtitle2" sx={{ mb: 1 }}>Customer payments</Typography>
+      <Box sx={{ mb: 3 }}><AdminOrders events={events} /></Box>
+
       <Typography variant="subtitle2" sx={{ mb: 1 }}>Public prices</Typography>
       <AdminPricing />
 
@@ -114,6 +120,19 @@ export default function Admin() {
           { key: 'n', label: 'Event', render: (e) => e.name, text: (e) => e.name },
           { key: 'd', label: 'Date', render: (e) => date(e.date) },
           { key: 's', label: 'Status', render: (e) => e.status },
+          {
+            key: 'plan', label: 'Plan', render: (e) => (
+              <TextField select size="small" value={planOf(e)} disabled={!store.setEventPlan} sx={{ minWidth: 100 }}
+                onChange={async (ev) => {
+                  const p = ev.target.value as PlanId;
+                  if (!confirm(`Put ${e.name} on ${p} without a payment?`)) return;
+                  try { await store.setEventPlan!(e.id, p); setMsg({ sev: 'success', text: `${e.name} is now on ${p}.` }); }
+                  catch (err) { setMsg({ sev: 'error', text: (err as Error).message }); }
+                }}>
+                {PLAN_IDS.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
+              </TextField>
+            ),
+          },
           { key: 'sms', label: 'SMS credits', align: 'right', render: (e) => e.smsCredits },
           { key: 'wa', label: 'WhatsApp credits', align: 'right', render: (e) => e.whatsappCredits },
           {

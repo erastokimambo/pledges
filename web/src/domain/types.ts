@@ -18,6 +18,32 @@ export interface EventDoc {
   linkedEventIds?: ID[];
   smsCredits: number;
   whatsappCredits: number;
+  /** Plan the event is on (missing = free). Only a confirmed payment or a super admin changes it. */
+  plan?: PlanId;
+  planChangedAt?: string;
+  createdAt: string;
+}
+
+export type PlanId = 'free' | 'event' | 'plus';
+
+/** A payment to the platform for a plan upgrade or an SMS bundle, confirmed by a super admin. */
+export interface OrderDoc {
+  id: ID;
+  eventId: ID;
+  kind: 'plan' | 'sms';
+  plan?: 'event' | 'plus';
+  sms?: number;
+  /** TZS, worked out by the database from the saved pricing. */
+  amount: number;
+  method: PaymentMethod;
+  payerPhone: string;
+  /** Transaction reference from the mobile-money SMS. */
+  reference: string;
+  status: 'pending' | 'paid' | 'rejected';
+  requestedBy?: ID;
+  decidedBy?: ID;
+  decidedAt?: string;
+  note?: string;
   createdAt: string;
 }
 
@@ -155,5 +181,6 @@ export interface CollectionMap {
   cards: CardDoc;
   messages: MessageDoc;
   audit: AuditDoc;
+  orders: OrderDoc;
 }
 export type CollectionName = keyof CollectionMap;

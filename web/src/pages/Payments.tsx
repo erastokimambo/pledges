@@ -16,10 +16,15 @@ import type { ContactDoc, PaymentDoc, PaymentMethod } from '../domain/types';
 const METHODS: [PaymentMethod, string][] = [['mpesa', 'M-Pesa'], ['mixx', 'Mixx by Yas'], ['airtel', 'Airtel Money'], ['halopesa', 'HaloPesa'], ['bank', 'Bank'], ['cash', 'Cash'], ['other', 'Other']];
 const methodLabel = (m: PaymentMethod) => METHODS.find((x) => x[0] === m)?.[1] ?? m;
 
+import { useUpgrade } from '../components/Upgrade';
+import { usePlan } from '../site/pricing';
+
 export default function Payments() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { eventId, payments, contacts, pledges, contactById } = useEventData();
+  const { eventId, event, payments, contacts, pledges, contactById } = useEventData();
+  const { limits } = usePlan(event);
+  const up = useUpgrade(event);
   const [view, setView] = useState<'all' | 'review'>('all');
   const [manual, setManual] = useState<{ contact: ContactDoc | null; amount: string; method: PaymentMethod; reference: string } | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -50,10 +55,11 @@ export default function Payments() {
         title={t('nav.payments')}
         subtitle="Money goes straight to your own numbers and accounts. Here you record it and match it to pledges."
         actions={<>
-          <Button variant="outlined" onClick={() => setPasteOpen(true)}>Paste SMS</Button>
+          <Button variant="outlined" onClick={() => (limits.smsMatching ? setPasteOpen(true) : up.upgrade('smsMatching'))}>Paste SMS</Button>
           <Button variant="contained" onClick={() => setManual({ contact: null, amount: '', method: 'cash', reference: '' })}>Record payment</Button>
         </>}
       />
+      {up.dialog}
       <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)} sx={{ mb: 2 }}>
         <ToggleButton value="all">All ({payments.length})</ToggleButton>
         <ToggleButton value="review">To review ({toReview.length})</ToggleButton>

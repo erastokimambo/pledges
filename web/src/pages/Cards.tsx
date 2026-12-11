@@ -13,6 +13,9 @@ import type { CardDoc, CardType, EventDoc } from '../domain/types';
 export const cardUrl = (code: string) => `${location.origin}/c/${code}`;
 const TYPES: [CardType, string, number][] = [['single', 'Single', 1], ['double', 'Double (plus one)', 2], ['family', 'Family', 4]];
 
+import { Locked, useUpgrade } from '../components/Upgrade';
+import { usePlan } from '../site/pricing';
+
 export default function Cards() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -20,6 +23,8 @@ export default function Cards() {
   const [bulk, setBulk] = useState<{ type: CardType; headcount: number; side: 'ours' | 'in_laws' } | null>(null);
   const [view, setView] = useState<CardDoc | null>(null);
   const [edit, setEdit] = useState<CardDoc | null>(null);
+  const { limits } = usePlan(event);
+  const up = useUpgrade(event);
 
   const without = useMemo(() => contacts.filter((c) => !cards.some((k) => k.contactId === c.id)), [contacts, cards]);
   const seats = cards.reduce((s, c) => s + c.headcount, 0);
@@ -44,9 +49,11 @@ export default function Cards() {
         subtitle={`${cards.length} cards · ${seats} seats in total`}
         actions={<>
           <Button variant="outlined" onClick={() => downloadText('guest-list.csv', toCsv(cards.map((c) => ({ Name: contactById.get(c.contactId)?.name, Type: c.type, Headcount: c.headcount, Side: c.side, RSVP: c.rsvp, Link: cardUrl(c.code) }))))}>Export guest list</Button>
-          <Button variant="contained" disabled={!without.length} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>Create cards ({without.length})</Button>
+          <Button variant="contained" disabled={!without.length || !limits.cards} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>Create cards ({without.length})</Button>
         </>}
       />
+      {!limits.cards && <Locked gate="cards" onUpgrade={() => up.upgrade('cards')} />}
+      {up.dialog}
       <DataTable
         rows={cards}
         onRowClick={setView}

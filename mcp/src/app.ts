@@ -1,5 +1,5 @@
 // The hosted MCP server's HTTP app: OAuth endpoints, the sign-in form and /mcp.
-// Kept separate from http.ts (which wires Firebase) so tests can run it with fakes.
+// Kept separate from http.ts (which wires Supabase) so tests can run it with fakes.
 
 import express from 'express';
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js';
@@ -31,7 +31,7 @@ function loginLimiter(max = 10, windowMs = 60_000) {
 
 export function createApp({ publicUrl, provider, ctxFor }: AppDeps) {
   const app = express();
-  app.set('trust proxy', 1); // Cloud Run sits behind Google's front end
+  app.set('trust proxy', 1); // hosts such as Cloud Run sit behind a front-end proxy
   const mcpUrl = new URL('/mcp', publicUrl);
 
   app.get('/health', (_req, res) => res.json({ ok: true }));

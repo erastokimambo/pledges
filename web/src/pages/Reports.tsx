@@ -7,10 +7,15 @@ import { downloadText, toCsv } from '../domain/csv';
 import { pledgeStatus } from '../domain/money';
 import { formatPhone } from '../domain/phone';
 
+import { Locked, useUpgrade } from '../components/Upgrade';
+import { usePlan } from '../site/pricing';
+
 export default function Reports() {
   const { t } = useTranslation();
   const { eventId, event, totals, pledges, payments, contactById, paid, budget, cards } = useEventData();
   const { rows: auditRows } = useCollection('audit', eventId);
+  const { limits } = usePlan(event);
+  const up = useUpgrade(event);
   const slug = (event?.name ?? 'event').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   const pledgeRows = (filter?: string) =>
@@ -43,11 +48,13 @@ export default function Reports() {
         <Stat label={t('totals.spent')} value={totals.spent} />
         <Stat label={t('totals.unallocated')} value={totals.unallocated} />
       </Stack>
+      {!limits.export && <Locked gate="export" onUpgrade={() => up.upgrade('export')} />}
+      {up.dialog}
       <Paper sx={{ mb: 3 }}>
         {reports.map(([title, desc, run]) => (
           <Stack key={title} direction="row" sx={{ px: 2.5, py: 1.5, borderTop: '1px solid', borderColor: 'divider', '&:first-of-type': { borderTop: 'none' }, alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
             <div><Typography variant="body2" sx={{ fontWeight: 600 }}>{title}</Typography><Typography variant="caption" color="text.secondary">{desc}</Typography></div>
-            <Button size="small" variant="outlined" onClick={run}>Download</Button>
+            <Button size="small" variant="outlined" disabled={!limits.export} onClick={run}>Download</Button>
           </Stack>
         ))}
       </Paper>

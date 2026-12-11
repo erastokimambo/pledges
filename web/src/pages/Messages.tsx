@@ -13,6 +13,8 @@ import type { Channel, MessageKind } from '../domain/types';
 
 type Audience = 'balance' | 'all' | 'no_pledge' | 'cards';
 
+import { useUpgrade } from '../components/Upgrade';
+
 export default function Messages() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -43,6 +45,7 @@ export default function Messages() {
       .map((c) => ({ c, s: byContact.get(c.id) ?? { pledged: 0, paid: 0 }, card: cards.find((k) => k.contactId === c.id) }));
   }, [contacts, pledges, paid, cards, audience]);
 
+  const up = useUpgrade(event);
   const credits = channel === 'sms' ? event?.smsCredits ?? 0 : event?.whatsappCredits ?? 0;
   const fill = (r: (typeof recipients)[number]) =>
     fillTemplate(body, {
@@ -70,7 +73,9 @@ export default function Messages() {
 
   return (
     <>
-      <PageHeader title={t('nav.messages')} subtitle="Pledge requests, reminders and cards by SMS or WhatsApp. Each message uses prepaid credits: one per WhatsApp message, one per SMS part (160 characters)." />
+      <PageHeader title={t('nav.messages')} subtitle="Pledge requests, reminders and cards by SMS or WhatsApp. Each message uses prepaid credits: one per WhatsApp message, one per SMS part (160 characters)."
+        actions={<Button variant="outlined" onClick={() => up.buySms()}>Buy SMS</Button>} />
+      {up.dialog}
       {msg && <Alert severity="info" onClose={() => setMsg('')} sx={{ mb: 2 }}>{msg}</Alert>}
       <Paper sx={{ p: 3, mb: 3 }}>
         <Stack spacing={2}>

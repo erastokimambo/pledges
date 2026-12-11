@@ -1,4 +1,4 @@
-// Calls the Pledges API (server/) as the signed-in user, for things Firestore rules keep
+// Calls the Pledges Edge Functions as the signed-in user, for things the database rules keep
 // away from every client, such as the encrypted integration keys.
 
 export function makeApi(baseUrl: string | undefined, idToken: () => Promise<string>, fetchFn: typeof fetch = fetch) {
