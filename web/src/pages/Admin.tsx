@@ -9,11 +9,23 @@ import { resetDemo } from '../data/local';
 // Integration keys are entered here, never in the code or in GitHub.
 // The browser only ever sends a key to the API, which encrypts it and stores it;
 // afterwards only the last four characters come back.
-const PROVIDERS = [
-  { id: 'sms', name: 'SMS gateway', fields: ['apiKey', 'secretKey', 'senderId'] },
-  { id: 'whatsapp', name: 'WhatsApp Business API', fields: ['accessToken', 'phoneNumberId', 'verifyToken'] },
-  { id: 'payments', name: 'Payment aggregator (later)', fields: ['clientId', 'clientSecret'] },
-] as const;
+type Field = { key: string; label: string; secret?: boolean; help?: string };
+const PROVIDERS: { id: string; name: string; canTest?: boolean; fields: Field[] }[] = [
+  { id: 'sms', name: 'Beem Africa SMS', canTest: true, fields: [
+    { key: 'apiKey', label: 'API key', secret: true },
+    { key: 'secretKey', label: 'Secret key', secret: true },
+    { key: 'senderId', label: 'Sender name', help: 'Leave empty to use Mdala. Must be approved in Beem.' },
+  ] },
+  { id: 'whatsapp', name: 'WhatsApp Business API', canTest: true, fields: [
+    { key: 'accessToken', label: 'Access token', secret: true },
+    { key: 'phoneNumberId', label: 'Phone number ID' },
+    { key: 'verifyToken', label: 'Webhook verify token', secret: true },
+  ] },
+  { id: 'payments', name: 'Payment aggregator (later)', fields: [
+    { key: 'clientId', label: 'Client ID' },
+    { key: 'clientSecret', label: 'Client secret', secret: true },
+  ] },
+];
 
 type Masked = Record<string, Record<string, string>>; // provider -> field -> "••••1234"
 
@@ -32,6 +44,7 @@ export default function Admin() {
   const [masked, setMasked] = useState<Masked>({});
   const [draft, setDraft] = useState<Record<string, Record<string, string>>>({});
   const [otp, setOtp] = useState('');
+  const [testPhone, setTestPhone] = useState('');
   const [msg, setMsg] = useState<{ sev: 'success' | 'error' | 'info'; text: string } | null>(null);
   const live = MODE === 'firestore' && !!API_URL;
 
@@ -48,6 +61,15 @@ export default function Admin() {
     }
   }
 
+  async function sendTest(provider: string) {
+    try {
+      await api(`/admin/integrations/${provider}/test`, { method: 'POST', body: JSON.stringify({ phone: testPhone }) }, otp);
+      setMsg({ sev: 'success', text: `Test message sent to ${testPhone}.` });
+    } catch (e) {
+      setMsg({ sev: 'error', text: (e as Error).message });
+    }
+  }
+
   return (
     <>
       <PageHeader title="Super admin" subtitle="Customers, events and integration keys." />
@@ -57,7 +79,9 @@ export default function Admin() {
       {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>Keys can be saved once the API in server/ is deployed to Cloud Run (needs the Blaze plan) and VITE_API_URL is set.</Alert>}
       <Paper sx={{ p: 3, mb: 3 }}>
         <TextField label="Authenticator code (2FA)" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} sx={{ maxWidth: 240, mb: 3 }}
-          helperText="Needed every time a key is saved or changed." />
+          helperText="Needed every time a key is saved, changed or tested." />
+        <TextField label="Test phone number" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} sx={{ maxWidth: 240, mb: 3, ml: { md: 2 } }}
+          placeholder="+2557…" helperText="Where test messages go." />
         <Stack spacing={3}>
           {PROVIDERS.map((p) => (
             <Box key={p.id}>
@@ -67,10 +91,12 @@ export default function Admin() {
               </Stack>
               <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
                 {p.fields.map((f) => (
-                  <TextField key={f} label={f} type="password" autoComplete="off" placeholder={masked[p.id]?.[f] ?? ''}
-                    value={draft[p.id]?.[f] ?? ''} onChange={(e) => setDraft({ ...draft, [p.id]: { ...draft[p.id], [f]: e.target.value } })} disabled={!live} />
+                  <TextField key={f.key} label={f.label} type={f.secret ? 'password' : 'text'} autoComplete="off" placeholder={masked[p.id]?.[f.key] ?? ''}
+                    helperText={f.help} value={draft[p.id]?.[f.key] ?? ''} disabled={!live}
+                    onChange={(e) => setDraft({ ...draft, [p.id]: { ...draft[p.id], [f.key]: e.target.value } })} />
                 ))}
                 <Button variant="contained" disabled={!live || otp.length !== 6 || !Object.values(draft[p.id] ?? {}).some(Boolean)} onClick={() => save(p.id)}>Save</Button>
+                {p.canTest && <Button variant="outlined" disabled={!live || otp.length !== 6 || !masked[p.id] || !testPhone} onClick={() => sendTest(p.id)}>Send test</Button>}
               </Stack>
             </Box>
           ))}

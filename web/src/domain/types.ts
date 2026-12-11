@@ -128,7 +128,7 @@ export interface MessageDoc {
   channel: Channel;
   kind: MessageKind;
   body: string;
-  status: 'queued' | 'sent' | 'failed';
+  status: 'queued' | 'sending' | 'sent' | 'failed';
   createdAt: string;
 }
 
