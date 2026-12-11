@@ -82,6 +82,16 @@ the same count (`messageCredits` in `web/src/domain/messages.ts`); the database 
 Server-side jobs (e.g. automatic thank-yous) queue with `private.enqueue_messages(event_id, channel, kind, items)`,
 where an item's optional `dedupe_key` makes sure it is only ever queued once per event.
 
+### Automatic thank-yous
+
+`thank_you_plans` holds one plan per event (set on the web app's Thank-yous page). pg_cron runs
+`private.run_due_thank_yous()` at five past every hour: from the plan's day and hour (Tanzania time; default
+10:00 the day after the event) and for 30 days after, it queues a thank-you for everyone who paid (and,
+if chosen, every guest who checked in) who has not had one yet (`dedupe_key = 'thank_you:<contact_id>'`).
+Short of credits, nothing is queued and the plan shows `no_credits` until the next run after a top-up.
+The committee can also press "Send now" (`send_thank_yous_now(event_id)`). Nothing to set up beyond the
+send job above; on plain Postgres (CI) the schedule is skipped.
+
 ## Automatic deploys
 
 `.github/workflows/supabase-deploy.yml` runs after CI passes on `main`: `supabase db push` (new migrations)

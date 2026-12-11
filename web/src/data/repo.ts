@@ -40,6 +40,8 @@ export interface DataStore {
   checkIn?(op: { id: ID; code: string; people: number; at: string }): Promise<CheckInResult>;
   /** Takes back one scan. Returns the card's new total, or null when the op id is unknown. */
   undoCheckIn?(opId: ID): Promise<number | null>;
+  /** Queue the event's thank-yous now (committee "Send now"). Each person is thanked once; credits are spent. */
+  sendThankYousNow?(eventId: ID): Promise<{ queued: number; status: 'waiting' | 'no_credits' | 'done'; note: string }>;
 
   // Plans and payments to the platform. Not on the retiring Firestore backend; the UI hides them there.
   /** Committee: record a payment to the platform's Lipa number for an upgrade or SMS bundle. */

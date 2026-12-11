@@ -4,14 +4,18 @@
 import type { CollectionMap, CollectionName, ID } from '../domain/types';
 import { type DataStore, type NewDoc, newId, queueMessagesLocally } from './repo';
 import { seedDemo } from './seed';
+import { thankYouKey, thankYouRecipients } from '../domain/thankYou';
+import { messageCredits } from '../domain/messages';
 import { cleanReference, planOf, upgradeCost } from '../domain/plans';
 import { DEFAULT_PRICING, PRICING_KEY, planLimits, planPrice, type Pricing } from '../site/pricing';
 
 const KEY = 'epp-demo-v1';
+// Same format as date() in components/ui.tsx.
+const date = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 type DB = { [K in CollectionName]: CollectionMap[K][] };
 
 const empty = (): DB => ({
-  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [],
+  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [],
 });
 
 function load(): DB {
@@ -129,6 +133,33 @@ export function createLocalStore(): DataStore {
     },
     async setSetting(key, value) {
       try { localStorage.setItem(`epp-setting-${key}`, JSON.stringify(value)); } catch { /* ignore */ }
+    },
+    // Demo version of send_thank_yous_now(): same people, once each, credits checked in the browser.
+    async sendThankYousNow(eventId) {
+      const plan = rows('thankYouPlans').find((p) => p.eventId === eventId);
+      if (!plan) return { queued: 0, status: 'waiting' as const, note: '' };
+      const ev = rows('events').find((e) => e.id === eventId);
+      const byEvent = <K extends CollectionName>(c: K) => rows(c).filter((r) => (r as { eventId?: ID }).eventId === eventId);
+      const thanked = new Set(byEvent('messages').map((m) => m.dedupeKey).filter(Boolean));
+      const fresh = thankYouRecipients(plan, { event: ev, contacts: byEvent('contacts'), pledges: byEvent('pledges'), payments: byEvent('payments'), cards: byEvent('cards') }, date)
+        .filter((r) => !thanked.has(thankYouKey(r.contact.id)));
+      const left = plan.channel === 'sms' ? ev?.smsCredits ?? 0 : ev?.whatsappCredits ?? 0;
+      const needed = fresh.reduce((n, r) => n + messageCredits(plan.channel, r.body), 0);
+      let status: 'no_credits' | 'done' = 'done';
+      let note = fresh.length ? `${fresh.length} thank-yous queued` : plan.lastNote ?? 'Nobody to thank yet';
+      if (needed > left) {
+        status = 'no_credits';
+        note = `${fresh.length} thank-yous waiting: not enough ${plan.channel === 'sms' ? 'SMS' : 'WhatsApp'} credits`;
+      } else if (fresh.length) {
+        await this.createMany('messages', fresh.map((r) => ({
+          eventId, contactId: r.contact.id, channel: plan.channel, kind: 'thank_you' as const, body: r.body, status: 'queued' as const,
+          credits: messageCredits(plan.channel, r.body), dedupeKey: thankYouKey(r.contact.id),
+        })));
+        await this.update('events', eventId, plan.channel === 'sms' ? { smsCredits: left - needed } : { whatsappCredits: left - needed });
+      }
+      const queued = rows('messages').filter((m) => m.eventId === eventId && m.dedupeKey?.startsWith('thank_you:')).length;
+      await this.update('thankYouPlans', plan.id, { status, lastNote: note, queued, lastRunAt: new Date().toISOString() });
+      return { queued: status === 'done' ? fresh.length : 0, status, note };
     },
     async queueMessages(eventId, channel, kind, items) {
       return queueMessagesLocally(this, eventId, channel, kind, items);

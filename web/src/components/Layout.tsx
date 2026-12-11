@@ -8,6 +8,7 @@ import HandshakeOutlined from '@mui/icons-material/HandshakeOutlined';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import QrCode2 from '@mui/icons-material/QrCode2';
+import VolunteerActivismOutlined from '@mui/icons-material/VolunteerActivismOutlined';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import SmsOutlined from '@mui/icons-material/SmsOutlined';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
@@ -42,6 +43,7 @@ export function Layout() {
         ['cards', t('nav.cards'), <QrCode2 />],
         ['checkin', t('nav.checkin'), <HowToRegOutlined />],
         ['messages', t('nav.messages'), <SmsOutlined />],
+        ['thanks', t('nav.thanks'), <VolunteerActivismOutlined />],
         ['reports', t('nav.reports'), <AssessmentOutlined />],
         ['committee', t('nav.committee'), <GroupsOutlined />],
         ['meetings', t('nav.meetings'), <EventNoteOutlined />],
