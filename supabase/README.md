@@ -63,3 +63,25 @@ Tests: `cd supabase/functions && deno task test` (CI job `Edge Function tests` a
 4. **Auth → Sign In / Providers → Phone**: enable phone sign-in (the hook replaces the SMS provider). Set SMS OTP expiry to 600 seconds and length 6.
 5. **2FA for each super admin**: in the SQL editor run `select private.setup_2fa('kimambo.erasto@gmail.com');` and add the returned `otpauth://` link to Google Authenticator or Authy.
 6. On the app's **Super admin** page, enter the Beem keys and press **Send test**.
+
+## Automatic deploys
+
+`.github/workflows/supabase-deploy.yml` runs after CI passes on `main`: `supabase db push` (new migrations)
+and `supabase functions deploy` (all Edge Functions). It needs repository secrets `SUPABASE_ACCESS_TOKEN`
+and `SUPABASE_DB_PASSWORD`; without them it only warns. Run it by hand from the Actions tab
+("Deploy Supabase" → Run workflow) after adding them.
+
+## Moving the live data from Firebase
+
+`scripts/firestore-to-supabase/copy.mjs` copies accounts, events and everything under them, and the public
+prices. Run it once the migrations are applied (instructions at the top of the file). It upserts, so it can
+be run again right before switching the site over. Email users pick a new password with "Forgot password";
+phone users sign in with a code as before. Unsent messages are marked failed rather than sent late.
+
+## Switching the web app to Supabase
+
+Cloudflare Pages → `pledges` → Settings → Environment variables (Production and Preview):
+`VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL=https://zxxhsiklfjsgodenpgqu.supabase.co`,
+`VITE_SUPABASE_ANON_KEY=<anon/publishable key>`, then redeploy. Before that, in Supabase Auth set the
+Site URL to `https://pledges-8xs.pages.dev` (add `http://localhost:5173` and `https://*.pledges-8xs.pages.dev`
+as redirect URLs) and set up custom SMTP so confirmation and reset emails reach real users.
