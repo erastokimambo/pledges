@@ -85,6 +85,15 @@ export function createLocalStore(): DataStore {
       db = { ...db, cards: rows('cards').map((c) => (c.code === code ? { ...c, rsvp: answer } : c)) };
       emit();
     },
+    async getSetting<T>(key: string) {
+      try {
+        const raw = localStorage.getItem(`epp-setting-${key}`);
+        return raw ? (JSON.parse(raw) as T) : null;
+      } catch { return null; }
+    },
+    async setSetting(key, value) {
+      try { localStorage.setItem(`epp-setting-${key}`, JSON.stringify(value)); } catch { /* ignore */ }
+    },
   } satisfies DataStore;
 }
 

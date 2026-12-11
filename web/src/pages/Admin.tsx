@@ -5,6 +5,7 @@ import { API_URL, auth, MODE, store } from '../data';
 import { useCollection } from '../data/hooks';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { resetDemo } from '../data/local';
+import AdminPricing from './AdminPricing';
 
 // Integration keys are entered here, never in the code or in GitHub.
 // The browser only ever sends a key to the API, which encrypts it and stores it;
@@ -72,8 +73,11 @@ export default function Admin() {
 
   return (
     <>
-      <PageHeader title="Super admin" subtitle="Customers, events and integration keys." />
+      <PageHeader title="Super admin" subtitle="Customers, events, public prices and integration keys." />
       {msg && <Alert severity={msg.sev} onClose={() => setMsg(null)} sx={{ mb: 2 }}>{msg.text}</Alert>}
+
+      <Typography variant="subtitle2" sx={{ mb: 1 }}>Public prices</Typography>
+      <AdminPricing />
 
       <Typography variant="subtitle2" sx={{ mb: 1 }}>Integration keys</Typography>
       {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>Keys can be saved once the API in server/ is deployed to Cloud Run (needs the Blaze plan) and VITE_API_URL is set.</Alert>}

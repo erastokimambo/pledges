@@ -77,6 +77,12 @@ service cloud.firestore {
         && (superAdmin() || (memberOf(resource.data.eventId) && eventOpen(resource.data.eventId)));
     }
 
+    // Site-wide settings shown on the public site (e.g. settings/pricing). Anyone may read.
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if superAdmin();
+    }
+
     match /integrations/{id} { allow read, write: if false; }
     match /adminSecrets/{id} { allow read, write: if false; }
     match /otpCodes/{id} { allow read, write: if false; }

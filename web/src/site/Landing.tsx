@@ -17,7 +17,7 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import { useAuth } from '../auth/AuthContext';
 import { setLang } from '../i18n';
 import { COPY } from './copy';
-import { PLANS, SMS_BUNDLES, tzs, type Lang } from './pricing';
+import { tzs, usePricing, type Lang } from './pricing';
 
 // Brand: "Progress" (Dec 2026). Gold is a fill colour only; on ivory it is too faint for text.
 const C = { emerald: '#0B4F3E', gold: '#D4AF37', ivory: '#FAF8F5', ink: '#132620', mist: '#EAF1EC', muted: '#4A5D56', line: '#E2E8E4' };
@@ -63,6 +63,8 @@ export default function Landing() {
   const c = COPY[lang];
   const { user } = useAuth();
   const { pathname, hash } = useLocation();
+  const pricing = usePricing();
+  const plans = pricing.plans.filter((p) => !p.hidden);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -167,8 +169,8 @@ export default function Landing() {
             <Typography variant="h2" sx={{ fontSize: { xs: 30, md: 40 }, mb: 1.5 }}>{c.pricing.title}</Typography>
             <Typography sx={{ fontSize: 18, opacity: 0.85, mb: 6 }}>{c.pricing.body}</Typography>
             <Grid container spacing={3} sx={{ alignItems: 'stretch' }}>
-              {PLANS.map((p) => (
-                <Grid key={p.id} size={{ xs: 12, md: 4 }}>
+              {plans.map((p) => (
+                <Grid key={p.id} size={{ xs: 12, md: 12 / Math.min(Math.max(plans.length, 1), 4) }}>
                   <Paper sx={{
                     p: 4, height: '100%', display: 'flex', flexDirection: 'column', position: 'relative',
                     border: p.highlight ? `2px solid ${C.gold}` : `1px solid ${C.line}`,
@@ -185,8 +187,8 @@ export default function Landing() {
                       {p.price > 0 && <Typography component="span" color="text.secondary" sx={{ ml: 1 }}>{c.pricing.perEvent}</Typography>}
                     </Box>
                     <Stack spacing={1.25} sx={{ mb: 4, flex: 1 }}>
-                      {p.features.map((f) => (
-                        <Stack key={f.en} direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
+                      {p.features.map((f, i) => (
+                        <Stack key={i} direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
                           <CheckRoundedIcon sx={{ color: C.emerald, fontSize: 20, mt: '2px' }} />
                           <Typography>{f[lang]}</Typography>
                         </Stack>
@@ -209,18 +211,18 @@ export default function Landing() {
                 </Grid>
                 <Grid size={{ xs: 12, md: 7 }}>
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    {SMS_BUNDLES.map((b) => (
+                    {pricing.smsBundles.map((b) => (
                       <Box key={b.sms} sx={{ flex: 1, p: 2.5, borderRadius: 2, bgcolor: 'rgba(250,248,245,0.08)' }}>
                         <Typography sx={{ fontFamily: HEAD, fontWeight: 600, fontSize: 22 }}>{b.sms.toLocaleString('en-US')} {c.pricing.sms}</Typography>
                         <Typography sx={{ fontWeight: 600, color: C.gold }}>{tzs(b.price)}</Typography>
-                        <Typography variant="body2" sx={{ opacity: 0.75 }}>{tzs(Math.round(b.price / b.sms))} {c.pricing.perSms}</Typography>
+                        <Typography variant="body2" sx={{ opacity: 0.75 }}>{b.sms > 0 ? `${tzs(Math.round(b.price / b.sms))} ${c.pricing.perSms}` : ''}</Typography>
                       </Box>
                     ))}
                   </Stack>
                 </Grid>
               </Grid>
             </Box>
-            <Typography variant="body2" sx={{ mt: 3, opacity: 0.7 }}>{c.pricing.draft}</Typography>
+            {pricing.draftNote && <Typography variant="body2" sx={{ mt: 3, opacity: 0.7 }}>{c.pricing.draft}</Typography>}
           </Container>
         </Box>
 

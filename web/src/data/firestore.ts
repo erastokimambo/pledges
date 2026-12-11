@@ -76,6 +76,13 @@ export function createFirestoreStore(fs: Firestore, auth: Auth): DataStore {
     async rsvp(code, answer) {
       await updateDoc(doc(fs, 'cards', code), { rsvp: answer });
     },
+    async getSetting<T>(key: string) {
+      const s = await getDoc(doc(fs, 'settings', key));
+      return s.exists() ? (s.data() as T) : null;
+    },
+    async setSetting(key, value) {
+      await setDoc(doc(fs, 'settings', key), { ...value, updatedAt: now() });
+    },
     async claimInvites(uid, email) {
       const snap = await getDocs(query(collection(fs, 'members'), where('email', '==', email.toLowerCase()), limit(50)));
       let n = 0;
