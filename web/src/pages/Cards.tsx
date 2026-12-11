@@ -13,6 +13,9 @@ import type { CardDoc, CardType, EventDoc } from '../domain/types';
 export const cardUrl = (code: string) => `${location.origin}/c/${code}`;
 const TYPES: [CardType, number][] = [['single', 1], ['double', 2], ['family', 4]];
 
+import { Locked, useUpgrade } from '../components/Upgrade';
+import { usePlan } from '../site/pricing';
+
 export default function Cards() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -20,6 +23,8 @@ export default function Cards() {
   const [bulk, setBulk] = useState<{ type: CardType; headcount: number; side: 'ours' | 'in_laws' } | null>(null);
   const [view, setView] = useState<CardDoc | null>(null);
   const [edit, setEdit] = useState<CardDoc | null>(null);
+  const { limits } = usePlan(event);
+  const up = useUpgrade(event);
 
   const without = useMemo(() => contacts.filter((c) => !cards.some((k) => k.contactId === c.id)), [contacts, cards]);
   const seats = cards.reduce((s, c) => s + c.headcount, 0);
@@ -44,9 +49,11 @@ export default function Cards() {
         subtitle={t('cards.subtitle', { cards: cards.length, seats })}
         actions={<>
           <Button variant="outlined" onClick={() => downloadText('guest-list.csv', toCsv(cards.map((c) => ({ [t('common.name')]: contactById.get(c.contactId)?.name, [t('more.type')]: t(`cards.types.${c.type}`), [t('cards.headcount')]: c.headcount, [t('cards.side')]: t(`cards.sides.${c.side ?? 'ours'}`), [t('cards.rsvp')]: t(`cards.rsvps.${c.rsvp ?? 'pending'}`), Link: cardUrl(c.code) }))))}>{t('cards.exportGuests')}</Button>
-          <Button variant="contained" disabled={!without.length} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>{t('cards.create', { count: without.length })}</Button>
+          <Button variant="contained" disabled={!without.length || !limits.cards} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>{t('cards.create', { count: without.length })}</Button>
         </>}
       />
+      {!limits.cards && <Locked gate="cards" onUpgrade={() => up.upgrade('cards')} />}
+      {up.dialog}
       <DataTable
         rows={cards}
         onRowClick={setView}

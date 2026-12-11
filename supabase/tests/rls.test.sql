@@ -65,7 +65,12 @@ set role authenticated;
 select tests.login(:alice);
 select tests.ok($q$insert into events (id, name, owner_id, member_ids) values ('ev1', 'Harusi', 'a0000000-0000-0000-0000-00000000000a', array['a0000000-0000-0000-0000-00000000000a']::uuid[])$q$, 'confirmed user creates an event');
 select tests.ok($q$insert into members (id, event_id, user_id, email, name, role) values ('ev1_alice@example.com', 'ev1', 'a0000000-0000-0000-0000-00000000000a', 'alice@example.com', 'Alice', 'owner')$q$, 'owner adds own member record');
-select tests.refused($q$insert into events (id, name, owner_id, member_ids, sms_credits) values ('ev2', 'x', 'a0000000-0000-0000-0000-00000000000a', array['a0000000-0000-0000-0000-00000000000a']::uuid[], 100)$q$, 'cannot create an event with credits');
+-- A new event's credits are set by the database (Free plan's SMS), whatever the client sends; see plans.test.sql.
+select tests.ok($q$insert into events (id, name, owner_id, member_ids, sms_credits) values ('ev2', 'x', 'a0000000-0000-0000-0000-00000000000a', array['a0000000-0000-0000-0000-00000000000a']::uuid[], 100)$q$, 'event created with credits asked for');
+select tests.is($q$select sms_credits from events where id = 'ev2'$q$, 20, 'cannot create an event with extra credits');
+reset role;
+delete from events where id = 'ev2';
+set role authenticated;
 select tests.refused($q$insert into events (id, name, owner_id, member_ids) values ('ev3', 'x', 'b0000000-0000-0000-0000-00000000000b', array['b0000000-0000-0000-0000-00000000000b']::uuid[])$q$, 'cannot create an event for someone else');
 select tests.refused($q$insert into events (id, name, owner_id, member_ids, status) values ('ev4', 'x', 'a0000000-0000-0000-0000-00000000000a', array['a0000000-0000-0000-0000-00000000000a']::uuid[], 'closed')$q$, 'new event must be active');
 
@@ -98,6 +103,8 @@ select tests.refused($q$insert into members (id, event_id, email, name, role, us
 
 select tests.login(:admin);
 select tests.is($q$select count(*) from events$q$, 2, 'super admin sees every event');
+-- Cards and committee size depend on the plan (plans.test.sql); put ev1 on Event for the access tests below.
+select tests.ok($q$select public.set_event_plan('ev1', 'event')$q$, 'super admin sets a plan');
 select tests.ok($q$update events set sms_credits = 500, whatsapp_credits = 100 where id = 'ev1'$q$, 'super admin adds credits');
 
 -- Committee spends credits.
@@ -122,7 +129,8 @@ select tests.ok($q$insert into contacts (id, event_id, name, phone) values ('c1'
 select tests.ok($q$insert into pledges (id, event_id, contact_id, amount) values ('p1', 'ev1', 'c1', 100000)$q$, 'committee adds a pledge');
 select tests.ok($q$insert into payments (id, event_id, amount, recorded_by) values ('pay1', 'ev1', 50000, 'b0000000-0000-0000-0000-00000000000b')$q$, 'committee records a payment');
 select tests.ok($q$insert into budget_items (id, event_id, description) values ('b1', 'ev1', 'Ukumbi')$q$, 'committee adds a budget item');
-select tests.ok($q$insert into messages (id, event_id, contact_id, channel, body) values ('m1', 'ev1', 'c1', 'sms', 'Asante')$q$, 'committee queues a message');
+select tests.refused($q$insert into messages (id, event_id, contact_id, channel, body) values ('m0', 'ev1', 'c1', 'sms', 'Asante')$q$, 'messages are only added through queue_messages (which spends credits)');
+select tests.is($q$select queue_messages('ev1', 'sms', 'thank_you', '[{"id": "m1", "contact_id": "c1", "body": "Asante"}]')$q$, 1, 'committee queues a message and spends one credit');
 select tests.refused($q$insert into messages (id, event_id, contact_id, channel, body, status) values ('m2', 'ev1', 'c1', 'sms', 'x', 'sent')$q$, 'cannot add a message as already sent');
 select tests.refused($q$update messages set status = 'sent' where id = 'm1'$q$, 'committee cannot mark messages sent');
 select tests.ok($q$insert into audit (id, event_id, actor_id, action) values ('a1', 'ev1', 'b0000000-0000-0000-0000-00000000000b', 'add_contact')$q$, 'committee writes audit');

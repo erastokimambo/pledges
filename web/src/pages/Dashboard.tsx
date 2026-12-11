@@ -3,10 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { useEventData } from '../data/event';
 import { PageHeader, Stat, date, money } from '../components/ui';
 import { pledgeStatus } from '../domain/money';
+import { useCollection } from '../data/hooks';
+import { PlanPanel } from '../components/Upgrade';
 
 export default function Dashboard() {
   const { t } = useTranslation();
-  const { event, totals, pledges, paid, payments, budget } = useEventData();
+  const { eventId, event, totals, pledges, paid, payments, budget, contacts } = useEventData();
+  const members = useCollection('members', eventId).rows;
   if (!event) return null;
   const pct = totals.pledged ? Math.round((totals.collected / totals.pledged) * 100) : 0;
   const counts = { pledged: 0, part_paid: 0, paid: 0, overpaid: 0 };
@@ -27,6 +30,8 @@ export default function Dashboard() {
         <Stat label={t('totals.budget')} value={totals.budget} />
         <Stat label={t('totals.gap')} value={totals.gap} tone={totals.gap >= 0 ? 'good' : 'bad'} />
       </Stack>
+
+      <PlanPanel event={event} contributors={contacts.length} committee={members.filter((m) => m.role !== 'owner').length} />
 
       <Paper sx={{ p: 3, mb: 3 }}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>

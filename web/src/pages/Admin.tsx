@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Paper, Stack, TextField, Typography, Chip } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography, Chip } from '@mui/material';
 import { API_URL, LIVE, MODE, store } from '../data';
 import { idToken } from '../auth/AuthContext';
 import { useCollection } from '../data/hooks';
@@ -7,6 +7,9 @@ import { DataTable, PageHeader, date } from '../components/ui';
 import { resetDemo } from '../data/local';
 import { useTranslation } from 'react-i18next';
 import AdminPricing from './AdminPricing';
+import AdminOrders from './AdminOrders';
+import { PLAN_IDS, planOf } from '../domain/plans';
+import type { PlanId } from '../domain/types';
 
 // Integration keys are entered here, never in the code or in GitHub.
 // The browser only ever sends a key to the API, which encrypts it and stores it;
@@ -79,6 +82,9 @@ export default function Admin() {
       <PageHeader title={t('nav.admin')} subtitle={t('admin.subtitle')} />
       {msg && <Alert severity={msg.sev} onClose={() => setMsg(null)} sx={{ mb: 2 }}>{msg.text}</Alert>}
 
+      <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('admin.orders')}</Typography>
+      <Box sx={{ mb: 3 }}><AdminOrders events={events} /></Box>
+
       <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('admin.prices')}</Typography>
       <AdminPricing />
 
@@ -117,6 +123,19 @@ export default function Admin() {
           { key: 'n', label: t('more.event'), render: (e) => e.name, text: (e) => e.name },
           { key: 'd', label: t('common.date'), render: (e) => date(e.date) },
           { key: 's', label: t('common.status'), render: (e) => (e.status === 'active' ? t('events.active') : t('events.closed')) },
+          {
+            key: 'plan', label: t('admin.plan'), render: (e) => (
+              <TextField select size="small" value={planOf(e)} disabled={!store.setEventPlan} sx={{ minWidth: 100 }}
+                onChange={async (ev) => {
+                  const p = ev.target.value as PlanId;
+                  if (!confirm(t('admin.planConfirm', { event: e.name, plan: p }))) return;
+                  try { await store.setEventPlan!(e.id, p); setMsg({ sev: 'success', text: t('admin.planSet', { event: e.name, plan: p }) }); }
+                  catch (err) { setMsg({ sev: 'error', text: (err as Error).message }); }
+                }}>
+                {PLAN_IDS.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
+              </TextField>
+            ),
+          },
           { key: 'sms', label: t('admin.smsCredits'), align: 'right', render: (e) => e.smsCredits },
           { key: 'wa', label: t('admin.waCredits'), align: 'right', render: (e) => e.whatsappCredits },
           {

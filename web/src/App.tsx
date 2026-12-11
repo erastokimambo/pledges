@@ -16,6 +16,7 @@ import Checkin from './pages/Checkin';
 import Messages from './pages/Messages';
 import Reports from './pages/Reports';
 import Committee from './pages/Committee';
+import Meetings from './pages/Meetings';
 import Admin from './pages/Admin';
 import GuestCard from './pages/GuestCard';
 import VerifyEmail from './pages/VerifyEmail';
@@ -65,6 +66,7 @@ export default function App() {
                 <Route path="messages" element={<Messages />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="committee" element={<Committee />} />
+                <Route path="meetings" element={<Meetings />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/events" replace />} />

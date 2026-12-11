@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CollectionMap, CollectionName } from '../domain/types';
 import { type CheckInResult, type DataStore, newId } from './repo';
+import { NotEnoughCredits } from '../domain/messages';
 
 // Supabase (Postgres) implementation of the DataStore. Access is enforced by the Row-Level Security
 // policies in supabase/migrations; this file only maps the app's camelCase documents to snake_case rows.
@@ -8,7 +9,7 @@ import { type CheckInResult, type DataStore, newId } from './repo';
 /** Table for each collection (the only one whose name changes is budgetItems). */
 export const TABLE: Record<CollectionName, string> = {
   events: 'events', members: 'members', contacts: 'contacts', pledges: 'pledges', payments: 'payments',
-  budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit',
+  budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit', orders: 'orders', meetings: 'meetings',
 };
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -89,6 +90,8 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       return () => { alive = false; clearTimeout(timer); void sb.removeChannel(channel); };
     },
 
+    list: (coll, eventId) => readAll(coll, eventId),
+
     async get(coll, id) {
       const { data, error } = await table(coll).select('*').eq('id', id).maybeSingle();
       fail(error);
@@ -151,6 +154,20 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       fail(error);
     },
 
+    async queueMessages(eventId, channel, kind, items) {
+      const { data, error } = await sb.rpc('queue_messages', {
+        p_event_id: eventId, p_channel: channel, p_kind: kind,
+        p_items: items.map((i) => ({ id: newId(), contact_id: i.contactId, body: i.body })),
+      });
+      if (error?.message === 'insufficient_credits') {
+        // detail: "<needed> <channel> credits needed, <left> left"
+        const [needed, left] = (error.details?.match(/\d+/g) ?? []).map(Number);
+        throw new NotEnoughCredits(channel, needed ?? 0, left ?? 0);
+      }
+      fail(error);
+      return Number(data ?? 0);
+    },
+
     async checkIn(op) {
       const { data, error } = await sb.rpc('check_in', { op_id: op.id, card_code: op.code, people: op.people, scanned_at: op.at });
       fail(error);
@@ -172,6 +189,34 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       const { data, error } = await sb.rpc('claim_invites');
       fail(error);
       return Number(data ?? 0);
+    },
+
+    async requestOrder(o) {
+      const { data, error } = await sb.rpc('request_order', {
+        event_id: o.eventId, kind: o.kind, plan: o.plan ?? null, sms: o.sms ?? null,
+        method: o.method, payer_phone: o.payerPhone, reference: o.reference,
+      });
+      fail(error);
+      const row = Array.isArray(data) ? data[0] : data;
+      return fromRow<CollectionMap['orders']>(row);
+    },
+
+    async listOrders(onlyPending) {
+      let q = sb.from('orders').select('*').order('created_at', { ascending: false }).limit(500);
+      if (onlyPending) q = q.eq('status', 'pending');
+      const { data, error } = await q;
+      fail(error);
+      return (data ?? []).map((r) => fromRow<CollectionMap['orders']>(r));
+    },
+
+    async decideOrder(id, decision, note) {
+      const { error } = await sb.rpc(decision === 'paid' ? 'confirm_order' : 'reject_order', { order_id: id, note: note ?? null });
+      fail(error);
+    },
+
+    async setEventPlan(eventId, plan) {
+      const { error } = await sb.rpc('set_event_plan', { event_id: eventId, plan });
+      fail(error);
     },
   } satisfies DataStore;
 }

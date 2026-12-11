@@ -1,7 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { DataStore } from '../../web/src/data/repo';
-import { newId } from '../../web/src/data/repo';
+import { newId, queueMessagesLocally } from '../../web/src/data/repo';
 import type { CollectionMap, CollectionName, EventDoc } from '../../web/src/domain/types';
 import type { Ctx, McpUser } from '../src/context';
 import { buildServer } from '../src/server';
@@ -39,10 +39,11 @@ export function memoryStore(db: DB = emptyDb()): DataStore & { db: DB } {
     },
     async findCardByCode(code) { return rows('cards').find((c) => c.code === code) ?? null; },
     async rsvp() { /* not used */ },
+    async queueMessages(eventId, channel, kind, items) { return queueMessagesLocally(this, eventId, channel, kind, items); },
   };
 }
 
-export const emptyDb = (): DB => ({ events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [] });
+export const emptyDb = (): DB => ({ events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [] });
 
 export const COMMITTEE: McpUser = { uid: 'u-asha', email: 'asha@example.com', phone: '', name: 'Asha', emailVerified: true, verified: true, superAdmin: false };
 export const OUTSIDER: McpUser = { uid: 'u-other', email: 'other@example.com', phone: '', name: 'Other', emailVerified: true, verified: true, superAdmin: false };

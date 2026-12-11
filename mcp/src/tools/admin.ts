@@ -3,7 +3,7 @@ import { audit, list, loadEvent, requireSuperAdmin, ToolError, type Ctx } from '
 import { eventId, tool } from './types';
 
 function api(ctx: Ctx) {
-  if (!ctx.api) throw new ToolError('The Pledges API is not configured (PLEDGES_API_URL). Integration keys are kept by the server/ service.');
+  if (!ctx.api) throw new ToolError('The Pledges admin function is not reachable. Integration keys are kept by the "admin" Edge Function.');
   return ctx.api;
 }
 

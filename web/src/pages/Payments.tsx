@@ -16,10 +16,15 @@ import type { ContactDoc, PaymentDoc, PaymentMethod } from '../domain/types';
 const METHODS: PaymentMethod[] = ['mpesa', 'mixx', 'airtel', 'halopesa', 'bank', 'cash', 'other'];
 const reasonKey = (r: string) => `payments.reasons.${r.replace(/ /g, '_')}`;
 
+import { useUpgrade } from '../components/Upgrade';
+import { usePlan } from '../site/pricing';
+
 export default function Payments() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { eventId, payments, contacts, pledges, contactById } = useEventData();
+  const { eventId, event, payments, contacts, pledges, contactById } = useEventData();
+  const { limits } = usePlan(event);
+  const up = useUpgrade(event);
   const [view, setView] = useState<'all' | 'review'>('all');
   const [manual, setManual] = useState<{ contact: ContactDoc | null; amount: string; method: PaymentMethod; reference: string } | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -50,10 +55,11 @@ export default function Payments() {
         title={t('nav.payments')}
         subtitle={t('payments.subtitle')}
         actions={<>
-          <Button variant="outlined" onClick={() => setPasteOpen(true)}>{t('payments.pasteSms')}</Button>
+          <Button variant="outlined" onClick={() => (limits.smsMatching ? setPasteOpen(true) : up.upgrade('smsMatching'))}>{t('payments.pasteSms')}</Button>
           <Button variant="contained" onClick={() => setManual({ contact: null, amount: '', method: 'cash', reference: '' })}>{t('payments.record')}</Button>
         </>}
       />
+      {up.dialog}
       <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)} sx={{ mb: 2 }}>
         <ToggleButton value="all">{t('payments.allCount', { count: payments.length })}</ToggleButton>
         <ToggleButton value="review">{t('payments.reviewCount', { count: toReview.length })}</ToggleButton>

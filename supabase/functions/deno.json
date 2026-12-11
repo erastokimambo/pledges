@@ -1,7 +1,7 @@
 {
   "tasks": {
     "test": "deno test --allow-env tests/",
-    "check": "deno check admin/index.ts send-sms/index.ts tests/*.ts"
+    "check": "deno check admin/index.ts send-sms/index.ts send-messages/index.ts tests/*.ts"
   },
   "lint": {
     "rules": {

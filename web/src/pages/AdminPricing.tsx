@@ -4,10 +4,17 @@ import { Alert, Box, Button, Divider, FormControlLabel, IconButton, Paper, Stack
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import { useTranslation } from 'react-i18next';
 import { store } from '../data';
-import { DEFAULT_PRICING, PRICING_KEY, type Plan, type Pricing } from '../site/pricing';
+import { DEFAULT_PRICING, PRICING_KEY, type PayTo, type Plan, type Pricing } from '../site/pricing';
+import { MenuItem } from '@mui/material';
+import { DEFAULT_LIMITS, limitsFor, type PlanLimits } from '../domain/plans';
+import type { PaymentMethod, PlanId } from '../domain/types';
+
+const APP_PLANS = Object.keys(DEFAULT_LIMITS) as PlanId[];
+const PAY_METHODS: PaymentMethod[] = ['mpesa', 'mixx', 'airtel', 'halopesa', 'bank', 'other'];
 
 // Super admin editor for the prices on the public site (/pricing).
-// Saved to Firestore settings/pricing; the site reads it on every visit.
+// Saved in settings 'pricing'; the site reads it on every visit. Plan limits and the payment
+// numbers saved here are also what the app and the database enforce and show (see the plans migration).
 
 const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -29,6 +36,7 @@ export default function AdminPricing() {
   const [plans, setPlans] = useState<PlanDraft[]>(DEFAULT_PRICING.plans.map(toDraft));
   const [bundles, setBundles] = useState(DEFAULT_PRICING.smsBundles);
   const [draftNote, setDraftNote] = useState(DEFAULT_PRICING.draftNote);
+  const [payTo, setPayTo] = useState<PayTo[]>(DEFAULT_PRICING.payTo ?? []);
   const [saved, setSaved] = useState<boolean | null>(null);
   const [msg, setMsg] = useState<{ sev: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,6 +48,7 @@ export default function AdminPricing() {
       setPlans(p.plans.map(toDraft));
       setBundles(p.smsBundles ?? []);
       setDraftNote(!!p.draftNote);
+      setPayTo(p.payTo ?? []);
     }).catch((e) => { setSaved(false); setMsg({ sev: 'error', text: t('admin.pricing.loadFailed', { error: (e as Error).message }) }); });
   }, []);
 
@@ -55,6 +64,7 @@ export default function AdminPricing() {
         plans: plans.map(fromDraft),
         smsBundles: bundles.filter((b) => b.sms > 0).sort((a, b) => a.sms - b.sms),
         draftNote,
+        payTo: payTo.filter((x) => x.number.trim()),
       };
       await store.setSetting?.(PRICING_KEY, value);
       setSaved(true);
@@ -95,6 +105,21 @@ export default function AdminPricing() {
               <TextField label={t('admin.pricing.blurbEn')} value={d.plan.blurb.en} onChange={(e) => setPlan(i, { blurb: { ...d.plan.blurb, en: e.target.value } })} />
               <TextField label={t('admin.pricing.blurbSw')} value={d.plan.blurb.sw} onChange={(e) => setPlan(i, { blurb: { ...d.plan.blurb, sw: e.target.value } })} />
             </Stack>
+            {APP_PLANS.includes(d.plan.id as PlanId) && (() => {
+              const l = limitsFor(d.plan.id as PlanId, d.plan.limits);
+              const setLimit = (patch: Partial<PlanLimits>) => setPlan(i, { limits: { ...l, ...patch } });
+              const cap = (v: string) => (v.trim() === '' ? null : num(v));
+              return (
+                <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ mb: 1.5, alignItems: { md: 'center' }, flexWrap: 'wrap' }}>
+                  <TextField label={t('admin.pricing.maxContributors')} placeholder={t('upgrade.unlimited')} value={l.contributors ?? ''} inputMode="numeric" onChange={(e) => setLimit({ contributors: cap(e.target.value) })} sx={{ maxWidth: 160 }} />
+                  <TextField label={t('admin.pricing.maxCommittee')} placeholder={t('upgrade.unlimited')} value={l.committee ?? ''} inputMode="numeric" onChange={(e) => setLimit({ committee: cap(e.target.value) })} sx={{ maxWidth: 160 }} />
+                  <TextField label={t('admin.pricing.smsIncluded')} value={l.sms} inputMode="numeric" onChange={(e) => setLimit({ sms: num(e.target.value) })} sx={{ maxWidth: 140 }} />
+                  <FormControlLabel control={<Switch checked={l.cards} onChange={(e) => setLimit({ cards: e.target.checked })} />} label={t('admin.pricing.cards')} />
+                  <FormControlLabel control={<Switch checked={l.smsMatching} onChange={(e) => setLimit({ smsMatching: e.target.checked })} />} label={t('admin.pricing.smsMatching')} sx={{ whiteSpace: 'nowrap' }} />
+                  <FormControlLabel control={<Switch checked={l.export} onChange={(e) => setLimit({ export: e.target.checked })} />} label={t('admin.pricing.csvExport')} sx={{ whiteSpace: 'nowrap' }} />
+                </Stack>
+              );
+            })()}
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
               <TextField label={t('admin.pricing.featuresEn')} multiline minRows={4} value={d.featuresEn} onChange={(e) => setText(i, 'featuresEn', e.target.value)} />
               <TextField label={t('admin.pricing.featuresSw')} multiline minRows={4} value={d.featuresSw} onChange={(e) => setText(i, 'featuresSw', e.target.value)} />
@@ -123,6 +148,25 @@ export default function AdminPricing() {
         ))}
       </Stack>
       <Button sx={{ mt: 1 }} onClick={() => setBundles([...bundles, { sms: 0, price: 0 }])}>{t('admin.pricing.addBundle')}</Button>
+
+      <Typography variant="body2" sx={{ fontWeight: 600, mt: 4, mb: 0.5 }}>{t('admin.pricing.payTitle')}</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        {t('admin.pricing.payNote')}
+      </Typography>
+      <Stack spacing={1.5}>
+        {payTo.map((x, i) => (
+          <Stack key={i} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' }, maxWidth: 720 }}>
+            <TextField select label={t('admin.pricing.network')} value={x.method} sx={{ minWidth: 150 }}
+              onChange={(e) => setPayTo(payTo.map((y, j) => (j === i ? { ...y, method: e.target.value as PaymentMethod } : y)))}>
+              {PAY_METHODS.map((v) => <MenuItem key={v} value={v}>{t(`payments.methods.${v}`)}</MenuItem>)}
+            </TextField>
+            <TextField label={t('admin.pricing.payNumber')} value={x.number} onChange={(e) => setPayTo(payTo.map((y, j) => (j === i ? { ...y, number: e.target.value } : y)))} />
+            <TextField label={t('admin.pricing.accountName')} value={x.name} onChange={(e) => setPayTo(payTo.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} />
+            <IconButton aria-label={t('admin.pricing.remove')} onClick={() => setPayTo(payTo.filter((_, j) => j !== i))}><DeleteOutlineRoundedIcon /></IconButton>
+          </Stack>
+        ))}
+      </Stack>
+      <Button sx={{ mt: 1 }} onClick={() => setPayTo([...payTo, { method: 'mpesa', number: '', name: '' }])}>{t('admin.pricing.addPayNumber')}</Button>
 
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 3, flexWrap: 'wrap' }}>
         <FormControlLabel control={<Switch checked={draftNote} onChange={(e) => setDraftNote(e.target.checked)} />}

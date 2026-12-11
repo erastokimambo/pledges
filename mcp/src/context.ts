@@ -1,6 +1,6 @@
 // What every tool gets: the signed-in user and a DataStore acting as that user.
-// Security lives in firestore.rules, which Firestore enforces on every read and write
-// because the store is signed in as the user (never with admin credentials).
+// Security lives in the database's Row-Level Security (supabase/migrations), enforced on every read
+// and write because the store is signed in as the user (never with admin credentials).
 // The checks here repeat the main rules so that tools fail early with a clear message.
 
 import type { DataStore } from '../../web/src/data/repo';
@@ -12,7 +12,7 @@ export interface McpUser {
   phone: string; // +255..., '' for email accounts
   name: string;
   emailVerified: boolean;
-  /** A verified email, or a phone number proved with a texted code (as in firestore.rules). */
+  /** A confirmed email, or a phone number proved with a texted code (as in the database rules). */
   verified: boolean;
   superAdmin: boolean;
 }
@@ -22,7 +22,7 @@ export interface Ctx {
   user: McpUser;
   /** Public web app address, for guest card links. */
   appUrl: string;
-  /** Calls the Pledges API (server/) as this user. Undefined when PLEDGES_API_URL is not set. */
+  /** Calls the Pledges Edge Functions (admin keys) as this user. */
   api?: (path: string, init?: { method?: string; body?: unknown; otp?: string }) => Promise<unknown>;
 }
 
@@ -31,6 +31,7 @@ export class ToolError extends Error {}
 
 /** Reads a collection once (the DataStore is subscription based). */
 export function list<K extends CollectionName>(ctx: Ctx, coll: K, eventId: string | null): Promise<CollectionMap[K][]> {
+  if (ctx.store.list) return ctx.store.list(coll, eventId);
   return new Promise((resolve) => {
     let done = false;
     let unsub: (() => void) | undefined;
@@ -95,7 +96,7 @@ export const formatDate = (iso?: string) =>
 
 export const cardUrl = (ctx: Ctx, code: string) => `${ctx.appUrl.replace(/\/$/, '')}/c/${code}`;
 
-/** Drops undefined values: Firestore rejects them. */
+/** Drops undefined values so a patch only touches what it names. */
 export function clean<T extends Record<string, unknown>>(o: T): T {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 }

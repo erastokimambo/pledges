@@ -32,7 +32,7 @@ supabase db push
 |---|---|
 | Anyone | read `settings` (public prices); open one card with `get_card(code)`; answer `rsvp(code, 'yes'/'no')` |
 | Confirmed account (email or phone) | create an event they own, with no credits |
-| Committee (`auth.uid()` in `events.member_ids`) | read their event's data; add/edit/delete while the event is `active`; spend credits; queue messages |
+| Committee (`auth.uid()` in `events.member_ids`) | read their event's data; add/edit/delete while the event is `active`; queue messages with `queue_messages()` (spends credits) |
 | Committee, at the venue | `check_in(op_id, code, people)` and `undo_check_in(op_id)`; a replayed `op_id` counts nothing (offline phones replay their queue) |
 | Invited email | see their invite; join with `claim_invites()` once the email is confirmed |
 | Super admin (confirmed `kimambo.erasto@gmail.com`, `mifumoupdates@gmail.com`) | everything, incl. credits, close/reopen, delete, prices |
@@ -44,6 +44,7 @@ Super admins are listed in `private.is_super_admin()`; keep `web/src/auth/admins
 | Function | What it does | Replaces |
 |---|---|---|
 | `admin` | Super admin integration keys: list (masked), save (encrypted with `MASTER_KEY`), Send test. Every save/test needs a fresh authenticator code. | `server/` `/admin/integrations*` |
+| `send-messages` | Bulk send job: pg_cron calls it every minute; it sends queued messages through Beem SMS and records sent/failed (a failed message gets its credits back). WhatsApp messages stay queued until the WhatsApp provider is chosen. | `server/` `/jobs/send-messages` |
 | `send-sms` | Supabase Auth **Send SMS hook**: texts sign-in codes through Beem (sender "Mdala") with the keys saved on the Super admin page. | `server/src/otp.js` |
 
 Shared code is in `functions/_shared/`. Other functions read decrypted keys with
@@ -53,13 +54,52 @@ Tests: `cd supabase/functions && deno task test` (CI job `Edge Function tests` a
 
 ### One-time setup on the hosted project
 
-1. **Deploy**: `supabase functions deploy admin send-sms --project-ref zxxhsiklfjsgodenpgqu`
-   (`verify_jwt = false` for both comes from `config.toml`; each checks its caller itself).
+1. **Deploy**: `supabase functions deploy admin send-sms send-messages --project-ref zxxhsiklfjsgodenpgqu`
+   (`verify_jwt = false` for all three comes from `config.toml`; each checks its caller itself).
 2. **Function secrets** (Dashboard → Edge Functions → Secrets, or `supabase secrets set`):
    - `MASTER_KEY` = output of `openssl rand -base64 32`. Keep a copy somewhere safe: losing it means re-entering the keys.
+   - `SEND_MESSAGES_SECRET` = output of `openssl rand -hex 32` (pg_cron sends it; see step 7).
    - `SEND_SMS_HOOK_SECRETS` = the secret shown when you create the hook in step 3 (`v1,whsec_…`).
    - optional `ALLOWED_ORIGINS` (default: `https://pledges-8xs.pages.dev,http://localhost:5173`, branch previews always allowed) and `SITE_HOST` (default `pledges-8xs.pages.dev`, used in the code-autofill line).
 3. **Auth → Hooks → Send SMS hook**: type HTTPS, URL `https://zxxhsiklfjsgodenpgqu.supabase.co/functions/v1/send-sms`, generate the secret, enable.
 4. **Auth → Sign In / Providers → Phone**: enable phone sign-in (the hook replaces the SMS provider). Set SMS OTP expiry to 600 seconds and length 6.
 5. **2FA for each super admin**: in the SQL editor run `select private.setup_2fa('kimambo.erasto@gmail.com');` and add the returned `otpauth://` link to Google Authenticator or Authy.
 6. On the app's **Super admin** page, enter the Beem keys and press **Send test**.
+7. **Turn on bulk sending**: in the SQL editor, store the send job's address and secret in Vault, so the
+   every-minute pg_cron job can call `send-messages` (it does nothing until both exist):
+   ```sql
+   select vault.create_secret('https://zxxhsiklfjsgodenpgqu.supabase.co/functions/v1/send-messages', 'send_messages_url');
+   select vault.create_secret('<the same value as SEND_MESSAGES_SECRET>', 'send_messages_secret');
+   ```
+   Check it runs: `select * from cron.job_run_details order by start_time desc limit 5;`
+
+### Message credits
+
+One credit = one WhatsApp message, or one SMS part: 160 plain characters (153 per part when longer),
+or 70 when the text has characters outside the GSM set such as emoji (67 per part). The web page shows
+the same count (`messageCredits` in `web/src/domain/messages.ts`); the database is what charges
+(`private.message_credits`). Credits are taken when messages are queued and given back if sending fails.
+Server-side jobs (e.g. automatic thank-yous) queue with `private.enqueue_messages(event_id, channel, kind, items)`,
+where an item's optional `dedupe_key` makes sure it is only ever queued once per event.
+
+## Automatic deploys
+
+`.github/workflows/supabase-deploy.yml` runs after CI passes on `main`: `supabase db push` (new migrations)
+and `supabase functions deploy` (all Edge Functions). It needs repository secrets `SUPABASE_ACCESS_TOKEN`
+and `SUPABASE_DB_PASSWORD`; without them it only warns. Run it by hand from the Actions tab
+("Deploy Supabase" → Run workflow) after adding them.
+
+## Moving the live data from Firebase
+
+`scripts/firestore-to-supabase/copy.mjs` copies accounts, events and everything under them, and the public
+prices. Run it once the migrations are applied (instructions at the top of the file). It upserts, so it can
+be run again right before switching the site over. Email users pick a new password with "Forgot password";
+phone users sign in with a code as before. Unsent messages are marked failed rather than sent late.
+
+## Switching the web app to Supabase
+
+Cloudflare Pages → `pledges` → Settings → Environment variables (Production and Preview):
+`VITE_DATA_MODE=supabase`, `VITE_SUPABASE_URL=https://zxxhsiklfjsgodenpgqu.supabase.co`,
+`VITE_SUPABASE_ANON_KEY=<anon/publishable key>`, then redeploy. Before that, in Supabase Auth set the
+Site URL to `https://pledges-8xs.pages.dev` (add `http://localhost:5173` and `https://*.pledges-8xs.pages.dev`
+as redirect URLs) and set up custom SMTP so confirmation and reset emails reach real users.

@@ -5,7 +5,7 @@ import {
 } from 'firebase/firestore';
 import type { Auth } from 'firebase/auth';
 import type { CollectionMap, CollectionName } from '../domain/types';
-import { type DataStore, newId } from './repo';
+import { type DataStore, newId, queueMessagesLocally } from './repo';
 import { isSuperAdminEmail } from '../auth/admins';
 
 // Firestore implementation. Every collection is top-level and carries eventId,
@@ -107,6 +107,9 @@ export function createFirestoreStore(fs: Firestore, auth: Auth): DataStore {
         n++;
       }
       return n;
+    },
+    async queueMessages(eventId, channel, kind, items) {
+      return queueMessagesLocally(this, eventId, channel, kind, items);
     },
   } satisfies DataStore;
 }

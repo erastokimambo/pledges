@@ -18,6 +18,32 @@ export interface EventDoc {
   linkedEventIds?: ID[];
   smsCredits: number;
   whatsappCredits: number;
+  /** Plan the event is on (missing = free). Only a confirmed payment or a super admin changes it. */
+  plan?: PlanId;
+  planChangedAt?: string;
+  createdAt: string;
+}
+
+export type PlanId = 'free' | 'event' | 'plus';
+
+/** A payment to the platform for a plan upgrade or an SMS bundle, confirmed by a super admin. */
+export interface OrderDoc {
+  id: ID;
+  eventId: ID;
+  kind: 'plan' | 'sms';
+  plan?: 'event' | 'plus';
+  sms?: number;
+  /** TZS, worked out by the database from the saved pricing. */
+  amount: number;
+  method: PaymentMethod;
+  payerPhone: string;
+  /** Transaction reference from the mobile-money SMS. */
+  reference: string;
+  status: 'pending' | 'paid' | 'rejected';
+  requestedBy?: ID;
+  decidedBy?: ID;
+  decidedAt?: string;
+  note?: string;
   createdAt: string;
 }
 
@@ -129,6 +155,10 @@ export interface MessageDoc {
   kind: MessageKind;
   body: string;
   status: 'queued' | 'sending' | 'sent' | 'failed';
+  /** Credits this message cost (refunded if it fails). Set by the server. */
+  credits?: number;
+  error?: string;
+  sentAt?: string;
   createdAt: string;
 }
 
@@ -138,6 +168,32 @@ export interface AuditDoc {
   actorId: ID;
   action: string;
   target: string;
+  createdAt: string;
+}
+
+export type MeetingStatus = 'scheduled' | 'held' | 'cancelled';
+
+export interface MeetingAction {
+  id: ID;
+  text: string;
+  ownerId?: ID; // members.id
+  due?: string; // YYYY-MM-DD
+  done: boolean;
+}
+
+/** A committee meeting (kikao): when and where, agenda, minutes, who came, and what was agreed. */
+export interface MeetingDoc {
+  id: ID;
+  eventId: ID;
+  title: string;
+  startsAt: string; // ISO date-time
+  place: string;
+  agenda: string;
+  minutes: string;
+  status: MeetingStatus;
+  attendeeIds: ID[]; // members.id
+  actions: MeetingAction[];
+  createdBy?: ID;
   createdAt: string;
 }
 
@@ -151,5 +207,7 @@ export interface CollectionMap {
   cards: CardDoc;
   messages: MessageDoc;
   audit: AuditDoc;
+  orders: OrderDoc;
+  meetings: MeetingDoc;
 }
 export type CollectionName = keyof CollectionMap;

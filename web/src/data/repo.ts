@@ -1,7 +1,8 @@
 // The single data-access layer. Pages and hooks talk only to this interface.
 // Moving from Firestore to PostgreSQL later means writing one new implementation of it.
 
-import type { CollectionMap, CollectionName, ID } from '../domain/types';
+import type { Channel, CollectionMap, CollectionName, ID, MessageKind, PaymentMethod, PlanId } from '../domain/types';
+import { NotEnoughCredits, messageCredits } from '../domain/messages';
 
 export type Unsubscribe = () => void;
 export type NewDoc<T> = Omit<T, 'id' | 'createdAt'> & { id?: ID; createdAt?: string };
@@ -13,6 +14,8 @@ export interface DataStore {
     eventId: ID | null,
     cb: (rows: CollectionMap[K][]) => void,
   ): Unsubscribe;
+  /** One-off read of what subscribe() would deliver first (optional; avoids opening a live channel). */
+  list?<K extends CollectionName>(coll: K, eventId: ID | null): Promise<CollectionMap[K][]>;
   get<K extends CollectionName>(coll: K, id: ID): Promise<CollectionMap[K] | null>;
   create<K extends CollectionName>(coll: K, doc: NewDoc<CollectionMap[K]>): Promise<CollectionMap[K]>;
   createMany<K extends CollectionName>(coll: K, docs: NewDoc<CollectionMap[K]>[]): Promise<CollectionMap[K][]>;
@@ -26,12 +29,27 @@ export interface DataStore {
   /** Site-wide settings such as public pricing: anyone can read, only super admins can write. */
   getSetting?<T>(key: string): Promise<T | null>;
   setSetting?<T extends object>(key: string, value: T): Promise<void>;
+  /**
+   * Queues messages for an event and spends its credits, all or nothing (see messageCredits).
+   * Throws NotEnoughCredits when the event cannot afford them. Returns the credits spent.
+   */
+  queueMessages(eventId: ID, channel: Channel, kind: MessageKind, items: { contactId: ID; body: string }[]): Promise<number>;
   /** Join events this verified email was invited to (committee invites). */
   claimInvites?(uid: string, email: string): Promise<number>;
   /** Venue check-in of one scan. Replaying the same op id counts nothing (offline phones replay their queue). */
   checkIn?(op: { id: ID; code: string; people: number; at: string }): Promise<CheckInResult>;
   /** Takes back one scan. Returns the card's new total, or null when the op id is unknown. */
   undoCheckIn?(opId: ID): Promise<number | null>;
+
+  // Plans and payments to the platform. Not on the retiring Firestore backend; the UI hides them there.
+  /** Committee: record a payment to the platform's Lipa number for an upgrade or SMS bundle. */
+  requestOrder?(o: OrderRequest): Promise<CollectionMap['orders']>;
+  /** Super admin: every order, newest first (pending ones when onlyPending). */
+  listOrders?(onlyPending?: boolean): Promise<CollectionMap['orders'][]>;
+  /** Super admin: money arrived (upgrades the plan or adds SMS) or did not. */
+  decideOrder?(id: ID, decision: 'paid' | 'rejected', note?: string): Promise<void>;
+  /** Super admin: put an event on a plan by hand. */
+  setEventPlan?(eventId: ID, plan: PlanId): Promise<void>;
 }
 
 export interface CheckInResult {
@@ -40,6 +58,16 @@ export interface CheckInResult {
   guestName?: string;
   headcount?: number;
   checkedIn?: number;
+}
+
+export interface OrderRequest {
+  eventId: ID;
+  kind: 'plan' | 'sms';
+  plan?: 'event' | 'plus';
+  sms?: number;
+  method: PaymentMethod;
+  payerPhone: string;
+  reference: string;
 }
 
 /** Committee member documents are keyed by event and email, so an invite can be found and claimed. */
@@ -53,3 +81,23 @@ export const shortCode = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 };
+
+/**
+ * queueMessages for stores without a server (demo and the retiring Firestore store): checks and spends
+ * credits in the browser. The Supabase store does the same in one database transaction instead.
+ */
+export async function queueMessagesLocally(
+  store: Pick<DataStore, 'get' | 'createMany' | 'update'>,
+  eventId: ID, channel: Channel, kind: MessageKind, items: { contactId: ID; body: string }[],
+): Promise<number> {
+  const ev = await store.get('events', eventId);
+  if (!ev) throw new Error('Event not found');
+  const left = channel === 'sms' ? ev.smsCredits : ev.whatsappCredits;
+  const docs = items.map((i) => ({ eventId, contactId: i.contactId, channel, kind, body: i.body, status: 'queued' as const }));
+  const needed = docs.reduce((n, d) => n + messageCredits(channel, d.body), 0);
+  if (needed > left) throw new NotEnoughCredits(channel, needed, left);
+  if (!needed) return 0;
+  await store.createMany('messages', docs);
+  await store.update('events', eventId, channel === 'sms' ? { smsCredits: left - needed } : { whatsappCredits: left - needed });
+  return needed;
+}

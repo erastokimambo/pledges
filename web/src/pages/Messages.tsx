@@ -2,17 +2,20 @@ import { useMemo, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useEventData, audit } from '../data/event';
+import { MODE } from '../data';
 import { useCollection } from '../data/hooks';
 import { store } from '../data';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
-import { TEMPLATES, fillTemplate } from '../domain/messages';
+import { TEMPLATES, fillTemplate, messageCredits } from '../domain/messages';
 import { cardUrl } from './Cards';
 import type { Channel, MessageKind } from '../domain/types';
 
 type Audience = 'balance' | 'all' | 'no_pledge' | 'cards';
 const KINDS: MessageKind[] = ['pledge_request', 'reminder', 'card', 'thank_you', 'other'];
 const AUDIENCES: Audience[] = ['balance', 'no_pledge', 'cards', 'all'];
+
+import { useUpgrade } from '../components/Upgrade';
 
 export default function Messages() {
   const { t, i18n } = useTranslation();
@@ -45,6 +48,7 @@ export default function Messages() {
   }, [contacts, pledges, paid, cards, audience]);
 
   const chName = t(`more.${channel}`);
+  const up = useUpgrade(event);
   const credits = channel === 'sms' ? event?.smsCredits ?? 0 : event?.whatsappCredits ?? 0;
   const fill = (r: (typeof recipients)[number]) =>
     fillTemplate(body, {
@@ -52,17 +56,29 @@ export default function Messages() {
       link: r.card ? cardUrl(r.card.code) : '',
     }, channel);
 
+  const needed = recipients.reduce((n, r) => n + messageCredits(channel, fill(r)), 0);
+  const [busy, setBusy] = useState(false);
+
   async function queue() {
-    if (recipients.length > credits) { setMsg(t('messages.notEnough', { channel: chName, needed: recipients.length, left: credits })); return; }
-    await store.createMany('messages', recipients.map((r) => ({ eventId, contactId: r.c.id, channel, kind, body: fill(r), status: 'queued' as const })));
-    await store.update('events', eventId, channel === 'sms' ? { smsCredits: credits - recipients.length } : { whatsappCredits: credits - recipients.length });
-    await audit(eventId, user!.uid, 'queue_messages', `${recipients.length} ${channel} ${kind}`);
-    setMsg(t('messages.queued', { count: recipients.length }));
+    if (needed > credits) { setMsg(t('messages.notEnough', { channel: chName, needed, left: credits })); return; }
+    setBusy(true);
+    try {
+      const spent = await store.queueMessages(eventId, channel, kind, recipients.map((r) => ({ contactId: r.c.id, body: fill(r) })));
+      // On Supabase, queue_messages writes the audit entry itself.
+      if (MODE !== 'supabase') await audit(eventId, user!.uid, 'queue_messages', `${recipients.length} ${channel} ${kind}`);
+      setMsg(t('messages.queued', { count: recipients.length, spent, channel: chName }));
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <>
-      <PageHeader title={t('nav.messages')} subtitle={t('messages.subtitle')} />
+      <PageHeader title={t('nav.messages')} subtitle={t('messages.subtitle')}
+        actions={<Button variant="outlined" onClick={() => up.buySms()}>{t('messages.buySms')}</Button>} />
+      {up.dialog}
       {msg && <Alert severity="info" onClose={() => setMsg('')} sx={{ mb: 2 }}>{msg}</Alert>}
       <Paper sx={{ p: 3, mb: 3 }}>
         <Stack spacing={2}>
@@ -87,8 +103,11 @@ export default function Messages() {
             </Box>
           )}
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <Button variant="contained" onClick={queue} disabled={!recipients.length || !body.trim()}>{t('messages.send', { count: recipients.length })}</Button>
-            <Typography variant="body2" color="text.secondary">{t('messages.creditsLeft', { count: credits, channel: chName })}</Typography>
+            <Button variant="contained" onClick={queue} disabled={busy || !recipients.length || !body.trim()}>{t('messages.send', { count: recipients.length })}</Button>
+            <Typography variant="body2" color="text.secondary">
+              {t('messages.uses', { needed, count: credits, channel: chName })}
+              {channel === 'sms' && recipients[0] && messageCredits('sms', fill(recipients[0])) > 1 ? t('messages.longNote') : ''}
+            </Typography>
           </Stack>
         </Stack>
       </Paper>
@@ -100,7 +119,10 @@ export default function Messages() {
           { key: 'to', label: t('messages.to'), render: (m) => contacts.find((c) => c.id === m.contactId)?.name ?? '—', text: (m) => contacts.find((c) => c.id === m.contactId)?.name ?? '' },
           { key: 'ch', label: t('messages.channel'), render: (m) => t(`more.${m.channel}`) },
           { key: 'b', label: t('messages.text'), render: (m) => m.body, text: (m) => m.body },
-          { key: 's', label: t('common.status'), render: (m) => t(`messages.statuses.${m.status}`, { defaultValue: m.status }) },
+          { key: 's', label: t('common.status'), render: (m) => {
+            const s = t(`messages.statuses.${m.status}`, { defaultValue: m.status });
+            return m.status === 'failed' && m.error ? `${s}: ${m.error}` : s;
+          } },
         ]}
       />
     </>

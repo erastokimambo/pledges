@@ -9,6 +9,9 @@ import type { SupabaseClient, User as SbUser } from '@supabase/supabase-js';
 import { auth, supabase, API_URL } from '../data';
 import { isSuperAdminEmail } from './admins';
 import { normalizePhone } from '../domain/phone';
+import { emailCode, otpCode } from './errors';
+
+export { emailCode, otpCode };
 
 export interface User {
   uid: string;
@@ -71,30 +74,6 @@ function fromSupabase(u: SbUser): User {
     // The database (private.is_super_admin) is what actually enforces this.
     superAdmin: emailVerified && isSuperAdminEmail(email),
   };
-}
-
-/** Supabase error code -> the Firebase-style code Login.tsx understands. */
-export function emailCode(e: { code?: string; status?: number; name?: string } | null | undefined): string {
-  const c = e?.code ?? '';
-  if (c === 'invalid_credentials' || c === 'user_not_found') return 'auth/invalid-credential';
-  if (c === 'user_already_exists' || c === 'email_exists') return 'auth/email-already-in-use';
-  if (c === 'weak_password') return 'auth/weak-password';
-  if (c === 'email_address_invalid' || c === 'validation_failed') return 'auth/invalid-email';
-  if (c.startsWith('over_') || e?.status === 429) return 'auth/too-many-requests';
-  if (c === 'email_not_confirmed') return 'auth/email-not-confirmed';
-  return 'auth/other';
-}
-
-/** Supabase error code -> key under auth.otpErrors. */
-export function otpCode(e: { code?: string; status?: number; name?: string } | null | undefined): string {
-  const c = e?.code ?? '';
-  if (e?.name === 'AuthRetryableFetchError') return 'network';
-  if (c === 'over_sms_send_rate_limit') return 'wait';
-  if (c === 'sms_send_failed' || c === 'hook_timeout' || c.startsWith('hook_')) return 'send_failed';
-  if (c === 'otp_expired' || c === 'invalid_credentials') return 'wrong_code';
-  if (c === 'validation_failed') return 'bad_phone';
-  if (c.startsWith('over_') || e?.status === 429) return 'too_many_requests';
-  return 'server';
 }
 
 export function supabaseBackend(sb: SupabaseClient): AuthBackend {
