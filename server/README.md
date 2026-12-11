@@ -12,6 +12,10 @@ Small Express API that runs on Google Cloud Run next to Firestore (project `pled
 | `GET /public/cards/:code`, `POST /public/cards/:code/rsvp` | guests | Card page data and RSVP |
 | `POST /me/claim-invites` | signed-in user | Joins events they were invited to |
 
+## Who is a super admin
+
+A signed-in user with a **verified email** in `SUPER_ADMIN_EMAILS` (`src/index.js`), the same list as `firestore.rules` and `web/src/auth/admins.ts`; keep all three in step. A `superAdmin: true` custom claim (set by `scripts/setup-2fa.js`) also counts. Viewing masked keys needs only that; saving or testing keys also needs the 2FA code from `scripts/setup-2fa.js`.
+
 ## Where keys live
 
 - **Provider keys (Beem Africa SMS, WhatsApp, payments) are entered only on the Super admin page** in the web app. The browser sends them once to this API, which encrypts them (AES-256-GCM) into Firestore `integrations/*`. Firestore rules block all client reads. Nothing about them goes in code, GitHub or Cloud Run settings.

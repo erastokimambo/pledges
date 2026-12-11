@@ -48,9 +48,14 @@ async function user(req) {
   try { return await getAuth().verifyIdToken(token, true); } catch { return null; }
 }
 
+// Platform super admins by verified email. Keep in step with superAdmin() in firestore.rules
+// and web/src/auth/admins.ts. The superAdmin claim from scripts/setup-2fa.js also counts.
+const SUPER_ADMIN_EMAILS = ['kimambo.erasto@gmail.com', 'mifumoupdates@gmail.com'];
+const isSuperAdmin = (u) => !!u?.email_verified && (u.superAdmin === true || SUPER_ADMIN_EMAILS.includes(String(u.email ?? '').toLowerCase()));
+
 const requireSuperAdmin = async (req, res, next) => {
   const u = await user(req);
-  if (!u?.superAdmin || !u.email_verified) return res.status(403).json({ error: 'Super admin only' });
+  if (!isSuperAdmin(u)) return res.status(403).json({ error: 'Super admin only' });
   req.user = u;
   next();
 };
