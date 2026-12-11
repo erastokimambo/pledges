@@ -12,6 +12,7 @@ import { normalizePhone } from '../domain/phone';
 import { emailCode, otpCode } from './errors';
 
 export { emailCode, otpCode };
+import { publicOrigin } from '../native/platform';
 
 export interface User {
   uid: string;
@@ -54,7 +55,8 @@ export interface AuthBackend {
   idToken(): Promise<string>;
 }
 
-const redirect = () => location.origin + '/login';
+// Email links must open the website, also when sent from the Android app (origin https://localhost there).
+const redirect = () => publicOrigin() + '/login';
 
 // ------------------------------------------------------------------ Supabase
 

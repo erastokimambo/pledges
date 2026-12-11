@@ -1,0 +1,85 @@
+name: Android app
+
+# Builds the Capacitor Android app from web/.
+# - Every PR touching web/: a debug APK (installable for testing, download from the run's Artifacts).
+# - main and manual runs: also a signed release bundle (.aab) for Google Play, once the
+#   ANDROID_* signing secrets exist. Without them only the debug APK is built.
+on:
+  pull_request:
+    paths: ['web/**', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # Public web config (repository Variables, not secrets). Without them the app runs on demo data.
+      VITE_DATA_MODE: ${{ vars.VITE_DATA_MODE }}
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
+      VITE_DEFAULT_LANG: ${{ vars.VITE_DEFAULT_LANG }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      HAS_SIGNING: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Capacitor's CLI needs Node 24.
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # The Ubuntu runner already has the Android SDK (ANDROID_HOME); Gradle fetches any missing platform.
+      - run: npm ci
+      - name: Version name from package.json
+        run: echo "ANDROID_VERSION_NAME=$(node -p "require('./package.json').version.replace(/^0\.0\.0$/, '1.0.0')")" >> "$GITHUB_ENV"
+      - name: Build web app and copy it into the Android project
+        run: npm run android:sync
+      - name: Debug APK
+        working-directory: web/android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: michango-debug-apk
+          path: web/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Signed release bundle for Google Play
+        if: env.HAS_SIGNING == 'true' && github.event_name != 'pull_request'
+        working-directory: web/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+          ./gradlew --no-daemon bundleRelease assembleRelease
+          rm -f "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_SIGNING == 'true' && github.event_name != 'pull_request'
+        with:
+          name: michango-release
+          path: |
+            web/android/app/build/outputs/bundle/release/*.aab
+            web/android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
