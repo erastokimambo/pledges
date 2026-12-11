@@ -8,6 +8,9 @@ import { memberId } from '../data/repo';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader } from '../components/ui';
 import type { Role } from '../domain/types';
+import { LimitAlert, useUpgrade } from '../components/Upgrade';
+import { planLimitError, roomLeft, type Gate } from '../domain/plans';
+import { usePlan } from '../site/pricing';
 
 const ROLES: [Role, string, string][] = [
   ['owner', 'Event owner', 'Sees and manages everything'],
@@ -23,10 +26,18 @@ export default function Committee() {
   const { eventId, event } = useEventData();
   const { rows } = useCollection('members', eventId);
   const [add, setAdd] = useState<{ name: string; email: string; role: Role } | null>(null);
+  const { limits } = usePlan(event);
+  const up = useUpgrade(event);
+  const [limitHit, setLimitHit] = useState<Gate | null>(null);
+  const committee = rows.filter((m) => m.role !== 'owner').length;
+  const room = roomLeft(limits.committee, committee);
 
   return (
     <>
-      <PageHeader title={t('nav.committee')} subtitle="Invite the kamati and give each person a role." actions={<Button variant="contained" onClick={() => setAdd({ name: '', email: '', role: 'member' })}>Invite</Button>} />
+      <PageHeader title={t('nav.committee')} subtitle={`Invite the kamati and give each person a role.${limits.committee != null ? ` ${committee} of ${limits.committee} on your plan.` : ''}`}
+        actions={<Button variant="contained" onClick={() => (room > 0 ? setAdd({ name: '', email: '', role: 'member' }) : setLimitHit('committee'))}>Invite</Button>} />
+      <LimitAlert gate={limitHit} onClose={() => setLimitHit(null)} onUpgrade={() => { up.upgrade('committee', 1, committee); setLimitHit(null); }} />
+      {up.dialog}
       <DataTable
         rows={rows}
         columns={[
@@ -60,7 +71,13 @@ export default function Committee() {
         <DialogActions>
           <Button onClick={() => setAdd(null)}>Cancel</Button>
           <Button variant="contained" disabled={!add?.name || !/^\S+@\S+\.\S+$/.test(add?.email ?? '')} onClick={async () => {
-            await store.create('members', { id: memberId(eventId, add!.email), eventId, email: add!.email.toLowerCase(), name: add!.name, role: add!.role });
+            try {
+              await store.create('members', { id: memberId(eventId, add!.email), eventId, email: add!.email.toLowerCase(), name: add!.name, role: add!.role });
+            } catch (e) {
+              const g = planLimitError(e);
+              if (!g) throw e;
+              setLimitHit(g); setAdd(null); return;
+            }
             await audit(eventId, user!.uid, 'invite_member', `${add!.email} as ${add!.role}`);
             setAdd(null);
           }}>Invite</Button>

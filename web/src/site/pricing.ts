@@ -2,7 +2,9 @@
 // Super admins edit it on the Super admin page; it is saved in Firestore at settings/pricing.
 // DEFAULT_PRICING below is shown until something has been saved there.
 import { useEffect, useState } from 'react';
-import { store } from '../data';
+import { MODE, store } from '../data';
+import { DEFAULT_LIMITS, limitsFor, planOf, type PlanLimits } from '../domain/plans';
+import type { PaymentMethod, PlanId } from '../domain/types';
 
 export type Lang = 'en' | 'sw';
 type Text = Record<Lang, string>;
@@ -17,6 +19,17 @@ export interface Plan {
   highlight?: boolean;
   /** Hidden plans stay saved but are not shown on the site. */
   hidden?: boolean;
+  /** What the plan allows (only for the plans the app knows: free, event, plus). Missing keys use DEFAULT_LIMITS. */
+  limits?: Partial<PlanLimits>;
+}
+
+/** Where customers send money for a plan or SMS bundle, until a payment gateway is connected. */
+export interface PayTo {
+  method: PaymentMethod;
+  /** Lipa number, till or phone number. */
+  number: string;
+  /** Account name the payer should see. */
+  name: string;
 }
 
 export interface SmsBundle {
@@ -80,9 +93,34 @@ export interface Pricing {
   smsBundles: SmsBundle[];
   /** Show "prices are being finalised" under the pricing. */
   draftNote: boolean;
+  /** Payment details shown in the app's Upgrade and Buy SMS screens. */
+  payTo?: PayTo[];
 }
 
-export const DEFAULT_PRICING: Pricing = { plans: PLANS, smsBundles: SMS_BUNDLES, draftNote: false };
+export const DEFAULT_PRICING: Pricing = {
+  plans: PLANS.map((p) => ({ ...p, limits: DEFAULT_LIMITS[p.id as PlanId] })),
+  smsBundles: SMS_BUNDLES,
+  draftNote: false,
+  payTo: [],
+};
+
+/** Limits for one of the app's plans, from the pricing (saved or default). */
+export function planLimits(pricing: Pricing, plan: PlanId): PlanLimits {
+  return limitsFor(plan, pricing.plans.find((p) => p.id === plan)?.limits);
+}
+
+/** Price of one of the app's plans in TZS. */
+export function planPrice(pricing: Pricing, plan: PlanId): number {
+  return pricing.plans.find((p) => p.id === plan)?.price ?? { free: 0, event: 300_000, plus: 600_000 }[plan];
+}
+
+/** The plan an event is on and what it allows. */
+export function usePlan(event?: { plan?: PlanId } | null) {
+  const pricing = usePricing();
+  // The retiring Firebase backend has no plans or payments, so nothing is locked there.
+  const plan = MODE === 'firestore' ? 'plus' : planOf(event);
+  return { pricing, plan, limits: planLimits(pricing, plan), limitsOf: (p: PlanId) => planLimits(pricing, p) };
+}
 
 export const PRICING_KEY = 'pricing';
 

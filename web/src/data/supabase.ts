@@ -8,7 +8,7 @@ import { type CheckInResult, type DataStore, newId } from './repo';
 /** Table for each collection (the only one whose name changes is budgetItems). */
 export const TABLE: Record<CollectionName, string> = {
   events: 'events', members: 'members', contacts: 'contacts', pledges: 'pledges', payments: 'payments',
-  budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit',
+  budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit', orders: 'orders',
 };
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -174,6 +174,34 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       const { data, error } = await sb.rpc('claim_invites');
       fail(error);
       return Number(data ?? 0);
+    },
+
+    async requestOrder(o) {
+      const { data, error } = await sb.rpc('request_order', {
+        event_id: o.eventId, kind: o.kind, plan: o.plan ?? null, sms: o.sms ?? null,
+        method: o.method, payer_phone: o.payerPhone, reference: o.reference,
+      });
+      fail(error);
+      const row = Array.isArray(data) ? data[0] : data;
+      return fromRow<CollectionMap['orders']>(row);
+    },
+
+    async listOrders(onlyPending) {
+      let q = sb.from('orders').select('*').order('created_at', { ascending: false }).limit(500);
+      if (onlyPending) q = q.eq('status', 'pending');
+      const { data, error } = await q;
+      fail(error);
+      return (data ?? []).map((r) => fromRow<CollectionMap['orders']>(r));
+    },
+
+    async decideOrder(id, decision, note) {
+      const { error } = await sb.rpc(decision === 'paid' ? 'confirm_order' : 'reject_order', { order_id: id, note: note ?? null });
+      fail(error);
+    },
+
+    async setEventPlan(eventId, plan) {
+      const { error } = await sb.rpc('set_event_plan', { event_id: eventId, plan });
+      fail(error);
     },
   } satisfies DataStore;
 }
