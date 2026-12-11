@@ -18,6 +18,7 @@ import Committee from './pages/Committee';
 import Admin from './pages/Admin';
 import GuestCard from './pages/GuestCard';
 import VerifyEmail from './pages/VerifyEmail';
+import Landing from './site/Landing';
 
 function Private({ children, admin }: { children: ReactNode; admin?: boolean }) {
   const { user, ready } = useAuth();
@@ -28,6 +29,15 @@ function Private({ children, admin }: { children: ReactNode; admin?: boolean }) 
   return children;
 }
 
+// Public site at /. Signed-in users who open / go straight to their events;
+// /home and /pricing always show the public site.
+function Home() {
+  const { user, ready } = useAuth();
+  if (!ready) return null;
+  if (user) return <Navigate to="/events" replace />;
+  return <Landing />;
+}
+
 export default function App() {
   return (
     <ThemeProvider theme={theme}>
@@ -35,6 +45,9 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/home" element={<Landing />} />
+            <Route path="/pricing" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/c/:code" element={<GuestCard />} />
             <Route element={<Private><Layout /></Private>}>
