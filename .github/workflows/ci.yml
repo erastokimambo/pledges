@@ -66,6 +66,16 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
+  scripts:
+    name: Data copy script tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/firestore-to-supabase/transform.test.mjs
+
   functions:
     name: Edge Function tests
     runs-on: ubuntu-latest
@@ -107,7 +117,7 @@ jobs:
     # The one required status check. Fails if any job above failed.
     name: CI ok
     if: always()
-    needs: [web, server, db, functions, mcp]
+    needs: [web, server, db, scripts, functions, mcp]
     runs-on: ubuntu-latest
     steps:
       - run: |
