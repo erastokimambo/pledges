@@ -13,9 +13,11 @@ import Payments from './pages/Payments';
 import Budget from './pages/Budget';
 import Cards from './pages/Cards';
 import Checkin from './pages/Checkin';
+import ThankYous from './pages/ThankYous';
 import Messages from './pages/Messages';
 import Reports from './pages/Reports';
 import Committee from './pages/Committee';
+import Meetings from './pages/Meetings';
 import Admin from './pages/Admin';
 import GuestCard from './pages/GuestCard';
 import VerifyEmail from './pages/VerifyEmail';
@@ -66,8 +68,10 @@ export default function App() {
                 <Route path="cards" element={<Cards />} />
                 <Route path="checkin" element={<Checkin />} />
                 <Route path="messages" element={<Messages />} />
+                <Route path="thanks" element={<ThankYous />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="committee" element={<Committee />} />
+                <Route path="meetings" element={<Meetings />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/events" replace />} />

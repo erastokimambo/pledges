@@ -8,10 +8,12 @@ import HandshakeOutlined from '@mui/icons-material/HandshakeOutlined';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import QrCode2 from '@mui/icons-material/QrCode2';
+import VolunteerActivismOutlined from '@mui/icons-material/VolunteerActivismOutlined';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import SmsOutlined from '@mui/icons-material/SmsOutlined';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import { useTranslation } from 'react-i18next';
@@ -41,8 +43,10 @@ export function Layout() {
         ['cards', t('nav.cards'), <QrCode2 />],
         ['checkin', t('nav.checkin'), <HowToRegOutlined />],
         ['messages', t('nav.messages'), <SmsOutlined />],
+        ['thanks', t('nav.thanks'), <VolunteerActivismOutlined />],
         ['reports', t('nav.reports'), <AssessmentOutlined />],
         ['committee', t('nav.committee'), <GroupsOutlined />],
+        ['meetings', t('nav.meetings'), <EventNoteOutlined />],
       ]
     : [];
 
@@ -53,7 +57,7 @@ export function Layout() {
       </Toolbar>
       {event && (
         <Box sx={{ px: 2.5, pb: 1.5 }}>
-          <Typography variant="overline" color="text.secondary" sx={{ fontSize: 10 }}>Event</Typography>
+          <Typography variant="overline" color="text.secondary" sx={{ fontSize: 10 }}>{t('layout.event')}</Typography>
           <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.3 }}>{event.name}</Typography>
         </Box>
       )}
@@ -87,8 +91,8 @@ export function Layout() {
       <Box sx={{ flex: 1, ml: { md: `${W}px` }, minWidth: 0 }}>
         <AppBar position="sticky" sx={{ bgcolor: 'background.paper' }}>
           <Toolbar sx={{ gap: 1 }}>
-            <IconButton sx={{ display: { md: 'none' } }} onClick={() => setOpen(true)} aria-label="Open menu"><MenuIcon /></IconButton>
-            {MODE === 'demo' && <Chip label="Demo data" color="info" variant="outlined" />}
+            <IconButton sx={{ display: { md: 'none' } }} onClick={() => setOpen(true)} aria-label={t('layout.openMenu')}><MenuIcon /></IconButton>
+            {MODE === 'demo' && <Chip label={t('layout.demo')} color="info" variant="outlined" />}
             <Box sx={{ flex: 1 }} />
             <ToggleButtonGroup size="small" exclusive value={i18n.language} onChange={(_, v) => v && setLang(v)}>
               <ToggleButton value="sw" sx={{ px: 1.2, py: 0.3 }}>SW</ToggleButton>

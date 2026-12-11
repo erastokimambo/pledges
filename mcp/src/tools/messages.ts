@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { paidByPledge } from '../../../web/src/domain/money';
-import { TEMPLATES, fillTemplate } from '../../../web/src/domain/messages';
+import { NotEnoughCredits, TEMPLATES, fillTemplate, messageCredits } from '../../../web/src/domain/messages';
 import type { MessageKind } from '../../../web/src/domain/types';
 import { audit, cardUrl, formatDate, list, loadEvent, loadOpenEvent, ToolError } from '../context';
 import { eventId, tool } from './types';
@@ -31,7 +31,7 @@ export const messageTools = [
     name: 'queue_messages',
     tier: 'committee',
     description:
-      'Queues SMS or WhatsApp messages to a group of contacts. Each message uses one prepaid credit of that channel. ' +
+      'Queues SMS or WhatsApp messages to a group of contacts. Each WhatsApp message uses one prepaid credit; each SMS uses one per 160-character part. ' +
       'Without body, the standard Swahili or English template for the kind is used. Placeholders: {name} {event} {date} {pledged} {paid} {balance} {link}. ' +
       'Audiences: balance (still owe on a pledge), all, no_pledge, cards (have an invitation card), or a list of contactIds. Opted-out contacts are always left out. ' +
       'Use dryRun to see the recipients, a sample and the credit cost first.',
@@ -78,16 +78,19 @@ export const messageTools = [
           body: fillTemplate(body, { name: c.name, event: ev.name, date: formatDate(ev.date), pledged: s.pledged, paid: s.paid, link: card ? cardUrl(ctx, card.code) : '' }, a.channel),
         };
       });
-      const summary = { recipients: docs.length, creditsNeeded: docs.length, creditsLeft: credits, sample: docs[0]?.body };
+      const needed = docs.reduce((n, d) => n + messageCredits(a.channel, d.body), 0);
+      const summary = { recipients: docs.length, creditsNeeded: needed, creditsLeft: credits, sample: docs[0]?.body };
       if (a.dryRun) return { dryRun: true, ...summary, to: recipients.slice(0, 50).map((c) => c.name) };
       if (!docs.length) throw new ToolError('No contacts match that audience.');
-      if (docs.length > credits) {
-        throw new ToolError(`Not enough ${a.channel === 'sms' ? 'SMS' : 'WhatsApp'} credits: ${docs.length} needed, ${credits} left. Ask a super admin for more.`);
+      let spent: number;
+      try {
+        spent = await ctx.store.queueMessages(a.eventId, a.channel, a.kind, docs.map((d) => ({ contactId: d.contactId, body: d.body })));
+      } catch (e) {
+        if (e instanceof NotEnoughCredits) throw new ToolError(`${e.message} Ask a super admin for more.`);
+        throw e;
       }
-      await ctx.store.createMany('messages', docs);
-      await ctx.store.update('events', a.eventId, a.channel === 'sms' ? { smsCredits: credits - docs.length } : { whatsappCredits: credits - docs.length });
       await audit(ctx, a.eventId, 'queue_messages', `${docs.length} ${a.channel} ${a.kind}`);
-      return { queued: docs.length, creditsLeft: credits - docs.length, sample: docs[0].body, note: 'Messages are sent by the Pledges server once it is running.' };
+      return { queued: docs.length, creditsSpent: spent, creditsLeft: credits - spent, sample: docs[0].body, note: 'Messages go out within a minute or two once the provider keys are set.' };
     },
   }),
 ];

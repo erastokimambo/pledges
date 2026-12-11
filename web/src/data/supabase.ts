@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { CollectionMap, CollectionName } from '../domain/types';
+import type { CollectionMap, CollectionName, ThankYouPlanDoc } from '../domain/types';
 import { type CheckInResult, type DataStore, newId } from './repo';
+import { NotEnoughCredits } from '../domain/messages';
 
 // Supabase (Postgres) implementation of the DataStore. Access is enforced by the Row-Level Security
 // policies in supabase/migrations; this file only maps the app's camelCase documents to snake_case rows.
@@ -8,7 +9,7 @@ import { type CheckInResult, type DataStore, newId } from './repo';
 /** Table for each collection (the only one whose name changes is budgetItems). */
 export const TABLE: Record<CollectionName, string> = {
   events: 'events', members: 'members', contacts: 'contacts', pledges: 'pledges', payments: 'payments',
-  budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit', orders: 'orders',
+  budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit', orders: 'orders', meetings: 'meetings', thankYouPlans: 'thank_you_plans',
 };
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -153,6 +154,20 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       fail(error);
     },
 
+    async queueMessages(eventId, channel, kind, items) {
+      const { data, error } = await sb.rpc('queue_messages', {
+        p_event_id: eventId, p_channel: channel, p_kind: kind,
+        p_items: items.map((i) => ({ id: newId(), contact_id: i.contactId, body: i.body })),
+      });
+      if (error?.message === 'insufficient_credits') {
+        // detail: "<needed> <channel> credits needed, <left> left"
+        const [needed, left] = (error.details?.match(/\d+/g) ?? []).map(Number);
+        throw new NotEnoughCredits(channel, needed ?? 0, left ?? 0);
+      }
+      fail(error);
+      return Number(data ?? 0);
+    },
+
     async checkIn(op) {
       const { data, error } = await sb.rpc('check_in', { op_id: op.id, card_code: op.code, people: op.people, scanned_at: op.at });
       fail(error);
@@ -168,6 +183,13 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       const { data, error } = await sb.rpc('undo_check_in', { op_id: opId });
       fail(error);
       return data == null ? null : Number(data);
+    },
+
+    async sendThankYousNow(eventId) {
+      const { data, error } = await sb.rpc('send_thank_yous_now', { p_event_id: eventId });
+      fail(error);
+      const r = (data ?? {}) as { queued?: number; status?: ThankYouPlanDoc['status']; note?: string };
+      return { queued: Number(r.queued ?? 0), status: r.status ?? 'waiting', note: r.note ?? '' };
     },
 
     async claimInvites() {

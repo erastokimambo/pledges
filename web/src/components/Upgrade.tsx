@@ -7,6 +7,7 @@ import {
   TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import { useTranslation } from 'react-i18next';
 import { store } from '../data';
 import { useCollection } from '../data/hooks';
 import { planOf, planRank, planThatAllows, upgradeCost, validReference, type Gate } from '../domain/plans';
@@ -14,18 +15,8 @@ import type { EventDoc, PaymentMethod, PlanId } from '../domain/types';
 import { planPrice, tzs, usePlan } from '../site/pricing';
 import { date } from './ui';
 
-const METHODS: [PaymentMethod, string][] = [
-  ['mpesa', 'M-Pesa'], ['mixx', 'Mixx by Yas'], ['airtel', 'Airtel Money'], ['halopesa', 'HaloPesa'], ['bank', 'Bank'], ['other', 'Other'],
-];
-const methodName = (m: PaymentMethod) => METHODS.find(([v]) => v === m)?.[1] ?? m;
-
-export const GATE_TEXT: Record<Gate, string> = {
-  contributors: 'You have reached the number of contributors your plan allows.',
-  committee: 'You have reached the number of committee members your plan allows.',
-  cards: 'Invitation cards with QR code and RSVP come with the Event and Plus plans.',
-  smsMatching: 'Reading payments from M-Pesa, Mixx, Airtel Money and HaloPesa SMS comes with the Event and Plus plans.',
-  export: 'CSV export for Excel comes with the Event and Plus plans.',
-};
+// Labels and texts come from upgrade.* and payments.methods.* in i18n.ts.
+const METHODS: PaymentMethod[] = ['mpesa', 'mixx', 'airtel', 'halopesa', 'bank', 'other'];
 
 /** Payments to the platform are recorded only on the Supabase backend (and the demo). */
 export const CAN_PAY = !!store.requestOrder;
@@ -49,30 +40,34 @@ export function useUpgrade(event?: EventDoc) {
 
 /** Shown instead of a page or a button when the plan does not include it. */
 export function Locked({ gate, onUpgrade, children }: { gate: Gate; onUpgrade: () => void; children?: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <Paper sx={{ p: 3, mb: 3, display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
       <LockOutlinedIcon color="action" />
       <Box sx={{ flex: '1 1 260px' }}>
-        <Typography variant="subtitle2">Upgrade to use this</Typography>
-        <Typography variant="body2" color="text.secondary">{GATE_TEXT[gate]}</Typography>
+        <Typography variant="subtitle2">{t('upgrade.lockedTitle')}</Typography>
+        <Typography variant="body2" color="text.secondary">{t(`upgrade.gates.${gate}`)}</Typography>
         {children}
       </Box>
-      <Button variant="contained" onClick={onUpgrade}>See plans</Button>
+      <Button variant="contained" onClick={onUpgrade}>{t('upgrade.seePlans')}</Button>
     </Paper>
   );
 }
 
 /** Alert with an Upgrade button, for when an action was refused by the plan. */
 export function LimitAlert({ gate, onUpgrade, onClose }: { gate: Gate | null; onUpgrade: () => void; onClose: () => void }) {
+  const { t } = useTranslation();
   if (!gate) return null;
   return (
-    <Alert severity="warning" onClose={onClose} sx={{ mb: 2 }} action={<Button size="small" color="inherit" onClick={onUpgrade}>Upgrade</Button>}>
-      {GATE_TEXT[gate]}
+    <Alert severity="warning" onClose={onClose} sx={{ mb: 2 }} action={<Button size="small" color="inherit" onClick={onUpgrade}>{t('upgrade.upgrade')}</Button>}>
+      {t(`upgrade.gates.${gate}`)}
     </Alert>
   );
 }
 
 function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want; gate?: Gate; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language.startsWith('sw') ? 'sw' : 'en';
   const { pricing, plan: current, limitsOf } = usePlan(event);
   const [kind, setKind] = useState<'plan' | 'sms'>(want.kind);
   const higher = (['event', 'plus'] as const).filter((p) => planRank(p) > planRank(current));
@@ -92,10 +87,10 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
     : pricing.smsBundles.find((b) => b.sms === sms)?.price ?? 0;
   const canChoose = kind === 'plan' ? !!plan : !!sms;
   const payTo = (pricing.payTo ?? []).filter((p) => p.number.trim());
-  const name = (p: PlanId) => pricing.plans.find((x) => x.id === p)?.name.en ?? p;
+  const name = (p: PlanId) => pricing.plans.find((x) => x.id === p)?.name[lang] ?? p;
   const limitLine = (p: PlanId) => {
     const l = limitsOf(p);
-    return `${l.contributors == null ? 'Unlimited' : l.contributors} contributors · ${l.committee == null ? 'unlimited' : l.committee} committee · ${l.sms} SMS included`;
+    return t('upgrade.limitLine', { contributors: l.contributors ?? t('upgrade.unlimited'), committee: l.committee ?? t('upgrade.unlimited'), sms: l.sms });
   };
 
   async function submit() {
@@ -115,24 +110,26 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{kind === 'plan' ? 'Upgrade this event' : 'Buy SMS'}</DialogTitle>
+      <DialogTitle>{kind === 'plan' ? t('upgrade.titlePlan') : t('upgrade.buySms')}</DialogTitle>
       <DialogContent>
         {done ? (
           <Alert severity="success" sx={{ mt: 1 }}>
-            Thank you. We have your payment of {tzs(amount)} (reference {reference.trim().toUpperCase()}). We'll confirm it shortly, and
-            {kind === 'plan' ? ` the event moves to ${name(plan!)}` : ` ${sms!.toLocaleString('en-US')} SMS are added`} as soon as we do.
+            {t('upgrade.thanks', {
+              amount: tzs(amount), reference: reference.trim().toUpperCase(),
+              what: kind === 'plan' ? t('upgrade.thanksPlan', { plan: name(plan!) }) : t('upgrade.thanksSms', { sms: sms!.toLocaleString('en-US') }),
+            })}
           </Alert>
         ) : (
           <Stack spacing={2.5} sx={{ mt: 1 }}>
-            {gate && <Alert severity="info">{GATE_TEXT[gate]}</Alert>}
+            {gate && <Alert severity="info">{t(`upgrade.gates.${gate}`)}</Alert>}
             <ToggleButtonGroup exclusive size="small" value={kind} onChange={(_, v) => v && setKind(v)}>
-              <ToggleButton value="plan" disabled={!higher.length}>Upgrade plan</ToggleButton>
-              <ToggleButton value="sms">Buy SMS</ToggleButton>
+              <ToggleButton value="plan" disabled={!higher.length}>{t('upgrade.upgradePlan')}</ToggleButton>
+              <ToggleButton value="sms">{t('upgrade.buySms')}</ToggleButton>
             </ToggleButtonGroup>
 
             {kind === 'plan' ? (
               <Stack spacing={1}>
-                <Typography variant="body2" color="text.secondary">This event is on {name(current)}. You pay only the difference.</Typography>
+                <Typography variant="body2" color="text.secondary">{t('upgrade.onPlan', { plan: name(current) })}</Typography>
                 {higher.map((p) => (
                   <Paper key={p} variant="outlined" onClick={() => setPlan(p)}
                     sx={{ p: 1.5, cursor: 'pointer', borderColor: plan === p ? 'primary.main' : undefined, borderWidth: plan === p ? 2 : 1 }}>
@@ -145,7 +142,7 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
                 ))}
               </Stack>
             ) : (
-              <TextField select label="Bundle" value={sms ?? ''} onChange={(e) => setSms(Number(e.target.value))}>
+              <TextField select label={t('upgrade.bundle')} value={sms ?? ''} onChange={(e) => setSms(Number(e.target.value))}>
                 {pricing.smsBundles.map((b) => (
                   <MenuItem key={b.sms} value={b.sms}>{b.sms.toLocaleString('en-US')} SMS · {tzs(b.price)}</MenuItem>
                 ))}
@@ -153,29 +150,29 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
             )}
 
             {!CAN_PAY ? (
-              <Alert severity="info">Online upgrades open soon. To upgrade now, contact us on WhatsApp.</Alert>
+              <Alert severity="info">{t('upgrade.soon')}</Alert>
             ) : !payTo.length ? (
-              <Alert severity="info">Payment details are not set up yet. Contact us on WhatsApp to upgrade.</Alert>
+              <Alert severity="info">{t('upgrade.noPayTo')}</Alert>
             ) : (
               <>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ mb: 0.5 }}>1. Pay {tzs(amount)} to</Typography>
+                  <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{t('upgrade.payTo', { amount: tzs(amount) })}</Typography>
                   {payTo.map((p, i) => (
                     <Typography key={i} variant="body2">
-                      {methodName(p.method)}: <b>{p.number}</b>{p.name ? ` (${p.name})` : ''}
+                      {t(`payments.methods.${p.method}`, { defaultValue: p.method })}: <b>{p.number}</b>{p.name ? ` (${p.name})` : ''}
                     </Typography>
                   ))}
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ mb: 1 }}>2. Enter the details from your payment SMS</Typography>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('upgrade.enterDetails')}</Typography>
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                    <TextField select label="Paid with" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} sx={{ minWidth: 160 }}>
-                      {METHODS.map(([v, l]) => <MenuItem key={v} value={v}>{l}</MenuItem>)}
+                    <TextField select label={t('upgrade.paidWith')} value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} sx={{ minWidth: 160 }}>
+                      {METHODS.map((v) => <MenuItem key={v} value={v}>{t(`payments.methods.${v}`)}</MenuItem>)}
                     </TextField>
-                    <TextField label="Phone that paid" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
+                    <TextField label={t('upgrade.phoneThatPaid')} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
                   </Stack>
-                  <TextField label="Transaction reference" value={reference} onChange={(e) => setReference(e.target.value)}
-                    helperText="The code at the start of the confirmation SMS, e.g. QWE12RTY34" fullWidth sx={{ mt: 1.5 }} />
+                  <TextField label={t('payments.txRef')} value={reference} onChange={(e) => setReference(e.target.value)}
+                    helperText={t('upgrade.refHelp')} fullWidth sx={{ mt: 1.5 }} />
                 </Box>
                 {err && <Alert severity="error">{err}</Alert>}
               </>
@@ -184,9 +181,9 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{done ? 'Close' : 'Cancel'}</Button>
+        <Button onClick={onClose}>{done ? t('common.close') : t('common.cancel')}</Button>
         {!done && CAN_PAY && payTo.length > 0 && (
-          <Button variant="contained" disabled={busy || !canChoose || !validReference(reference)} onClick={submit}>I have paid</Button>
+          <Button variant="contained" disabled={busy || !canChoose || !validReference(reference)} onClick={submit}>{t('upgrade.iHavePaid')}</Button>
         )}
       </DialogActions>
     </Dialog>
@@ -195,34 +192,36 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
 
 /** Plan, usage and payments for one event (Dashboard). */
 export function PlanPanel({ event, contributors, committee }: { event: EventDoc; contributors: number; committee: number }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language.startsWith('sw') ? 'sw' : 'en';
   const { pricing, plan, limits } = usePlan(event);
   const up = useUpgrade(event);
   const orders = useCollection('orders', CAN_PAY ? event.id : undefined).rows;
-  const name = pricing.plans.find((x) => x.id === plan)?.name.en ?? plan;
-  const usage = (used: number, limit: number | null) => (limit == null ? `${used}` : `${used} of ${limit}`);
+  const name = pricing.plans.find((x) => x.id === plan)?.name[lang] ?? plan;
+  const usage = (used: number, limit: number | null) => (limit == null ? `${used}` : t('upgrade.usage', { used, limit }));
   const near = (used: number, limit: number | null) => limit != null && used >= limit * 0.9;
 
   return (
     <Paper sx={{ p: 3, mb: 3 }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
-        <Typography variant="subtitle2">Plan</Typography>
+        <Typography variant="subtitle2">{t('upgrade.plan')}</Typography>
         <Chip size="small" label={name} color={plan === 'free' ? 'default' : 'primary'} />
         <Box sx={{ flex: 1 }} />
-        <Button size="small" onClick={() => up.buySms()}>Buy SMS</Button>
-        {plan !== 'plus' && <Button size="small" variant="contained" onClick={() => up.upgrade()}>Upgrade</Button>}
+        <Button size="small" onClick={() => up.buySms()}>{t('upgrade.buySms')}</Button>
+        {plan !== 'plus' && <Button size="small" variant="contained" onClick={() => up.upgrade()}>{t('upgrade.upgrade')}</Button>}
       </Stack>
       <Stack direction="row" sx={{ gap: 3, flexWrap: 'wrap' }}>
         <Box>
           <Typography variant="h6" color={near(contributors, limits.contributors) ? 'warning.main' : undefined}>{usage(contributors, limits.contributors)}</Typography>
-          <Typography variant="caption" color="text.secondary">Contributors</Typography>
+          <Typography variant="caption" color="text.secondary">{t('upgrade.contributors')}</Typography>
         </Box>
         <Box>
           <Typography variant="h6" color={near(committee, limits.committee) ? 'warning.main' : undefined}>{usage(committee, limits.committee)}</Typography>
-          <Typography variant="caption" color="text.secondary">Committee members</Typography>
+          <Typography variant="caption" color="text.secondary">{t('upgrade.committee')}</Typography>
         </Box>
         <Box>
           <Typography variant="h6">{event.smsCredits.toLocaleString('en-US')}</Typography>
-          <Typography variant="caption" color="text.secondary">SMS left</Typography>
+          <Typography variant="caption" color="text.secondary">{t('upgrade.smsLeft')}</Typography>
         </Box>
       </Stack>
       {orders.length > 0 && (
@@ -230,10 +229,10 @@ export function PlanPanel({ event, contributors, committee }: { event: EventDoc;
           {[...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map((o) => (
             <Stack key={o.id} direction="row" sx={{ py: 0.75, borderTop: '1px solid', borderColor: 'divider', gap: 2, justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <Typography variant="body2">
-                {o.kind === 'plan' ? `Upgrade to ${pricing.plans.find((x) => x.id === o.plan)?.name.en ?? o.plan}` : `${(o.sms ?? 0).toLocaleString('en-US')} SMS`}
+                {o.kind === 'plan' ? t('upgrade.upgradeTo', { plan: pricing.plans.find((x) => x.id === o.plan)?.name[lang] ?? o.plan }) : t('upgrade.smsCount', { sms: (o.sms ?? 0).toLocaleString('en-US') })}
                 {' · '}{tzs(o.amount)} · {o.reference} · {date(o.createdAt)}
               </Typography>
-              <Chip size="small" label={o.status === 'pending' ? 'Waiting for confirmation' : o.status === 'paid' ? 'Confirmed' : 'Not received'}
+              <Chip size="small" label={t(`upgrade.orderStatus.${o.status}`, { defaultValue: o.status })}
                 color={o.status === 'paid' ? 'success' : o.status === 'rejected' ? 'error' : 'warning'} variant="outlined" />
             </Stack>
           ))}

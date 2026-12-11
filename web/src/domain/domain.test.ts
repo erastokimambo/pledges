@@ -124,3 +124,19 @@ describe('csv import', () => {
     expect(v.rows[0]).toEqual({ Name: 'Mama Neema', Phone: '0715 222 333' });
   });
 });
+
+describe('messageCredits', () => {
+  it('counts SMS parts like the database does', async () => {
+    const { messageCredits } = await import('./messages');
+    expect(messageCredits('sms', 'a'.repeat(160))).toBe(1);
+    expect(messageCredits('sms', 'a'.repeat(161))).toBe(2);
+    expect(messageCredits('sms', 'a'.repeat(306))).toBe(2);
+    expect(messageCredits('sms', 'a'.repeat(307))).toBe(3);
+    expect(messageCredits('sms', '{'.repeat(80))).toBe(1);
+    expect(messageCredits('sms', '{'.repeat(81))).toBe(2);
+    expect(messageCredits('sms', 'Karibu 🎉')).toBe(1);
+    expect(messageCredits('sms', 'ł'.repeat(134))).toBe(2);
+    expect(messageCredits('sms', 'ł'.repeat(133) + '🎉')).toBe(3);
+    expect(messageCredits('whatsapp', 'a'.repeat(2000))).toBe(1);
+  });
+});

@@ -155,6 +155,12 @@ export interface MessageDoc {
   kind: MessageKind;
   body: string;
   status: 'queued' | 'sending' | 'sent' | 'failed';
+  /** Credits this message cost (refunded if it fails). Set by the server. */
+  credits?: number;
+  error?: string;
+  sentAt?: string;
+  /** Set for messages that must go out only once per event, e.g. 'thank_you:<contactId>'. */
+  dedupeKey?: string;
   createdAt: string;
 }
 
@@ -164,6 +170,50 @@ export interface AuditDoc {
   actorId: ID;
   action: string;
   target: string;
+  createdAt: string;
+}
+
+export type MeetingStatus = 'scheduled' | 'held' | 'cancelled';
+
+export interface MeetingAction {
+  id: ID;
+  text: string;
+  ownerId?: ID; // members.id
+  due?: string; // YYYY-MM-DD
+  done: boolean;
+}
+
+/** A committee meeting (kikao): when and where, agenda, minutes, who came, and what was agreed. */
+export interface MeetingDoc {
+  id: ID;
+  eventId: ID;
+  title: string;
+  startsAt: string; // ISO date-time
+  place: string;
+  agenda: string;
+  minutes: string;
+  status: MeetingStatus;
+  attendeeIds: ID[]; // members.id
+  actions: MeetingAction[];
+  createdBy?: ID;
+  createdAt: string;
+}
+
+/** When and how an event thanks its contributors (and, optionally, guests who came). One per event; id = eventId. */
+export interface ThankYouPlanDoc {
+  id: ID;
+  eventId: ID;
+  enabled: boolean;
+  channel: Channel;
+  sendOn?: string; // YYYY-MM-DD; absent = the day after the event
+  sendHour: number; // 0-23, Tanzania time
+  includePaid: boolean;
+  includeGuests: boolean;
+  body: string;
+  status: 'waiting' | 'no_credits' | 'done';
+  queued: number; // thank-yous queued so far
+  lastRunAt?: string;
+  lastNote?: string;
   createdAt: string;
 }
 
@@ -178,5 +228,7 @@ export interface CollectionMap {
   messages: MessageDoc;
   audit: AuditDoc;
   orders: OrderDoc;
+  meetings: MeetingDoc;
+  thankYouPlans: ThankYouPlanDoc;
 }
 export type CollectionName = keyof CollectionMap;

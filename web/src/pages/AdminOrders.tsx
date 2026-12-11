@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Chip, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { store } from '../data';
 import { DataTable, date } from '../components/ui';
 import { CAN_PAY } from '../components/Upgrade';
@@ -10,9 +11,9 @@ import { tzs } from '../site/pricing';
 // Check the money arrived (in the M-Pesa / Mixx / Airtel / HaloPesa statement), then confirm.
 // Confirming upgrades the event or adds the SMS straight away; each order can be confirmed once.
 
-const METHOD: Record<string, string> = { mpesa: 'M-Pesa', mixx: 'Mixx', airtel: 'Airtel Money', halopesa: 'HaloPesa', bank: 'Bank', other: 'Other', cash: 'Cash' };
 
 export default function AdminOrders({ events }: { events: EventDoc[] }) {
+  const { t } = useTranslation();
   const [orders, setOrders] = useState<OrderDoc[]>([]);
   const [onlyPending, setOnlyPending] = useState(true);
   const [msg, setMsg] = useState<{ sev: 'success' | 'error'; text: string } | null>(null);
@@ -25,13 +26,13 @@ export default function AdminOrders({ events }: { events: EventDoc[] }) {
   useEffect(load, [load]);
 
   async function decide(o: OrderDoc, d: 'paid' | 'rejected') {
-    const what = o.kind === 'plan' ? `upgrade ${eventName(o.eventId)} to ${o.plan}` : `add ${o.sms} SMS to ${eventName(o.eventId)}`;
-    if (d === 'paid' && !confirm(`Confirm ${tzs(o.amount)} (ref ${o.reference}) arrived, and ${what}?`)) return;
-    const note = d === 'rejected' ? prompt('Why? (shown to you only)', 'Payment not received') ?? undefined : undefined;
+    const what = o.kind === 'plan' ? t('orders.whatPlan', { event: eventName(o.eventId), plan: o.plan }) : t('orders.whatSms', { sms: o.sms, event: eventName(o.eventId) });
+    if (d === 'paid' && !confirm(t('orders.confirmAsk', { amount: tzs(o.amount), reference: o.reference, what }))) return;
+    const note = d === 'rejected' ? prompt(t('orders.why'), t('orders.notReceived')) ?? undefined : undefined;
     setBusy(o.id);
     try {
       await store.decideOrder!(o.id, d, note);
-      setMsg({ sev: 'success', text: d === 'paid' ? `Confirmed: ${what}.` : `Rejected ${o.reference}.` });
+      setMsg({ sev: 'success', text: d === 'paid' ? t('orders.confirmed', { what }) : t('orders.rejected', { reference: o.reference }) });
       load();
     } catch (e) {
       setMsg({ sev: 'error', text: (e as Error).message });
@@ -41,7 +42,7 @@ export default function AdminOrders({ events }: { events: EventDoc[] }) {
   }
 
   if (!CAN_PAY) {
-    return <Alert severity="info" variant="outlined" sx={{ mb: 3 }}>Customer payments are recorded once the app runs on Supabase.</Alert>;
+    return <Alert severity="info" variant="outlined" sx={{ mb: 3 }}>{t('orders.notLive')}</Alert>;
   }
 
   return (
@@ -51,27 +52,27 @@ export default function AdminOrders({ events }: { events: EventDoc[] }) {
           Customers pay your Lipa number (set under Public prices) and enter the transaction reference. Check it arrived, then confirm.
         </Typography>
         <ToggleButtonGroup size="small" exclusive value={onlyPending ? 'p' : 'a'} onChange={(_, v) => v && setOnlyPending(v === 'p')}>
-          <ToggleButton value="p">Waiting</ToggleButton>
-          <ToggleButton value="a">All</ToggleButton>
+          <ToggleButton value="p">{t('orders.waiting')}</ToggleButton>
+          <ToggleButton value="a">{t('more.all')}</ToggleButton>
         </ToggleButtonGroup>
-        <Button size="small" onClick={load}>Refresh</Button>
+        <Button size="small" onClick={load}>{t('orders.refresh')}</Button>
       </Stack>
       {msg && <Alert severity={msg.sev} onClose={() => setMsg(null)} sx={{ mb: 2 }}>{msg.text}</Alert>}
       <DataTable
         rows={orders}
-        empty={onlyPending ? 'No payments waiting.' : 'No payments yet.'}
+        empty={onlyPending ? t('orders.emptyWaiting') : t('orders.empty')}
         columns={[
-          { key: 'd', label: 'Date', render: (o) => date(o.createdAt) },
-          { key: 'e', label: 'Event', render: (o) => eventName(o.eventId), text: (o) => eventName(o.eventId) },
-          { key: 'k', label: 'For', render: (o) => (o.kind === 'plan' ? `Plan: ${o.plan}` : `${(o.sms ?? 0).toLocaleString('en-US')} SMS`) },
-          { key: 'a', label: 'Amount', align: 'right', render: (o) => tzs(o.amount) },
-          { key: 'm', label: 'Paid with', render: (o) => [METHOD[o.method] ?? o.method, o.payerPhone].filter(Boolean).join(' · ') },
-          { key: 'r', label: 'Reference', render: (o) => o.reference, text: (o) => o.reference },
+          { key: 'd', label: t('common.date'), render: (o) => date(o.createdAt) },
+          { key: 'e', label: t('more.event'), render: (o) => eventName(o.eventId), text: (o) => eventName(o.eventId) },
+          { key: 'k', label: t('orders.for'), render: (o) => (o.kind === 'plan' ? t('orders.planFor', { plan: o.plan }) : t('upgrade.smsCount', { sms: (o.sms ?? 0).toLocaleString('en-US') })) },
+          { key: 'a', label: t('common.amount'), align: 'right', render: (o) => tzs(o.amount) },
+          { key: 'm', label: t('orders.paidWith'), render: (o) => [t(`payments.methods.${o.method}`, { defaultValue: o.method }), o.payerPhone].filter(Boolean).join(' · ') },
+          { key: 'r', label: t('more.reference'), render: (o) => o.reference, text: (o) => o.reference },
           {
             key: 's', label: '', render: (o) => o.status === 'pending' ? (
               <Stack direction="row" spacing={1}>
-                <Button size="small" variant="contained" disabled={busy === o.id} onClick={() => decide(o, 'paid')}>Confirm</Button>
-                <Button size="small" color="error" disabled={busy === o.id} onClick={() => decide(o, 'rejected')}>Reject</Button>
+                <Button size="small" variant="contained" disabled={busy === o.id} onClick={() => decide(o, 'paid')}>{t('orders.confirm')}</Button>
+                <Button size="small" color="error" disabled={busy === o.id} onClick={() => decide(o, 'rejected')}>{t('orders.reject')}</Button>
               </Stack>
             ) : <Chip size="small" variant="outlined" label={o.status === 'paid' ? 'Confirmed' : 'Rejected'} color={o.status === 'paid' ? 'success' : 'error'} title={o.note} />,
           },
