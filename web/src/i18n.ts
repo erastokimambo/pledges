@@ -52,6 +52,7 @@ const en = {
     verifyTitle: 'Check your email',
     verifyBody: 'We sent a link to <b>{{email}}</b>. Open it to confirm your email, then come back and reload this page.',
     verifySentAgain: 'Sent again. Check spam too.', verifyDone: "I've confirmed it", verifyResend: 'Send again',
+    home: 'Back to the Michango home page',
   },
 };
 
@@ -102,6 +103,7 @@ const sw: typeof en = {
     verifyTitle: 'Angalia barua pepe yako',
     verifyBody: 'Tumetuma kiungo kwa <b>{{email}}</b>. Kifungue kuthibitisha barua pepe yako, kisha urudi na upakie ukurasa huu upya.',
     verifySentAgain: 'Imetumwa tena. Angalia pia kwenye spam.', verifyDone: 'Nimeshathibitisha', verifyResend: 'Tuma tena',
+    home: 'Rudi ukurasa wa mwanzo wa Michango',
   },
 };
 

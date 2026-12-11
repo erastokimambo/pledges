@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Paper, Stack, TextField, Typography, Alert, Link, Divider, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { FirebaseError } from 'firebase/app';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +30,7 @@ export default function Login() {
   if (user && !naming && !holding) return <Navigate to="/events" replace />;
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
+    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 2 }}>
       <Paper sx={{ p: 4, width: '100%', maxWidth: 420 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
           <Typography variant="overline" color="secondary">Michango · Pledges</Typography>
@@ -58,6 +58,7 @@ export default function Login() {
           </>
         )}
       </Paper>
+      <Link component={RouterLink} to="/home" variant="body2" color="text.secondary" sx={{ mt: 2 }}>← {t('auth.home')}</Link>
     </Box>
   );
 }
