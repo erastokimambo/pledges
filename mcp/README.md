@@ -7,7 +7,7 @@ It runs two ways, with the same tools:
 | | Local (`dist/index.js`) | Hosted (`dist/http.js`, Cloud Run) |
 | --- | --- | --- |
 | Who it's for | You, on your own computer | Committees and admins, from Claude or any MCP app, nothing to install |
-| How you sign in | Your Pledges email and password, in the app's MCP config | A "Sign in to Pledges" page (OAuth 2.1 with PKCE) |
+| How you sign in | Your Pledges email and password, in the app's MCP config (email accounts only) | A "Sign in to Pledges" page (OAuth 2.1 with PKCE): mobile number and texted code, or email and password |
 | Needs | Node 20+ | Firebase Blaze plan, a Cloud Run service |
 
 ## Security: it acts as you
@@ -17,11 +17,11 @@ The server never uses admin credentials for event data. It signs in to Firebase 
 - A committee member only sees and changes events they are on (`event.memberIds`).
 - Closed events are read-only for the committee; only super admins add credits or close/reopen.
 - Super admins are the verified emails in `firestore.rules` and `web/src/auth/admins.ts`. Admin tools are not even listed for anyone else.
-- The email must be verified, as in the web app.
+- The account must be confirmed, as in the web app: a verified email, or a phone number proved with a texted code.
 
 The tools also check these rules themselves first, so you get a clear message instead of a bare "permission denied". Every change is written to the event's audit log with an `mcp:` prefix.
 
-In hosted mode, `firebase-admin` is used for three things only: to check an account during sign-in, to mint a Firebase custom token for that same user (which the client SDK then signs in with), and to keep OAuth state in the `mcpOAuth` collection, which the rules close to every client. Integration keys stay in `server/` behind 2FA; the admin key tools call that API with your ID token and authenticator code.
+In hosted mode, sign-in by texted code goes through the same `server/` endpoints as the web app (`/auth/otp/send` and `/auth/otp/verify`, Beem SMS); the custom token `server/` returns is exchanged and its ID token verified before we trust the user id. `firebase-admin` is used for three things only: to check an account during sign-in, to mint a Firebase custom token for that same user (which the client SDK then signs in with), and to keep OAuth state in the `mcpOAuth` collection, which the rules close to every client. Integration keys stay in `server/` behind 2FA; the admin key tools call that API with your ID token and authenticator code.
 
 ## Tools
 
@@ -81,6 +81,8 @@ Add it to your MCP app. For Claude Desktop, in `claude_desktop_config.json`:
 }
 ```
 
+People who sign in to Pledges with a mobile number and texted code have no password, so they use the hosted server instead.
+
 Optional: `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID`, `PLEDGES_APP_URL` (default `https://pledges-8xs.pages.dev`, used for card links), `PLEDGES_API_URL` (the `server/` address, needed only for the integration key tools). The Firebase values are public by design; your password is not, so keep that config file to yourself.
 
 ## Hosted on Cloud Run
@@ -98,6 +100,8 @@ gcloud run deploy pledges-mcp --source . --region africa-south1 --allow-unauthen
   --set-env-vars FIREBASE_API_KEY=...,FIREBASE_PROJECT_ID=pledges-c87df,PLEDGES_APP_URL=https://pledges-8xs.pages.dev,PLEDGES_API_URL=https://<server-url>,PUBLIC_URL=https://<this-service-url>
 ```
 
+`PLEDGES_API_URL` turns on sign-in by texted code on the sign-in page (and the integration key tools). Without it the page offers email and password only.
+
 Deploy once to learn the service URL, then deploy again with `PUBLIC_URL` set to it (or a custom domain). `--allow-unauthenticated` is right here: the service does its own OAuth sign-in.
 
 One-time setup for the service account the service runs as:
@@ -108,7 +112,7 @@ One-time setup for the service account the service runs as:
 
 Then connect: in Claude, Settings → Connectors → Add custom connector, URL `https://<this-service-url>/mcp`. Each person signs in with their own Pledges account and sees only their own events.
 
-Tokens: access tokens last 1 hour, refresh tokens 30 days and rotate on use. A disabled account, or one whose email is no longer verified, can't refresh.
+Tokens: access tokens last 1 hour, refresh tokens 30 days and rotate on use. A disabled or unconfirmed account can't refresh.
 
 ## Development
 

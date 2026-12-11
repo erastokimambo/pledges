@@ -44,9 +44,10 @@ export function memoryStore(db: DB = emptyDb()): DataStore & { db: DB } {
 
 export const emptyDb = (): DB => ({ events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [] });
 
-export const COMMITTEE: McpUser = { uid: 'u-asha', email: 'asha@example.com', name: 'Asha', emailVerified: true, superAdmin: false };
-export const OUTSIDER: McpUser = { uid: 'u-other', email: 'other@example.com', name: 'Other', emailVerified: true, superAdmin: false };
-export const ADMIN: McpUser = { uid: 'u-admin', email: 'mifumoupdates@gmail.com', name: 'Admin', emailVerified: true, superAdmin: true };
+export const COMMITTEE: McpUser = { uid: 'u-asha', email: 'asha@example.com', phone: '', name: 'Asha', emailVerified: true, verified: true, superAdmin: false };
+export const OUTSIDER: McpUser = { uid: 'u-other', email: 'other@example.com', phone: '', name: 'Other', emailVerified: true, verified: true, superAdmin: false };
+export const PHONE_USER: McpUser = { uid: 'u-phone', email: '', phone: '+255754000111', name: 'Mama Neema', emailVerified: false, verified: true, superAdmin: false };
+export const ADMIN: McpUser = { uid: 'u-admin', email: 'mifumoupdates@gmail.com', phone: '', name: 'Admin', emailVerified: true, verified: true, superAdmin: true };
 
 export function seed(): DB {
   const db = emptyDb();

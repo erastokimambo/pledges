@@ -44,11 +44,19 @@ export function createApp({ publicUrl, provider, ctxFor }: AppDeps) {
     resourceName: 'Pledges (Michango)',
   }));
 
-  app.post('/oauth/login', loginLimiter(), express.urlencoded({ extended: false, limit: '10kb' }), async (req, res) => {
-    const { req: reqId = '', email = '', password = '' } = req.body ?? {};
-    const out = await provider.completeLogin(String(reqId), String(email), String(password));
-    if ('redirect' in out) return res.redirect(302, out.redirect);
-    res.status(out.status).type('html').send(out.page);
+  const formBody = express.urlencoded({ extended: false, limit: '10kb' });
+  const send = (res: express.Response, out: Awaited<ReturnType<PledgesOAuthProvider['completeLogin']>>) =>
+    'redirect' in out ? res.redirect(302, out.redirect) : res.status(out.status).type('html').send(out.page);
+  const field = (req: express.Request, k: string) => String(req.body?.[k] ?? '');
+
+  app.post('/oauth/login', loginLimiter(), formBody, async (req, res) => {
+    send(res, await provider.completeLogin(field(req, 'req'), field(req, 'email'), field(req, 'password')));
+  });
+  app.post('/oauth/phone/send', loginLimiter(), formBody, async (req, res) => {
+    send(res, await provider.sendPhoneCode(field(req, 'req'), field(req, 'phone'), req.ip ?? ''));
+  });
+  app.post('/oauth/phone/verify', loginLimiter(), formBody, async (req, res) => {
+    send(res, await provider.verifyPhoneCode(field(req, 'req'), field(req, 'phone'), field(req, 'code'), req.ip ?? ''));
   });
 
   const auth = requireBearerAuth({ verifier: provider, requiredScopes: [SCOPE], resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl) });

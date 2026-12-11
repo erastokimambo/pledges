@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADMIN, COMMITTEE, connect, memoryStore, OUTSIDER, seed } from './helpers';
+import { ADMIN, COMMITTEE, connect, memoryStore, OUTSIDER, PHONE_USER, seed } from './helpers';
 import { ALL_TOOLS } from '../src/tools';
 
 describe('tool tiers', () => {
@@ -183,6 +183,19 @@ describe('cards and committee', () => {
     const ev = (await call('create_event', { name: 'Send-off ya Neema', type: 'sendoff', date: '2027-03-01', venue: 'Arusha' })).data;
     expect(ev).toMatchObject({ ownerId: 'u-other', memberIds: ['u-other'], status: 'active', smsCredits: 0 });
     expect(store.db.members.find((m) => m.eventId === ev.id)?.role).toBe('owner');
+  });
+});
+
+describe('phone sign-in accounts', () => {
+  it('can create an event; the owner record is keyed by phone like the web app', async () => {
+    const { call, store } = await connect(PHONE_USER);
+    const ev = (await call('create_event', { name: 'Kitchen party', type: 'kitchen_party', date: '2027-01-10' })).data;
+    expect(store.db.members.find((m) => m.eventId === ev.id)).toMatchObject({ id: `${ev.id}_+255754000111`, email: '', role: 'owner', name: 'Mama Neema' });
+  });
+
+  it('an unconfirmed account cannot create events', async () => {
+    const { call } = await connect({ ...PHONE_USER, phone: '', verified: false });
+    expect((await call('create_event', { name: 'X event', type: 'other', date: '2027-01-10' })).text).toMatch(/Confirm your account/);
   });
 });
 

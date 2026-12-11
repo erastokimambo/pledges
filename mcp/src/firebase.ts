@@ -32,11 +32,14 @@ export const appUrlFromEnv = (env = process.env) => env.PLEDGES_APP_URL ?? 'http
 
 export function userOf(u: User): McpUser {
   const email = (u.email ?? '').toLowerCase();
+  const phone = u.phoneNumber ?? '';
   return {
     uid: u.uid,
     email,
-    name: u.displayName ?? email.split('@')[0],
+    phone,
+    name: u.displayName || email || phone,
     emailVerified: u.emailVerified,
+    verified: u.emailVerified || !!phone,
     superAdmin: u.emailVerified && isSuperAdminEmail(email),
   };
 }

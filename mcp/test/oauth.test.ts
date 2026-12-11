@@ -18,10 +18,23 @@ const identity: Identity = {
     return { uid: u.uid };
   },
   async getUser(uid) {
+    if (uid === 'u-phone') return { uid, phoneNumber: '+255754000111', emailVerified: false, disabled: false };
     const [email, u] = Object.entries(users).find(([, x]) => x.uid === uid) ?? [];
     return u ? { uid, email, emailVerified: u.emailVerified, disabled: u.disabled } : null;
   },
+  phone: {
+    async send(phone, clientIp) {
+      sentFrom.push(clientIp);
+      if (!/^0?7\d{8}$|^\+2557\d{8}$/.test(phone.replace(/\s/g, ''))) throw new Error('bad_phone');
+      return { phone: '+255754000111' };
+    },
+    async verify(phone, code) {
+      if (phone !== '+255754000111' || code !== '123456') throw new Error('bad_code');
+      return { uid: 'u-phone' };
+    },
+  },
 };
+const sentFrom: string[] = [];
 
 let base = '';
 let close: () => void;
@@ -138,6 +151,33 @@ describe('hosted sign-in (OAuth)', () => {
     const res = await rpcResult(await mcp(tokens.access_token, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'whoami', arguments: {} } }));
     expect(JSON.parse(res.result.content[0].text).uid).toBe('u-asha');
     expect(opened).toContain('u-asha');
+  });
+
+  it('signs in with a mobile number and a texted code', async () => {
+    const { client_id } = await register();
+    const { reqId, page, verifier } = await startAuthorize(client_id);
+    expect(page).toMatch(/Text me a code/);
+    expect(page).toMatch(/or with email/);
+
+    const bad = await fetch(`${base}/oauth/phone/send`, { method: 'POST', headers: FORM, body: form({ req: reqId, phone: '12' }) });
+    expect(await bad.text()).toMatch(/doesn&#39;t look right/);
+
+    const sent = await fetch(`${base}/oauth/phone/send`, { method: 'POST', headers: FORM, body: form({ req: reqId, phone: '0754 000 111' }) });
+    const codePage = await sent.text();
+    expect(codePage).toMatch(/We texted a code to \+255754000111/);
+    expect(sentFrom.at(-1)).toMatch(/127\.0\.0\.1/);
+
+    const wrong = await fetch(`${base}/oauth/phone/verify`, { method: 'POST', headers: FORM, body: form({ req: reqId, phone: '+255754000111', code: '000000' }), redirect: 'manual' });
+    expect(wrong.status).toBe(401);
+    expect(await wrong.text()).toMatch(/code isn&#39;t right/);
+
+    const ok = await fetch(`${base}/oauth/phone/verify`, { method: 'POST', headers: FORM, body: form({ req: reqId, phone: '+255754000111', code: '123456' }), redirect: 'manual' });
+    expect(ok.status).toBe(302);
+    const code = new URL(ok.headers.get('location')!).searchParams.get('code')!;
+    const tok = await fetch(`${base}/token`, { method: 'POST', headers: FORM, body: form({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id, redirect_uri: 'https://claude.example/callback' }) });
+    expect(tok.status).toBe(200);
+    const res = await rpcResult(await mcp((await tok.json()).access_token, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'whoami', arguments: {} } }));
+    expect(JSON.parse(res.result.content[0].text).uid).toBe('u-phone');
   });
 
   it('codes are single use and need the right PKCE verifier', async () => {

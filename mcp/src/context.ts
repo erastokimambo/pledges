@@ -8,9 +8,12 @@ import type { CollectionMap, CollectionName, EventDoc } from '../../web/src/doma
 
 export interface McpUser {
   uid: string;
-  email: string;
+  email: string; // '' for accounts that sign in by phone only
+  phone: string; // +255..., '' for email accounts
   name: string;
   emailVerified: boolean;
+  /** A verified email, or a phone number proved with a texted code (as in firestore.rules). */
+  verified: boolean;
   superAdmin: boolean;
 }
 

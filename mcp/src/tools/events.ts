@@ -58,7 +58,7 @@ export const eventTools = [
   tool({
     name: 'create_event',
     tier: 'committee',
-    description: 'Creates a new event with you as its owner. Your email must be verified.',
+    description: 'Creates a new event with you as its owner. Your account must be confirmed (verified email or phone).',
     input: {
       name: z.string().min(2),
       type: z.enum(EVENT_TYPES),
@@ -67,13 +67,14 @@ export const eventTools = [
       yourName: z.string().optional().describe('Your name as shown on the committee list.'),
     },
     run: async (ctx, a) => {
-      if (!ctx.user.emailVerified) throw new ToolError('Verify your email address first, then try again.');
+      if (!ctx.user.verified) throw new ToolError('Confirm your account first (verify your email), then try again.');
       const ev = await ctx.store.create('events', {
         name: a.name, type: a.type, date: a.date, venue: a.venue,
         ownerId: ctx.user.uid, memberIds: [ctx.user.uid], status: 'active', smsCredits: 0, whatsappCredits: 0,
       });
       await ctx.store.create('members', {
-        id: memberId(ev.id, ctx.user.email), eventId: ev.id, userId: ctx.user.uid, email: ctx.user.email.toLowerCase(),
+        // Same key as the web app: email, or the phone number for phone-only accounts.
+        id: memberId(ev.id, ctx.user.email || ctx.user.phone), eventId: ev.id, userId: ctx.user.uid, email: ctx.user.email,
         name: a.yourName ?? ctx.user.name, role: 'owner',
       });
       await audit(ctx, ev.id, 'create_event', ev.name);

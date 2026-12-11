@@ -21,9 +21,33 @@ const PENDING_TTL_MS = 15 * 60 * 1000;
 export interface Identity {
   /** Checks an email and password with Firebase Auth. Throws if wrong. */
   verifyPassword(email: string, password: string): Promise<{ uid: string }>;
-  /** Current account state, so a disabled or unverified account stops working. */
-  getUser(uid: string): Promise<{ uid: string; email?: string; emailVerified: boolean; disabled: boolean } | null>;
+  /** Current account state, so a disabled or unconfirmed account stops working. */
+  getUser(uid: string): Promise<{ uid: string; email?: string; phoneNumber?: string; emailVerified: boolean; disabled: boolean } | null>;
+  /**
+   * Sign-in by texted code, through the Pledges API (server/). Optional: without it the page offers email only.
+   * Errors carry the API's code in `message` (bad_phone, wait, bad_code, expired, ...).
+   */
+  phone?: {
+    send(phone: string, clientIp: string): Promise<{ phone: string; wait?: number }>;
+    verify(phone: string, code: string, clientIp: string): Promise<{ uid: string }>;
+  };
 }
+
+/** Same wording as the web app's sign-in screen (web/src/i18n.ts, auth.otpErrors). */
+const OTP_ERRORS: Record<string, string> = {
+  bad_phone: "That mobile number doesn't look right. Type it like 0754 123 456.",
+  wait: 'Please wait a minute before asking for another code.',
+  too_many_sends: "That's a lot of codes for one number. Try again in an hour, or use your email.",
+  send_failed: "The text didn't go out. Check the number, or use your email instead.",
+  bad_code: "That code isn't right. Enter the 6-digit code we texted you.",
+  expired: 'That code has expired. Send a new one.',
+  too_many_tries: 'Too many wrong codes. Send a new one.',
+  too_many_requests: 'Too many attempts. Wait a while and try again.',
+  signin_failed: "Your code is right, but we couldn't finish signing you in. Try again in a moment.",
+};
+const otpError = (e: unknown) => OTP_ERRORS[(e as Error)?.message] ?? 'Something went wrong. Please try again.';
+
+const isConfirmed = (u: { emailVerified: boolean; phoneNumber?: string }) => u.emailVerified || !!u.phoneNumber;
 
 interface Pending { clientId: string; redirectUri: string; codeChallenge: string; state?: string; scopes: string[]; resource?: string }
 interface Code { clientId: string; redirectUri: string; codeChallenge: string; uid: string; scopes: string[]; resource?: string }
@@ -35,22 +59,46 @@ const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function loginPage(reqId: string, clientName: string, error?: string) {
+export interface PageState {
+  reqId: string;
+  clientName: string;
+  error?: string;
+  /** Offer sign-in by texted code. */
+  phone?: boolean;
+  /** A code was sent to this number: ask for the code. */
+  codeSentTo?: string;
+}
+
+export function loginPage({ reqId, clientName, error, phone, codeSentTo }: PageState) {
+  const hidden = `<input type="hidden" name="req" value="${esc(reqId)}">`;
+  const emailForm = `<form method="post" action="/oauth/login">${hidden}
+<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required>
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Sign in and allow</button></form>`;
+  const phoneForm = codeSentTo
+    ? `<form method="post" action="/oauth/phone/verify">${hidden}<input type="hidden" name="phone" value="${esc(codeSentTo)}">
+<p>We texted a code to ${esc(codeSentTo)}.</p>
+<label for="code">Code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required autofocus>
+<button type="submit">Sign in and allow</button></form>`
+    : `<form method="post" action="/oauth/phone/send">${hidden}
+<label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="0754 123 456" required>
+<button type="submit">Text me a code</button></form>`;
+  const body = !reqId ? '' : codeSentTo ? phoneForm : phone ? `${phoneForm}<div class="or">or with email</div>${emailForm}` : emailForm;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign in to Pledges</title>
 <style>body{font-family:system-ui,sans-serif;background:#f6f6f4;margin:0;display:grid;place-items:center;min-height:100vh}
 main{background:#fff;padding:32px;border-radius:12px;box-shadow:0 1px 4px #0002;width:min(360px,90vw)}
-h1{font-size:20px;margin:0 0 4px}p{color:#555;font-size:14px;margin:0 0 20px}label{display:block;font-size:14px;margin:12px 0 4px}
+h1{font-size:20px;margin:0 0 4px}p{color:#555;font-size:14px;margin:0 0 16px}label{display:block;font-size:14px;margin:12px 0 4px}
 input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px}
-button{margin-top:20px;width:100%;padding:12px;border:0;border-radius:8px;background:#1b5e20;color:#fff;font-size:16px;cursor:pointer}
-.err{color:#b71c1c;background:#fdecea;padding:8px 12px;border-radius:8px;font-size:14px}</style></head>
+button{margin-top:16px;width:100%;padding:12px;border:0;border-radius:8px;background:#1b5e20;color:#fff;font-size:16px;cursor:pointer}
+.or{text-align:center;color:#777;font-size:13px;margin:20px 0 4px}
+.err{color:#b71c1c;background:#fdecea;padding:8px 12px;border-radius:8px;font-size:14px;margin-bottom:8px}</style></head>
 <body><main><h1>Sign in to Pledges</h1><p>${esc(clientName)} wants to manage your events as you. It can only see events you are on the committee of.</p>
 ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ''}
-<form method="post" action="/oauth/login"><input type="hidden" name="req" value="${esc(reqId)}">
-<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required>
-<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-<button type="submit">Sign in and allow</button></form></main></body></html>`;
+${body}</main></body></html>`;
 }
+
+type LoginResult = { redirect: string } | { page: string; status: number };
 
 export class PledgesOAuthProvider implements OAuthServerProvider {
   constructor(
@@ -80,34 +128,82 @@ export class PledgesOAuthProvider implements OAuthServerProvider {
       clientId: client.client_id, redirectUri: params.redirectUri, codeChallenge: params.codeChallenge,
       state: params.state, scopes: params.scopes?.length ? params.scopes : [SCOPE], resource: params.resource?.href,
     }, PENDING_TTL_MS);
-    res.status(200).type('html').send(loginPage(reqId, client.client_name ?? 'An app'));
+    res.status(200).type('html').send(this.firstPage(reqId, client.client_name ?? 'An app'));
   }
 
-  /** Handles the sign-in form. Returns where to send the browser, or a page to show again with an error. */
-  async completeLogin(reqId: string, email: string, password: string): Promise<{ redirect: string } | { page: string; status: number }> {
-    const pending = reqId ? await this.kv.get<Pending>('pending', hash(reqId)) : null;
-    if (!pending) return { status: 400, page: loginPage('', 'This sign-in link', 'This sign-in has expired. Go back to the app and connect again.') };
-    const client = await this.clientsStore.getClient(pending.clientId);
-    const again = (msg: string) => ({ status: 401, page: loginPage(reqId, client?.client_name ?? 'An app', msg) });
+  private async pending(reqId: string) {
+    const p = reqId ? await this.kv.get<Pending>('pending', hash(reqId)) : null;
+    const client = p ? await this.clientsStore.getClient(p.clientId) : undefined;
+    return { p, clientName: client?.client_name ?? 'An app' };
+  }
+
+  private page(reqId: string, clientName: string, status: number, error?: string, codeSentTo?: string): LoginResult {
+    return { status, page: loginPage({ reqId, clientName, error, phone: !!this.identity.phone, codeSentTo }) };
+  }
+
+  private expired(): LoginResult {
+    return { status: 400, page: loginPage({ reqId: '', clientName: 'This sign-in link', error: 'This sign-in has expired. Go back to the app and connect again.' }) };
+  }
+
+  /** The page shown by authorize(). */
+  firstPage(reqId: string, clientName: string) {
+    return loginPage({ reqId, clientName, phone: !!this.identity.phone });
+  }
+
+  /** A known user passed a sign-in step: check the account, then send the browser back with a code. */
+  private async finish(reqId: string, p: Pending, clientName: string, uid: string): Promise<LoginResult> {
+    const u = await this.identity.getUser(uid);
+    if (!u || u.disabled) return this.page(reqId, clientName, 401, 'This account is disabled.');
+    if (!isConfirmed(u)) return this.page(reqId, clientName, 401, 'Verify your email address first (check your inbox), then sign in again.');
+    await this.kv.del('pending', hash(reqId));
+    const code = rand();
+    await this.kv.set<Code>('code', hash(code), {
+      clientId: p.clientId, redirectUri: p.redirectUri, codeChallenge: p.codeChallenge, uid, scopes: p.scopes, resource: p.resource,
+    }, CODE_TTL_MS);
+    const to = new URL(p.redirectUri);
+    to.searchParams.set('code', code);
+    if (p.state) to.searchParams.set('state', p.state);
+    return { redirect: to.href };
+  }
+
+  /** Email and password form. */
+  async completeLogin(reqId: string, email: string, password: string): Promise<LoginResult> {
+    const { p, clientName } = await this.pending(reqId);
+    if (!p) return this.expired();
     let uid: string;
     try {
       uid = (await this.identity.verifyPassword(email.trim(), password)).uid;
     } catch {
-      return again('Email or password is not correct.');
+      return this.page(reqId, clientName, 401, 'Email or password is not correct.');
     }
-    const u = await this.identity.getUser(uid);
-    if (!u || u.disabled) return again('This account is disabled.');
-    if (!u.emailVerified) return again('Verify your email address first (check your inbox), then sign in again.');
-    await this.kv.del('pending', hash(reqId));
-    const code = rand();
-    await this.kv.set<Code>('code', hash(code), {
-      clientId: pending.clientId, redirectUri: pending.redirectUri, codeChallenge: pending.codeChallenge,
-      uid, scopes: pending.scopes, resource: pending.resource,
-    }, CODE_TTL_MS);
-    const to = new URL(pending.redirectUri);
-    to.searchParams.set('code', code);
-    if (pending.state) to.searchParams.set('state', pending.state);
-    return { redirect: to.href };
+    return this.finish(reqId, p, clientName, uid);
+  }
+
+  /** Phone form, step 1: text a code. */
+  async sendPhoneCode(reqId: string, phone: string, clientIp: string): Promise<LoginResult> {
+    const { p, clientName } = await this.pending(reqId);
+    if (!p) return this.expired();
+    if (!this.identity.phone) return this.page(reqId, clientName, 400, 'Sign-in by text message is not available. Use your email.');
+    try {
+      const r = await this.identity.phone.send(phone, clientIp);
+      return this.page(reqId, clientName, 200, undefined, r.phone);
+    } catch (e) {
+      return this.page(reqId, clientName, 400, otpError(e));
+    }
+  }
+
+  /** Phone form, step 2: check the code. */
+  async verifyPhoneCode(reqId: string, phone: string, code: string, clientIp: string): Promise<LoginResult> {
+    const { p, clientName } = await this.pending(reqId);
+    if (!p) return this.expired();
+    if (!this.identity.phone) return this.page(reqId, clientName, 400, 'Sign-in by text message is not available. Use your email.');
+    let uid: string;
+    try {
+      uid = (await this.identity.phone.verify(phone, code.trim(), clientIp)).uid;
+    } catch (e) {
+      return this.page(reqId, clientName, 401, otpError(e), phone);
+    }
+    return this.finish(reqId, p, clientName, uid);
   }
 
   async challengeForAuthorizationCode(client: OAuthClientInformationFull, code: string) {
@@ -129,7 +225,7 @@ export class PledgesOAuthProvider implements OAuthServerProvider {
     if (!r || r.clientId !== client.client_id) throw new InvalidGrantError('Invalid refresh token');
     await this.kv.del('refresh', hash(refreshToken)); // rotate
     const u = await this.identity.getUser(r.uid);
-    if (!u || u.disabled || !u.emailVerified) throw new InvalidGrantError('Account is no longer active');
+    if (!u || u.disabled || !isConfirmed(u)) throw new InvalidGrantError('Account is no longer active');
     return this.issue(r);
   }
 
