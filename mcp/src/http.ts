@@ -1,79 +1,89 @@
-// Hosted MCP server for Cloud Run. Environment:
-//   PUBLIC_URL                                https address of this service, e.g. https://pledges-mcp-xxxx.a.run.app
-//   MCP_TOKEN_SECRET                          random secret (32+ chars) that signs access tokens; keep it in Secret Manager
-//   FIREBASE_API_KEY, FIREBASE_PROJECT_ID     same public values as web/.env (FIREBASE_AUTH_DOMAIN, FIREBASE_APP_ID optional)
-//   PLEDGES_APP_URL                           as for the local server
-//   PLEDGES_API_URL                           Pledges API (server/): integration keys, and sign-in by texted code
-// The service account needs "Service Account Token Creator" on itself (to mint custom tokens)
-// and Firestore access for the OAuth state collection `mcpOAuth`.
+// Hosted MCP server (any Node host: Cloud Run, Fly.io, Render...). Environment:
+//   PUBLIC_URL                         https address of this service
+//   MCP_TOKEN_SECRET                   random secret (32+ chars) that signs access tokens
+//   SUPABASE_URL, SUPABASE_ANON_KEY    same public values as web/.env
+//   SUPABASE_SERVICE_ROLE_KEY          only for this server's own table mcp_oauth (OAuth state and each
+//                                      person's session) and to check an account is still active.
+//                                      Never used for event data.
+//   PLEDGES_APP_URL                    as for the local server
 
-import { initializeApp as initAdmin } from 'firebase-admin/app';
-import { getAuth as adminAuth } from 'firebase-admin/auth';
-import { getFirestore as adminDb } from 'firebase-admin/firestore';
+import { createClient } from '@supabase/supabase-js';
+import { otpCode } from '../../web/src/auth/errors';
+import { normalizePhone } from '../../web/src/domain/phone';
 import { createApp } from './app';
-import { firebaseConfigFromEnv, signInWithToken } from './firebase';
-import { firestoreKv } from './kv';
+import { sessionStorageFor, supabaseKv } from './kv';
 import { PledgesOAuthProvider, type Identity } from './oauth';
 import { Sessions } from './sessions';
+import { contextFor, newClient, supabaseConfigFromEnv } from './supabase';
 
 const env = process.env;
-const config = firebaseConfigFromEnv(env);
+const config = supabaseConfigFromEnv(env);
 if (!env.PUBLIC_URL) throw new Error('Set PUBLIC_URL to this service\'s https address.');
+if (!env.SUPABASE_SERVICE_ROLE_KEY) throw new Error('Set SUPABASE_SERVICE_ROLE_KEY (used only for the mcp_oauth table).');
 const publicUrl = new URL(env.PUBLIC_URL);
 
-initAdmin({ projectId: config.projectId });
+const admin = createClient(config.url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const kv = supabaseKv(admin);
 
-async function otpCall<T>(path: string, body: unknown, clientIp: string): Promise<T> {
-  const r = await fetch(`${env.PLEDGES_API_URL!.replace(/\/$/, '')}${path}`, {
-    method: 'POST',
-    // server/ limits attempts per visitor by the first X-Forwarded-For address, so pass the person's own.
-    headers: { 'Content-Type': 'application/json', ...(clientIp ? { 'X-Forwarded-For': clientIp } : {}) },
-    body: JSON.stringify(body),
-  });
-  const data = (await r.json().catch(() => ({}))) as T & { error?: string };
-  if (!r.ok) throw new Error(data.error ?? 'server');
-  return data;
+/** Signs in on a fresh client whose session is saved under the person's id, and returns that id. */
+async function keepSession(signIn: (c: ReturnType<typeof newClient>) => Promise<{ user: { id: string } | null; session: unknown } | null>) {
+  const temp = newClient(config); // in-memory session
+  const out = await signIn(temp);
+  if (!out?.user || !out.session) throw new Error('signin_failed');
+  await sessionStorageFor(kv, out.user.id).setItem('', JSON.stringify(out.session));
+  temp.auth.stopAutoRefresh();
+  await sessions.forget(out.user.id);
+  return { uid: out.user.id };
 }
 
 const identity: Identity = {
   async verifyPassword(email, password) {
-    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(config.apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    return keepSession(async (c) => {
+      const { data, error } = await c.auth.signInWithPassword({ email, password });
+      if (error) throw new Error('bad credentials');
+      return data;
     });
-    if (!r.ok) throw new Error('bad credentials');
-    const { localId } = (await r.json()) as { localId: string };
-    return { uid: localId };
   },
   async getUser(uid) {
-    try {
-      const u = await adminAuth().getUser(uid);
-      return { uid: u.uid, email: u.email, phoneNumber: u.phoneNumber, emailVerified: u.emailVerified, disabled: u.disabled };
-    } catch {
-      return null;
-    }
+    const { data, error } = await admin.auth.admin.getUserById(uid);
+    if (error || !data.user) return null;
+    const u = data.user;
+    const banned = !!u.banned_until && new Date(u.banned_until).getTime() > Date.now();
+    return {
+      uid: u.id,
+      email: u.email,
+      phoneNumber: u.phone && u.phone_confirmed_at ? '+' + u.phone.replace(/^\+/, '') : undefined,
+      emailVerified: !!u.email_confirmed_at,
+      disabled: banned,
+    };
   },
-  // Sign-in by texted code goes through server/ (Beem SMS, codes in otpCodes), the same as the web app.
-  phone: env.PLEDGES_API_URL ? {
-    async send(phone, clientIp) {
-      return otpCall<{ phone: string }>('/auth/otp/send', { phone }, clientIp);
+  // Sign-in by texted code: Supabase Auth makes the code and the Send SMS hook texts it through Beem.
+  phone: {
+    async send(raw) {
+      const phone = normalizePhone(raw);
+      if (!phone) throw new Error('bad_phone');
+      const c = newClient(config);
+      const { error } = await c.auth.signInWithOtp({ phone });
+      if (error) throw new Error(otpCode(error));
+      return { phone, wait: 60 };
     },
-    async verify(phone, code, clientIp) {
-      const { customToken } = await otpCall<{ customToken: string }>('/auth/otp/verify', { phone, code }, clientIp);
-      // Exchange the token server/ minted, then check the result: we only trust a verified Firebase ID token.
-      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${encodeURIComponent(config.apiKey)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: customToken, returnSecureToken: true }),
+    async verify(raw, code) {
+      const phone = normalizePhone(raw);
+      if (!phone || !/^\d{6}$/.test(code)) throw new Error('bad_code');
+      return keepSession(async (c) => {
+        const { data, error } = await c.auth.verifyOtp({ phone, token: code, type: 'sms' });
+        if (error) throw new Error(otpCode(error) === 'wrong_code' ? 'bad_code' : otpCode(error));
+        return data;
       });
-      if (!r.ok) throw new Error('signin_failed');
-      const { idToken } = (await r.json()) as { idToken: string };
-      return { uid: (await adminAuth().verifyIdToken(idToken)).uid };
     },
-  } : undefined,
+  },
 };
 
-const provider = new PledgesOAuthProvider(firestoreKv(adminDb()), identity, env.MCP_TOKEN_SECRET ?? '');
-const sessions = new Sessions((uid) => adminAuth().createCustomToken(uid), (t) => signInWithToken(config, t, env));
+const provider = new PledgesOAuthProvider(kv, identity, env.MCP_TOKEN_SECRET ?? '');
+const sessions: Sessions = new Sessions(async (uid) => {
+  const client = newClient(config, sessionStorageFor(kv, uid));
+  return contextFor(client, config, env);
+});
 const app = createApp({ publicUrl, provider, ctxFor: (uid) => sessions.ctxFor(uid) });
 
 const port = Number(env.PORT ?? 8080);
