@@ -22,7 +22,7 @@ export default function Events() {
     const ev = await store.create('events', {
       ...f, ownerId: user!.uid, memberIds: [user!.uid], status: 'active', smsCredits: 0, whatsappCredits: 0,
     });
-    await store.create('members', { id: memberId(ev.id, user!.email), eventId: ev.id, userId: user!.uid, email: user!.email, name: user!.name, role: 'owner' });
+    await store.create('members', { id: memberId(ev.id, user!.email || user!.phone), eventId: ev.id, userId: user!.uid, email: user!.email, name: user!.name, role: 'owner' });
     setOpen(false);
     nav(`/e/${ev.id}`);
   }

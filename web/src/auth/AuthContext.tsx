@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification,
-  sendPasswordResetEmail, updateProfile, signOut, type User as FbUser,
+  sendPasswordResetEmail, updateProfile, signOut, signInWithCustomToken, type User as FbUser,
 } from 'firebase/auth';
-import { auth, MODE, store } from '../data';
+import { auth, MODE, store, API_URL } from '../data';
 import { DEMO_USER } from '../data/seed';
 import { isSuperAdminEmail } from './admins';
 
@@ -12,7 +12,31 @@ export interface User {
   email: string;
   name: string;
   emailVerified: boolean;
+  /** +255… when the account signs in by text code. */
+  phone: string;
+  /** A verified email or a phone number proved by a texted code. */
+  verified: boolean;
   superAdmin: boolean;
+}
+
+/** Thrown by the text-code calls; `code` is a key under auth.otpErrors in i18n. */
+export class OtpError extends Error {
+  code: string;
+  wait?: number;
+  constructor(code: string, wait?: number) { super(code); this.code = code; this.wait = wait; }
+}
+
+/** Sign-in by text code needs the API in server/ (Beem SMS). Without it the phone option is hidden. */
+export const PHONE_SIGNIN = MODE === 'firestore' && !!API_URL;
+
+async function api<T>(path: string, body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(API_URL.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch { throw new OtpError('network'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new OtpError(data.error ?? 'server', data.wait);
+  return data as T;
 }
 
 interface AuthState {
@@ -22,6 +46,11 @@ interface AuthState {
   signUp(name: string, email: string, password: string): Promise<void>;
   resetPassword(email: string): Promise<void>;
   resendVerification(): Promise<void>;
+  /** Texts a sign-in code; resolves with the number in +255 form. */
+  sendPhoneCode(phone: string): Promise<string>;
+  /** Checks the code and signs in; resolves true for a number that had no account until now. */
+  verifyPhoneCode(phone: string, code: string): Promise<boolean>;
+  setName(name: string): Promise<void>;
   signInDemo(): void;
   logout(): Promise<void>;
 }
@@ -31,11 +60,14 @@ const DEMO_KEY = 'epp-demo-session';
 
 function toUser(u: FbUser): User {
   const email = (u.email ?? '').toLowerCase();
+  const phone = u.phoneNumber ?? '';
   return {
     uid: u.uid,
     email,
-    name: u.displayName || email,
+    name: u.displayName || email || phone,
     emailVerified: u.emailVerified,
+    phone,
+    verified: u.emailVerified || !!phone,
     // Must match the list in firestore.rules; the rules are what actually enforce it.
     superAdmin: u.emailVerified && isSuperAdminEmail(email),
   };
@@ -47,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (MODE === 'demo' || !auth) {
-      try { if (localStorage.getItem(DEMO_KEY)) setUser({ ...DEMO_USER, emailVerified: true }); } catch { /* ignore */ }
+      try { if (localStorage.getItem(DEMO_KEY)) setUser({ ...DEMO_USER }); } catch { /* ignore */ }
       setReady(true);
       return;
     }
@@ -57,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(next);
       setReady(true);
       // Join any events this email was invited to.
-      if (next.emailVerified) store.claimInvites?.(next.uid, next.email).catch(() => undefined);
+      if (next.emailVerified && next.email) store.claimInvites?.(next.uid, next.email).catch(() => undefined);
     });
   }, []);
 
@@ -82,9 +114,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async resendVerification() {
       if (auth?.currentUser) await sendEmailVerification(auth.currentUser, { url: location.origin + '/login' });
     },
+    async sendPhoneCode(phone) {
+      const r = await api<{ phone: string }>('/auth/otp/send', { phone });
+      return r.phone;
+    },
+    async verifyPhoneCode(phone, code) {
+      if (!auth) return false;
+      const r = await api<{ customToken: string; isNew: boolean }>('/auth/otp/verify', { phone, code });
+      await signInWithCustomToken(auth, r.customToken);
+      return r.isNew;
+    },
+    async setName(name) {
+      const u = auth?.currentUser;
+      if (!u || !name.trim()) return;
+      await updateProfile(u, { displayName: name.trim() });
+      setUser(toUser(u));
+    },
     signInDemo() {
       try { localStorage.setItem(DEMO_KEY, '1'); } catch { /* ignore */ }
-      setUser({ ...DEMO_USER, emailVerified: true });
+      setUser({ ...DEMO_USER });
     },
     async logout() {
       try { localStorage.removeItem(DEMO_KEY); } catch { /* ignore */ }

@@ -3,7 +3,7 @@ import { newId, shortCode } from './repo';
 
 type DB = { [K in CollectionName]: CollectionMap[K][] };
 
-export const DEMO_USER = { uid: 'demo-owner', email: 'demo@example.com', name: 'Demo Organiser', superAdmin: true, emailVerified: true };
+export const DEMO_USER = { uid: 'demo-owner', email: 'demo@example.com', name: 'Demo Organiser', superAdmin: true, emailVerified: true, verified: true, phone: '' };
 
 // A small sample wedding so every screen has something to show in demo mode.
 export function seedDemo(db: DB): DB {

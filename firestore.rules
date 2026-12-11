@@ -1,13 +1,17 @@
 rules_version = '2';
 // Each event's data is visible only to its own committee (event.memberIds).
 // Platform super admins are listed by verified email (keep in step with web/src/auth/admins.ts).
+// An account is confirmed by a verified email, or by a phone number proved with a texted code
+// (server/src/otp.js signs those in with a custom token for an account that holds the number).
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
-    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function emailVerified() { return signedIn() && request.auth.token.email_verified == true; }
+    function phoneVerified() { return signedIn() && 'phone_number' in request.auth.token && request.auth.token.phone_number is string; }
+    function verified() { return emailVerified() || phoneVerified(); }
     function myEmail() { return request.auth.token.email.lower(); }
     function superAdmin() {
-      return verified() && myEmail() in ['kimambo.erasto@gmail.com', 'mifumoupdates@gmail.com'];
+      return emailVerified() && myEmail() in ['kimambo.erasto@gmail.com', 'mifumoupdates@gmail.com'];
     }
     function eventDoc(eventId) { return get(/databases/$(db)/documents/events/$(eventId)).data; }
     function memberOf(eventId) { return signedIn() && request.auth.uid in eventDoc(eventId).memberIds; }
@@ -29,7 +33,7 @@ service cloud.firestore {
             && request.resource.data.smsCredits <= resource.data.smsCredits
             && request.resource.data.whatsappCredits <= resource.data.whatsappCredits)
         // Invited person joining: may only add themselves, and only with a matching invite.
-        || (verified() && changed().hasOnly(['memberIds'])
+        || (emailVerified() && changed().hasOnly(['memberIds'])
             && request.resource.data.memberIds.toSet() == resource.data.memberIds.toSet().union([request.auth.uid].toSet())
             && exists(/databases/$(db)/documents/members/$(eventId + '_' + myEmail())));
       allow delete: if superAdmin();
@@ -38,14 +42,14 @@ service cloud.firestore {
     // Committee members, keyed "<eventId>_<email>".
     match /members/{id} {
       allow read: if superAdmin() || memberOf(resource.data.eventId)
-        || (verified() && resource.data.email == myEmail());
+        || (emailVerified() && resource.data.email == myEmail());
       allow create: if superAdmin()
         || (memberOf(request.resource.data.eventId) && id == request.resource.data.eventId + '_' + request.resource.data.email)
         // The owner's own record right after creating the event.
         || (signedIn() && request.resource.data.role == 'owner' && request.resource.data.userId == request.auth.uid
             && eventDoc(request.resource.data.eventId).ownerId == request.auth.uid);
       allow update: if superAdmin() || memberOf(resource.data.eventId)
-        || (verified() && resource.data.email == myEmail() && !('userId' in resource.data)
+        || (emailVerified() && resource.data.email == myEmail() && !('userId' in resource.data)
             && changed().hasOnly(['userId']) && request.resource.data.userId == request.auth.uid);
       allow delete: if superAdmin() || (memberOf(resource.data.eventId) && resource.data.role != 'owner');
     }
@@ -75,5 +79,6 @@ service cloud.firestore {
 
     match /integrations/{id} { allow read, write: if false; }
     match /adminSecrets/{id} { allow read, write: if false; }
+    match /otpCodes/{id} { allow read, write: if false; }
   }
 }
