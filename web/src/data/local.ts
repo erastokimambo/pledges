@@ -81,6 +81,10 @@ export function createLocalStore(): DataStore {
     async findCardByCode(code) {
       return rows('cards').find((c) => c.code === code) ?? null;
     },
+    async rsvp(code, answer) {
+      db = { ...db, cards: rows('cards').map((c) => (c.code === code ? { ...c, rsvp: answer } : c)) };
+      emit();
+    },
   } satisfies DataStore;
 }
 

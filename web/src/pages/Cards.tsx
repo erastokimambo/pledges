@@ -25,10 +25,14 @@ export default function Cards() {
   const seats = cards.reduce((s, c) => s + c.headcount, 0);
 
   async function createBulk() {
-    await store.createMany('cards', without.map((c) => ({
-      eventId, contactId: c.id, type: bulk!.type, headcount: bulk!.headcount, side: c.group === 'in_laws' ? 'in_laws' as const : bulk!.side,
-      code: shortCode(), rsvp: 'pending' as const, checkedIn: 0,
-    })));
+    await store.createMany('cards', without.map((c) => {
+      const code = shortCode();
+      return {
+        id: code, code, eventId, contactId: c.id, type: bulk!.type, headcount: bulk!.headcount,
+        side: c.group === 'in_laws' ? 'in_laws' as const : bulk!.side, rsvp: 'pending' as const, checkedIn: 0,
+        guestName: c.name, eventName: event?.name, eventDate: event?.date, venue: event?.venue,
+      };
+    }));
     await audit(eventId, user!.uid, 'create_cards', `${without.length} cards`);
     setBulk(null);
   }

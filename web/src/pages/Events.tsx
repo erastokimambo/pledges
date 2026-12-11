@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
 import { useCollection } from '../data/hooks';
 import { store } from '../data';
+import { memberId } from '../data/repo';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
 import type { EventType } from '../domain/types';
@@ -21,7 +22,7 @@ export default function Events() {
     const ev = await store.create('events', {
       ...f, ownerId: user!.uid, memberIds: [user!.uid], status: 'active', smsCredits: 0, whatsappCredits: 0,
     });
-    await store.create('members', { eventId: ev.id, userId: user!.uid, email: user!.email, name: user!.name, role: 'owner' });
+    await store.create('members', { id: memberId(ev.id, user!.email), eventId: ev.id, userId: user!.uid, email: user!.email, name: user!.name, role: 'owner' });
     setOpen(false);
     nav(`/e/${ev.id}`);
   }

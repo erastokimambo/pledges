@@ -19,9 +19,16 @@ export interface DataStore {
   update<K extends CollectionName>(coll: K, id: ID, patch: Partial<CollectionMap[K]>): Promise<void>;
   remove<K extends CollectionName>(coll: K, id: ID): Promise<void>;
   removeWhere<K extends CollectionName>(coll: K, eventId: ID, field: keyof CollectionMap[K], value: unknown): Promise<number>;
-  /** Public lookup for the guest card page (no sign-in). */
+  /** Public lookup for the guest card page (no sign-in). The card's document id is its code. */
   findCardByCode(code: string): Promise<CollectionMap['cards'] | null>;
+  /** Public RSVP from the guest card page. */
+  rsvp(code: string, answer: 'yes' | 'no'): Promise<void>;
+  /** Join events this verified email was invited to (committee invites). */
+  claimInvites?(uid: string, email: string): Promise<number>;
 }
+
+/** Committee member documents are keyed by event and email, so an invite can be found and claimed. */
+export const memberId = (eventId: string, email: string) => `${eventId}_${email.toLowerCase()}`;
 
 export const newId = () =>
   (crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '').slice(0, 20);

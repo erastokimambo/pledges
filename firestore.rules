@@ -1,44 +1,75 @@
 rules_version = '2';
 // Each event's data is visible only to its own committee (event.memberIds).
-// Integration keys and 2FA secrets are never readable from the browser.
+// Platform super admins are listed by verified email (keep in step with web/src/auth/admins.ts).
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
-    function superAdmin() { return signedIn() && request.auth.token.superAdmin == true; }
-    function memberOf(eventId) {
-      return signedIn() && request.auth.uid in get(/databases/$(db)/documents/events/$(eventId)).data.memberIds;
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function superAdmin() {
+      return verified() && myEmail() in ['kimambo.erasto@gmail.com', 'mifumoupdates@gmail.com'];
     }
-    function eventOpen(eventId) {
-      return get(/databases/$(db)/documents/events/$(eventId)).data.status == 'active';
-    }
+    function eventDoc(eventId) { return get(/databases/$(db)/documents/events/$(eventId)).data; }
+    function memberOf(eventId) { return signedIn() && request.auth.uid in eventDoc(eventId).memberIds; }
+    function eventOpen(eventId) { return eventDoc(eventId).status == 'active'; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
     match /events/{eventId} {
       allow read: if superAdmin() || (signedIn() && request.auth.uid in resource.data.memberIds);
-      allow create: if signedIn()
+      allow create: if verified()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.status == 'active'
         && request.resource.data.smsCredits == 0
         && request.resource.data.whatsappCredits == 0;
-      // Credits and status are changed by super admin; members may spend credits (decrease only).
-      allow update: if superAdmin() || (
-        signedIn() && request.auth.uid in resource.data.memberIds
-        && request.resource.data.ownerId == resource.data.ownerId
-        && request.resource.data.status == resource.data.status
-        && request.resource.data.smsCredits <= resource.data.smsCredits
-        && request.resource.data.whatsappCredits <= resource.data.whatsappCredits
-      );
+      allow update: if superAdmin()
+        // Committee: edit details and spend credits, never add credits or reopen.
+        || (signedIn() && request.auth.uid in resource.data.memberIds
+            && !changed().hasAny(['ownerId', 'status', 'createdAt'])
+            && request.resource.data.smsCredits <= resource.data.smsCredits
+            && request.resource.data.whatsappCredits <= resource.data.whatsappCredits)
+        // Invited person joining: may only add themselves, and only with a matching invite.
+        || (verified() && changed().hasOnly(['memberIds'])
+            && request.resource.data.memberIds.toSet() == resource.data.memberIds.toSet().union([request.auth.uid].toSet())
+            && exists(/databases/$(db)/documents/members/$(eventId + '_' + myEmail())));
       allow delete: if superAdmin();
     }
 
+    // Committee members, keyed "<eventId>_<email>".
+    match /members/{id} {
+      allow read: if superAdmin() || memberOf(resource.data.eventId)
+        || (verified() && resource.data.email == myEmail());
+      allow create: if superAdmin()
+        || (memberOf(request.resource.data.eventId) && id == request.resource.data.eventId + '_' + request.resource.data.email)
+        // The owner's own record right after creating the event.
+        || (signedIn() && request.resource.data.role == 'owner' && request.resource.data.userId == request.auth.uid
+            && eventDoc(request.resource.data.eventId).ownerId == request.auth.uid);
+      allow update: if superAdmin() || memberOf(resource.data.eventId)
+        || (verified() && resource.data.email == myEmail() && !('userId' in resource.data)
+            && changed().hasOnly(['userId']) && request.resource.data.userId == request.auth.uid);
+      allow delete: if superAdmin() || (memberOf(resource.data.eventId) && resource.data.role != 'owner');
+    }
+
+    // Invitation cards. The document id is the card's unguessable code, so the public
+    // guest page can open one card by its link, but nobody can list cards.
+    match /cards/{code} {
+      allow get: if true;
+      allow list: if superAdmin() || memberOf(resource.data.eventId);
+      allow create: if superAdmin() || (memberOf(request.resource.data.eventId) && eventOpen(request.resource.data.eventId) && code == request.resource.data.code);
+      allow update: if superAdmin() || (memberOf(resource.data.eventId) && eventOpen(resource.data.eventId))
+        || (changed().hasOnly(['rsvp']) && request.resource.data.rsvp in ['yes', 'no']);
+      allow delete: if superAdmin() || (memberOf(resource.data.eventId) && eventOpen(resource.data.eventId));
+    }
+
     match /{coll}/{id} {
-      allow read: if coll in ['members', 'contacts', 'pledges', 'payments', 'budgetItems', 'cards', 'messages', 'audit']
+      allow read: if coll in ['contacts', 'pledges', 'payments', 'budgetItems', 'messages', 'audit']
         && (superAdmin() || memberOf(resource.data.eventId));
-      allow create: if coll in ['members', 'contacts', 'pledges', 'payments', 'budgetItems', 'cards', 'messages', 'audit']
+      allow create: if coll in ['contacts', 'pledges', 'payments', 'budgetItems', 'messages', 'audit']
         && (superAdmin() || (memberOf(request.resource.data.eventId) && eventOpen(request.resource.data.eventId)));
-      allow update: if coll in ['members', 'contacts', 'pledges', 'payments', 'budgetItems', 'cards']
+      allow update: if coll in ['contacts', 'pledges', 'payments', 'budgetItems']
         && (superAdmin() || (memberOf(resource.data.eventId) && eventOpen(resource.data.eventId)
             && request.resource.data.eventId == resource.data.eventId));
-      allow delete: if coll in ['members', 'contacts', 'pledges', 'payments', 'budgetItems', 'cards']
+      allow delete: if coll in ['contacts', 'pledges', 'payments', 'budgetItems']
         && (superAdmin() || (memberOf(resource.data.eventId) && eventOpen(resource.data.eventId)));
     }
 

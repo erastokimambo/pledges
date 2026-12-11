@@ -54,7 +54,7 @@ export default function Admin() {
       {msg && <Alert severity={msg.sev} onClose={() => setMsg(null)} sx={{ mb: 2 }}>{msg.text}</Alert>}
 
       <Typography variant="subtitle2" sx={{ mb: 1 }}>Integration keys</Typography>
-      {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>Keys can be saved once the app runs on Firebase with the API deployed (set VITE_DATA_MODE=firestore and VITE_API_URL).</Alert>}
+      {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>Keys can be saved once the API in server/ is deployed to Cloud Run (needs the Blaze plan) and VITE_API_URL is set.</Alert>}
       <Paper sx={{ p: 3, mb: 3 }}>
         <TextField label="Authenticator code (2FA)" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} sx={{ maxWidth: 240, mb: 3 }}
           helperText="Needed every time a key is saved or changed." />

@@ -110,6 +110,11 @@ export interface CardDoc {
   side?: 'ours' | 'in_laws';
   rsvp?: 'yes' | 'no' | 'pending';
   checkedIn: number;
+  // Copied onto the card so the public guest page needs nothing else.
+  guestName?: string;
+  eventName?: string;
+  eventDate?: string;
+  venue?: string;
   createdAt: string;
 }
 

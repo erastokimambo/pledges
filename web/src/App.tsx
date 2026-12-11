@@ -17,11 +17,13 @@ import Reports from './pages/Reports';
 import Committee from './pages/Committee';
 import Admin from './pages/Admin';
 import GuestCard from './pages/GuestCard';
+import VerifyEmail from './pages/VerifyEmail';
 
 function Private({ children, admin }: { children: ReactNode; admin?: boolean }) {
   const { user, ready } = useAuth();
   if (!ready) return null;
   if (!user) return <Navigate to="/login" replace />;
+  if (!user.emailVerified) return <VerifyEmail />;
   if (admin && !user.superAdmin) return <Navigate to="/events" replace />;
   return children;
 }

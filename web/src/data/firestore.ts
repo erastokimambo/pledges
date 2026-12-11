@@ -1,10 +1,11 @@
 import {
   collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, deleteDoc, where, writeBatch, limit,
-  type Firestore,
+  arrayUnion, type Firestore,
 } from 'firebase/firestore';
 import type { Auth } from 'firebase/auth';
 import type { CollectionMap, CollectionName } from '../domain/types';
 import { type DataStore, newId } from './repo';
+import { isSuperAdminEmail } from '../auth/admins';
 
 // Firestore implementation. Every collection is top-level and carries eventId,
 // mirroring the tables PostgreSQL will have later.
@@ -14,13 +15,19 @@ export function createFirestoreStore(fs: Firestore, auth: Auth): DataStore {
   return {
     subscribe(coll, eventId, cb) {
       const uid = auth.currentUser?.uid ?? '__none__';
+      const admin = !!auth.currentUser?.emailVerified && isSuperAdminEmail(auth.currentUser.email ?? '');
+      const onErr = (e: Error) => { console.warn(`[pledges] ${coll}:`, e.message); cb([]); };
+      if (coll === 'events' && eventId) {
+        // A single event is read as a document, which the security rules can check directly.
+        return onSnapshot(doc(fs, 'events', eventId), (d) => cb(d.exists() ? [{ ...d.data(), id: d.id } as CollectionMap[typeof coll]] : []), onErr);
+      }
       const q =
         coll === 'events'
-          ? eventId
-            ? query(collection(fs, 'events'), where('__name__', '==', eventId))
+          ? admin
+            ? query(collection(fs, 'events'))
             : query(collection(fs, 'events'), where('memberIds', 'array-contains', uid))
           : query(collection(fs, coll), where('eventId', '==', eventId ?? '__none__'));
-      return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as CollectionMap[typeof coll])));
+      return onSnapshot(q, (snap) => cb(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as CollectionMap[typeof coll])), onErr);
     },
     async get(coll, id) {
       const s = await getDoc(doc(fs, coll, id));
@@ -63,9 +70,22 @@ export function createFirestoreStore(fs: Firestore, auth: Auth): DataStore {
       return snap.size;
     },
     async findCardByCode(code) {
-      const snap = await getDocs(query(collection(fs, 'cards'), where('code', '==', code), limit(1)));
-      const d = snap.docs[0];
-      return d ? ({ ...d.data(), id: d.id } as CollectionMap['cards']) : null;
+      const s = await getDoc(doc(fs, 'cards', code));
+      return s.exists() ? ({ ...s.data(), id: s.id } as CollectionMap['cards']) : null;
+    },
+    async rsvp(code, answer) {
+      await updateDoc(doc(fs, 'cards', code), { rsvp: answer });
+    },
+    async claimInvites(uid, email) {
+      const snap = await getDocs(query(collection(fs, 'members'), where('email', '==', email.toLowerCase()), limit(50)));
+      let n = 0;
+      for (const m of snap.docs) {
+        if (m.get('userId')) continue;
+        await updateDoc(m.ref, { userId: uid });
+        await updateDoc(doc(fs, 'events', m.get('eventId')), { memberIds: arrayUnion(uid) });
+        n++;
+      }
+      return n;
     },
   } satisfies DataStore;
 }

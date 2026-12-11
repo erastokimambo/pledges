@@ -3,7 +3,7 @@ import { newId, shortCode } from './repo';
 
 type DB = { [K in CollectionName]: CollectionMap[K][] };
 
-export const DEMO_USER = { uid: 'demo-owner', email: 'demo@example.com', name: 'Demo Organiser', superAdmin: true };
+export const DEMO_USER = { uid: 'demo-owner', email: 'demo@example.com', name: 'Demo Organiser', superAdmin: true, emailVerified: true };
 
 // A small sample wedding so every screen has something to show in demo mode.
 export function seedDemo(db: DB): DB {
@@ -34,7 +34,8 @@ export function seedDemo(db: DB): DB {
         id: newId(), eventId, pledgeId, contactId, amount: paid, method: 'mpesa', reference: 'QK' + shortCode(),
         payerName: name.toUpperCase(), payerPhone: phone, receivedAt: t, status: 'matched', source: 'manual', recordedBy: DEMO_USER.uid, createdAt: t,
       });
-    db.cards.push({ id: newId(), eventId, contactId, type: group === 'family' ? 'family' : 'double', headcount: group === 'family' ? 4 : 2, code: shortCode(), side: group === 'in_laws' ? 'in_laws' : 'ours', rsvp: 'pending', checkedIn: 0, createdAt: t });
+    const code = shortCode();
+    db.cards.push({ id: code, guestName: name, eventName: 'Harusi ya Neema & Daudi', eventDate: '2027-04-17', venue: 'Mlimani City Hall, Dar es Salaam', eventId, contactId, type: group === 'family' ? 'family' : 'double', headcount: group === 'family' ? 4 : 2, code, side: group === 'in_laws' ? 'in_laws' : 'ours', rsvp: 'pending', checkedIn: 0, createdAt: t });
   }
   const budget: [BudgetCategory, string, string, number, number][] = [
     ['venue', 'Hall and chairs', 'Mlimani City', 3500000, 1500000],

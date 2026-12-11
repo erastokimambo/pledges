@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useEventData, audit } from '../data/event';
 import { useCollection } from '../data/hooks';
 import { store } from '../data';
+import { memberId } from '../data/repo';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader } from '../components/ui';
 import type { Role } from '../domain/types';
@@ -59,7 +60,7 @@ export default function Committee() {
         <DialogActions>
           <Button onClick={() => setAdd(null)}>Cancel</Button>
           <Button variant="contained" disabled={!add?.name || !/^\S+@\S+\.\S+$/.test(add?.email ?? '')} onClick={async () => {
-            await store.create('members', { eventId, email: add!.email.toLowerCase(), name: add!.name, role: add!.role });
+            await store.create('members', { id: memberId(eventId, add!.email), eventId, email: add!.email.toLowerCase(), name: add!.name, role: add!.role });
             await audit(eventId, user!.uid, 'invite_member', `${add!.email} as ${add!.role}`);
             setAdd(null);
           }}>Invite</Button>

@@ -37,10 +37,26 @@ With no `.env`, the app runs on demo data kept in the browser. Copy `web/.env.ex
 
 All data access goes through `web/src/data/repo.ts` (`DataStore`). Firestore and the demo store both implement it, and every collection is flat with an `eventId`, so moving to Cloud SQL PostgreSQL later means one new `DataStore` implementation and a migration script.
 
+## Live setup
+
+| Piece | Where |
+| --- | --- |
+| Web app | Cloudflare Pages project `pledges`: https://pledges-8xs.pages.dev (every push to `main` deploys) |
+| Firebase | Project `pledges-c87df` (account mifumoupdates@gmail.com), web app "Pledges Web" |
+| Sign-in | Firebase Authentication, Email/Password, email must be verified |
+| Database | Cloud Firestore, `(default)`, africa-south1 (Johannesburg), rules from `firestore.rules` |
+| Config | `VITE_*` variables in Cloudflare Pages settings; locally in `web/.env` (not committed) |
+
+The Firebase web config is public by design; access is controlled by `firestore.rules`.
+
+Super admins are listed by email in `firestore.rules` and `web/src/auth/admins.ts` (keep both in step). The account must have a verified email.
+
+Guest card links work without a server: a card's document id is its unguessable code, so the guest page can open that one card, and the rules allow a guest to change only the RSVP.
+
+Committee invites work without a server: an invite is a `members` document keyed `<eventId>_<email>`; when that person signs in with the same verified email, the app adds them to the event.
+
 ## Still to do
 
-- Register the Firebase web app, enable Email/Password sign-in, create Firestore, deploy rules (`firebase deploy --only firestore`)
-- Deploy `server/` to Cloud Run with `MASTER_KEY`, `JOB_SECRET`, `ALLOWED_ORIGINS`; schedule `/jobs/send-messages`
-- Point the guest card page at `/public/cards/:code` in Firestore mode
-- Deploy `web/` to Cloudflare Pages (build `npm run build`, output `dist`, root `web`, SPA fallback)
+- Deploy `server/` to Cloud Run (needs the Blaze plan) with `MASTER_KEY`, `JOB_SECRET`, `ALLOWED_ORIGINS`; schedule `/jobs/send-messages`. Until then, messages queue in the outbox and integration keys cannot be saved.
+- Custom domain on Cloudflare Pages, then add it to Firebase Auth authorized domains
 - Phase 2: Android companion app, venue check-in scanner, committee meetings, thank-you automation
