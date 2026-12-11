@@ -1,7 +1,7 @@
 // The single data-access layer. Pages and hooks talk only to this interface.
 // Moving from Firestore to PostgreSQL later means writing one new implementation of it.
 
-import type { CollectionMap, CollectionName, ID } from '../domain/types';
+import type { CollectionMap, CollectionName, ID, PaymentMethod, PlanId } from '../domain/types';
 
 export type Unsubscribe = () => void;
 export type NewDoc<T> = Omit<T, 'id' | 'createdAt'> & { id?: ID; createdAt?: string };
@@ -32,6 +32,16 @@ export interface DataStore {
   checkIn?(op: { id: ID; code: string; people: number; at: string }): Promise<CheckInResult>;
   /** Takes back one scan. Returns the card's new total, or null when the op id is unknown. */
   undoCheckIn?(opId: ID): Promise<number | null>;
+
+  // Plans and payments to the platform. Not on the retiring Firestore backend; the UI hides them there.
+  /** Committee: record a payment to the platform's Lipa number for an upgrade or SMS bundle. */
+  requestOrder?(o: OrderRequest): Promise<CollectionMap['orders']>;
+  /** Super admin: every order, newest first (pending ones when onlyPending). */
+  listOrders?(onlyPending?: boolean): Promise<CollectionMap['orders'][]>;
+  /** Super admin: money arrived (upgrades the plan or adds SMS) or did not. */
+  decideOrder?(id: ID, decision: 'paid' | 'rejected', note?: string): Promise<void>;
+  /** Super admin: put an event on a plan by hand. */
+  setEventPlan?(eventId: ID, plan: PlanId): Promise<void>;
 }
 
 export interface CheckInResult {
@@ -40,6 +50,16 @@ export interface CheckInResult {
   guestName?: string;
   headcount?: number;
   checkedIn?: number;
+}
+
+export interface OrderRequest {
+  eventId: ID;
+  kind: 'plan' | 'sms';
+  plan?: 'event' | 'plus';
+  sms?: number;
+  method: PaymentMethod;
+  payerPhone: string;
+  reference: string;
 }
 
 /** Committee member documents are keyed by event and email, so an invite can be found and claimed. */
