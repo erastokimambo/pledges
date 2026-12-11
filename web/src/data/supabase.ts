@@ -1,0 +1,160 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { CollectionMap, CollectionName } from '../domain/types';
+import { type DataStore, newId } from './repo';
+
+// Supabase (Postgres) implementation of the DataStore. Access is enforced by the Row-Level Security
+// policies in supabase/migrations; this file only maps the app's camelCase documents to snake_case rows.
+
+/** Table for each collection (the only one whose name changes is budgetItems). */
+export const TABLE: Record<CollectionName, string> = {
+  events: 'events', members: 'members', contacts: 'contacts', pledges: 'pledges', payments: 'payments',
+  budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit',
+};
+
+const snake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+const camel = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+
+/** App document -> row. Undefined fields are left out, so a patch only touches what it names. */
+export function toRow(doc: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(doc)) if (v !== undefined) out[snake(k)] = v;
+  return out;
+}
+
+/** Row -> app document. Nulls become absent fields, as they were in Firestore. */
+export function fromRow<T>(row: Record<string, unknown>): T {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(row)) if (v !== null) out[camel(k)] = v;
+  return out as T;
+}
+
+const PAGE = 1000; // PostgREST returns at most this many rows per request.
+const CHUNK = 500;
+
+function fail(e: { message: string; code?: string } | null): void {
+  if (e) throw Object.assign(new Error(e.message), { code: e.code });
+}
+
+export function createSupabaseStore(sb: SupabaseClient): DataStore {
+  const now = () => new Date().toISOString();
+  const table = (c: CollectionName) => sb.from(TABLE[c]);
+
+  /** Reads every row of one subscription, page by page. */
+  async function readAll<K extends CollectionName>(coll: K, eventId: string | null): Promise<CollectionMap[K][]> {
+    const rows: CollectionMap[K][] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = table(coll).select('*').order('created_at').order('id').range(from, from + PAGE - 1);
+      if (coll === 'events') { if (eventId) q = q.eq('id', eventId); }
+      else q = q.eq('event_id', eventId ?? '__none__');
+      const { data, error } = await q;
+      fail(error);
+      rows.push(...(data ?? []).map((r) => fromRow<CollectionMap[K]>(r)));
+      if (!data || data.length < PAGE) return rows;
+    }
+  }
+
+  let channelSeq = 0;
+
+  return {
+    subscribe(coll, eventId, cb) {
+      let alive = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let running = false, again = false;
+      const load = async () => {
+        if (running) { again = true; return; }
+        running = true;
+        try {
+          const rows = await readAll(coll, eventId);
+          if (alive) cb(rows);
+        } catch (e) {
+          console.warn(`[pledges] ${coll}:`, (e as Error).message);
+          if (alive) cb([]);
+        } finally {
+          running = false;
+          if (again && alive) { again = false; void load(); }
+        }
+      };
+      // Bursts of changes (an import of 500 contacts) cause one reload, not 500.
+      const soon = () => { clearTimeout(timer); timer = setTimeout(load, 150); };
+
+      const filter = coll === 'events' ? (eventId ? `id=eq.${eventId}` : undefined) : `event_id=eq.${eventId ?? '__none__'}`;
+      const channel = sb
+        .channel(`pledges:${TABLE[coll]}:${eventId ?? 'all'}:${++channelSeq}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: TABLE[coll], ...(filter ? { filter } : {}) }, soon)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: TABLE[coll], ...(filter ? { filter } : {}) }, soon)
+        // Realtime cannot filter deletes, so any delete in the table triggers a (cheap, RLS-limited) reload.
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: TABLE[coll] }, soon)
+        .subscribe((status) => { if (status === 'SUBSCRIBED') soon(); });
+      void load();
+      return () => { alive = false; clearTimeout(timer); void sb.removeChannel(channel); };
+    },
+
+    async get(coll, id) {
+      const { data, error } = await table(coll).select('*').eq('id', id).maybeSingle();
+      fail(error);
+      return data ? fromRow(data) : null;
+    },
+
+    async create(coll, d) {
+      const full = { ...d, id: d.id ?? newId(), createdAt: d.createdAt ?? now() } as CollectionMap[typeof coll];
+      const { error } = await table(coll).insert(toRow(full as unknown as Record<string, unknown>));
+      fail(error);
+      return full;
+    },
+
+    async createMany(coll, docs) {
+      const out = docs.map((d) => ({ ...d, id: d.id ?? newId(), createdAt: d.createdAt ?? now() }) as CollectionMap[typeof coll]);
+      for (let i = 0; i < out.length; i += CHUNK) {
+        const { error } = await table(coll).insert(out.slice(i, i + CHUNK).map((d) => toRow(d as unknown as Record<string, unknown>)));
+        fail(error);
+      }
+      return out;
+    },
+
+    async update(coll, id, patch) {
+      const { error } = await table(coll).update(toRow(patch as Record<string, unknown>)).eq('id', id);
+      fail(error);
+    },
+
+    async remove(coll, id) {
+      const { error } = await table(coll).delete().eq('id', id);
+      fail(error);
+    },
+
+    async removeWhere(coll, eventId, field, value) {
+      const { error, count } = await table(coll).delete({ count: 'exact' }).eq('event_id', eventId).eq(snake(String(field)), value);
+      fail(error);
+      return count ?? 0;
+    },
+
+    async findCardByCode(code) {
+      const { data, error } = await sb.rpc('get_card', { card_code: code });
+      fail(error);
+      const row = Array.isArray(data) ? data[0] : data;
+      return row ? fromRow<CollectionMap['cards']>(row) : null;
+    },
+
+    async rsvp(code, answer) {
+      const { error } = await sb.rpc('rsvp', { card_code: code, answer });
+      fail(error);
+    },
+
+    async getSetting<T>(key: string) {
+      const { data, error } = await sb.from('settings').select('value').eq('key', key).maybeSingle();
+      fail(error);
+      return (data?.value as T) ?? null;
+    },
+
+    async setSetting(key, value) {
+      const updatedAt = now();
+      const { error } = await sb.from('settings').upsert({ key, value: { ...value, updatedAt }, updated_at: updatedAt });
+      fail(error);
+    },
+
+    async claimInvites() {
+      const { data, error } = await sb.rpc('claim_invites');
+      fail(error);
+      return Number(data ?? 0);
+    },
+  } satisfies DataStore;
+}
