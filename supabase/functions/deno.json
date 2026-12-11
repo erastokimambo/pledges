@@ -1,0 +1,14 @@
+{
+  "tasks": {
+    "test": "deno test --allow-env tests/",
+    "check": "deno check admin/index.ts send-sms/index.ts tests/*.ts"
+  },
+  "lint": {
+    "rules": {
+      "exclude": [
+        "no-import-prefix"
+      ]
+    }
+  },
+  "lock": false
+}
