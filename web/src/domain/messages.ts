@@ -39,3 +39,38 @@ export function fillTemplate(body: string, v: FillValues, channel: Channel): str
       .replaceAll('{link}', v.link ?? '') + (channel === 'sms' ? ' STOP kujiondoa' : '')
   );
 }
+
+// GSM 03.38: the basic set costs 1, the extension set 2; anything else makes the SMS Unicode.
+const GSM = new Set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà");
+const GSM_EXT = new Set('^{}\\[~]|€\f');
+
+/**
+ * Credits one message costs: SMS parts (160 plain / 70 Unicode characters, 153 / 67 per part when split),
+ * or 1 for WhatsApp. Same rule as private.message_credits in supabase/migrations, which is what charges.
+ */
+export function messageCredits(channel: Channel, body: string): number {
+  if (channel === 'whatsapp' || !body) return 1;
+  let units = 0;
+  for (const ch of body) {
+    if (GSM.has(ch)) units += 1;
+    else if (GSM_EXT.has(ch)) units += 2;
+    else {
+      const n = body.length; // UTF-16 units, as phones count them (an emoji is 2)
+      return n <= 70 ? 1 : Math.ceil(n / 67);
+    }
+  }
+  return units <= 160 ? 1 : Math.ceil(units / 153);
+}
+
+/** Thrown when an event has too few credits for a batch of messages. */
+export class NotEnoughCredits extends Error {
+  readonly channel: Channel;
+  readonly needed: number;
+  readonly left: number;
+  constructor(channel: Channel, needed: number, left: number) {
+    super(`Not enough ${channel === 'sms' ? 'SMS' : 'WhatsApp'} credits: ${needed} needed, ${left} left.`);
+    this.channel = channel;
+    this.needed = needed;
+    this.left = left;
+  }
+}

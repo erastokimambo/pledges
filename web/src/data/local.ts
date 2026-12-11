@@ -2,7 +2,7 @@
 // Same interface as the Firestore store.
 
 import type { CollectionMap, CollectionName, ID } from '../domain/types';
-import { type DataStore, type NewDoc, newId } from './repo';
+import { type DataStore, type NewDoc, newId, queueMessagesLocally } from './repo';
 import { seedDemo } from './seed';
 import { cleanReference, planOf, upgradeCost } from '../domain/plans';
 import { DEFAULT_PRICING, PRICING_KEY, planLimits, planPrice, type Pricing } from '../site/pricing';
@@ -129,6 +129,9 @@ export function createLocalStore(): DataStore {
     },
     async setSetting(key, value) {
       try { localStorage.setItem(`epp-setting-${key}`, JSON.stringify(value)); } catch { /* ignore */ }
+    },
+    async queueMessages(eventId, channel, kind, items) {
+      return queueMessagesLocally(this, eventId, channel, kind, items);
     },
     // Demo versions of the database functions in the plans migration (no checks beyond the basics).
     async requestOrder(o) {

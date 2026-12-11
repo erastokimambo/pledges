@@ -9,3 +9,7 @@ verify_jwt = false
 
 [functions.send-sms]
 verify_jwt = false
+
+# Called by pg_cron with the x-job-secret header (checked in the function), not a user token.
+[functions.send-messages]
+verify_jwt = false

@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useEventData, audit } from '../data/event';
+import { MODE } from '../data';
 import { useCollection } from '../data/hooks';
 import { store } from '../data';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
-import { TEMPLATES, fillTemplate } from '../domain/messages';
+import { TEMPLATES, fillTemplate, messageCredits } from '../domain/messages';
 import { cardUrl } from './Cards';
 import type { Channel, MessageKind } from '../domain/types';
 
@@ -52,17 +53,27 @@ export default function Messages() {
       link: r.card ? cardUrl(r.card.code) : '',
     }, channel);
 
+  const needed = recipients.reduce((n, r) => n + messageCredits(channel, fill(r)), 0);
+  const [busy, setBusy] = useState(false);
+
   async function queue() {
-    if (recipients.length > credits) { setMsg(`Not enough ${channel === 'sms' ? 'SMS' : 'WhatsApp'} credits: ${recipients.length} needed, ${credits} left.`); return; }
-    await store.createMany('messages', recipients.map((r) => ({ eventId, contactId: r.c.id, channel, kind, body: fill(r), status: 'queued' as const })));
-    await store.update('events', eventId, channel === 'sms' ? { smsCredits: credits - recipients.length } : { whatsappCredits: credits - recipients.length });
-    await audit(eventId, user!.uid, 'queue_messages', `${recipients.length} ${channel} ${kind}`);
-    setMsg(`${recipients.length} messages queued. They go out once the SMS/WhatsApp provider keys are set in Super admin.`);
+    if (needed > credits) { setMsg(`Not enough ${channel === 'sms' ? 'SMS' : 'WhatsApp'} credits: ${needed} needed, ${credits} left.`); return; }
+    setBusy(true);
+    try {
+      const spent = await store.queueMessages(eventId, channel, kind, recipients.map((r) => ({ contactId: r.c.id, body: fill(r) })));
+      // On Supabase, queue_messages writes the audit entry itself.
+      if (MODE !== 'supabase') await audit(eventId, user!.uid, 'queue_messages', `${recipients.length} ${channel} ${kind}`);
+      setMsg(`${recipients.length} messages queued (${spent} credits). They go out within a minute or two once the ${channel === 'sms' ? 'SMS' : 'WhatsApp'} provider keys are set in Super admin.`);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <>
-      <PageHeader title={t('nav.messages')} subtitle="Pledge requests, reminders and cards by SMS or WhatsApp. Each message uses one prepaid credit."
+      <PageHeader title={t('nav.messages')} subtitle="Pledge requests, reminders and cards by SMS or WhatsApp. Each message uses prepaid credits: one per WhatsApp message, one per SMS part (160 characters)."
         actions={<Button variant="outlined" onClick={() => up.buySms()}>Buy SMS</Button>} />
       {up.dialog}
       {msg && <Alert severity="info" onClose={() => setMsg('')} sx={{ mb: 2 }}>{msg}</Alert>}
@@ -96,8 +107,11 @@ export default function Messages() {
             </Box>
           )}
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <Button variant="contained" onClick={queue} disabled={!recipients.length || !body.trim()}>Send to {recipients.length}</Button>
-            <Typography variant="body2" color="text.secondary">{credits} {channel === 'sms' ? 'SMS' : 'WhatsApp'} credits left</Typography>
+            <Button variant="contained" onClick={queue} disabled={busy || !recipients.length || !body.trim()}>Send to {recipients.length}</Button>
+            <Typography variant="body2" color="text.secondary">
+              Uses {needed} of {credits} {channel === 'sms' ? 'SMS' : 'WhatsApp'} credits
+              {channel === 'sms' && recipients[0] && messageCredits('sms', fill(recipients[0])) > 1 ? ' (long messages count as several SMS)' : ''}
+            </Typography>
           </Stack>
         </Stack>
       </Paper>
@@ -109,7 +123,7 @@ export default function Messages() {
           { key: 'to', label: 'To', render: (m) => contacts.find((c) => c.id === m.contactId)?.name ?? '—', text: (m) => contacts.find((c) => c.id === m.contactId)?.name ?? '' },
           { key: 'ch', label: 'Channel', render: (m) => (m.channel === 'sms' ? 'SMS' : 'WhatsApp') },
           { key: 'b', label: 'Text', render: (m) => m.body, text: (m) => m.body },
-          { key: 's', label: 'Status', render: (m) => m.status },
+          { key: 's', label: 'Status', render: (m) => (m.status === 'failed' && m.error ? `failed: ${m.error}` : m.status) },
         ]}
       />
     </>

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CollectionMap, CollectionName } from '../domain/types';
 import { type CheckInResult, type DataStore, newId } from './repo';
+import { NotEnoughCredits } from '../domain/messages';
 
 // Supabase (Postgres) implementation of the DataStore. Access is enforced by the Row-Level Security
 // policies in supabase/migrations; this file only maps the app's camelCase documents to snake_case rows.
@@ -151,6 +152,20 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       const updatedAt = now();
       const { error } = await sb.from('settings').upsert({ key, value: { ...value, updatedAt }, updated_at: updatedAt });
       fail(error);
+    },
+
+    async queueMessages(eventId, channel, kind, items) {
+      const { data, error } = await sb.rpc('queue_messages', {
+        p_event_id: eventId, p_channel: channel, p_kind: kind,
+        p_items: items.map((i) => ({ id: newId(), contact_id: i.contactId, body: i.body })),
+      });
+      if (error?.message === 'insufficient_credits') {
+        // detail: "<needed> <channel> credits needed, <left> left"
+        const [needed, left] = (error.details?.match(/\d+/g) ?? []).map(Number);
+        throw new NotEnoughCredits(channel, needed ?? 0, left ?? 0);
+      }
+      fail(error);
+      return Number(data ?? 0);
     },
 
     async checkIn(op) {
