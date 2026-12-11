@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "android:sync": "npm run build && cap sync android",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@capacitor-community/contacts": "^8.0.0",
@@ -43,6 +44,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
+    "patch-package": "^8.0.1",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
