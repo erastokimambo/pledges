@@ -1,0 +1,5 @@
+# dist is built locally and must be uploaded, so this file replaces .gitignore for gcloud.
+node_modules
+src
+test
+.env

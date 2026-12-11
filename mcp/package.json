@@ -1,0 +1,33 @@
+{
+  "name": "pledges-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server for Pledges (Michango): manage events, pledges, payments and more from an AI assistant, as a signed-in user.",
+  "type": "module",
+  "bin": {
+    "pledges-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "firebase": "^13.5.0",
+    "firebase-admin": "^14.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
