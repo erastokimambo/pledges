@@ -12,14 +12,14 @@ import type { Channel, MessageKind } from '../domain/types';
 
 const TEMPLATES: Record<MessageKind, { sw: string; en: string }> = {
   pledge_request: {
-    sw: 'Habari {name}, tunakualika kuchangia {event} tarehe {date}. Tafadhali tujulishe ahadi yako. Asante!',
+    sw: 'Habari {name}, unakaribishwa kuchangia {event}, tarehe {date}. Tafadhali tujulishe ahadi yako. Asante!',
     en: 'Hello {name}, you are invited to contribute to {event} on {date}. Please let us know your pledge. Thank you!',
   },
   reminder: {
-    sw: 'Habari {name}, kumbukumbu ya ahadi yako ya {event}: umeahidi {pledged}, umelipa {paid}, salio {balance}. Asante!',
+    sw: 'Habari {name}, tunakukumbusha ahadi yako ya {event}: uliahidi {pledged}, umeshalipa {paid}, salio ni {balance}. Asante!',
     en: 'Hello {name}, a reminder for {event}: pledged {pledged}, paid {paid}, balance {balance}. Thank you!',
   },
-  card: { sw: 'Karibu {name}! Kadi yako ya mwaliko kwa {event}: {link}', en: 'Welcome {name}! Your invitation card for {event}: {link}' },
+  card: { sw: 'Habari {name}, karibu {event}! Hii ni kadi yako ya mwaliko: {link}', en: 'Welcome {name}! Your invitation card for {event}: {link}' },
   thank_you: { sw: 'Asante sana {name} kwa mchango wako wa {paid} kwa {event}. Mungu akubariki!', en: 'Thank you {name} for your contribution of {paid} to {event}.' },
   other: { sw: '', en: '' },
 };
