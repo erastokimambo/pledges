@@ -11,10 +11,9 @@ import { ImportDialog } from '../components/ImportDialog';
 import { CONTACT_FIELDS, downloadText, toCsv } from '../domain/csv';
 import { CONTACT_GROUPS, type ContactDoc, type ContactGroup } from '../domain/types';
 import { formatPhone, normalizePhone } from '../domain/phone';
+import { phoneContactsMode, readPhoneContacts } from '../native';
+import type { ParsedFile } from '../domain/csv';
 
-// Contact Picker API (Android Chrome). Not in the TS DOM types yet.
-type PickerContact = { name?: string[]; tel?: string[] };
-const picker = (navigator as unknown as { contacts?: { select: (p: string[], o: { multiple: boolean }) => Promise<PickerContact[]> } }).contacts;
 
 function toGroup(v: unknown): ContactGroup {
   const s = String(v ?? '').toLowerCase().replace(/[^a-z]/g, '');
@@ -27,6 +26,7 @@ export default function Contacts() {
   const { user } = useAuth();
   const { eventId, contacts, pledges } = useEventData();
   const [importOpen, setImportOpen] = useState(false);
+  const [phoneFile, setPhoneFile] = useState<ParsedFile | null>(null);
   const [edit, setEdit] = useState<Partial<ContactDoc> | null>(null);
   const [lastBatch, setLastBatch] = useState<string | null>(null);
   const [exportEl, setExportEl] = useState<HTMLElement | null>(null);
@@ -49,17 +49,14 @@ export default function Contacts() {
     setEdit(null);
   }
 
+  // Phone contacts go through the normal import preview: duplicates skipped, one-tap undo.
   async function fromPhone() {
-    if (!picker) { setMsg('Picking from the phone works in Chrome on Android. On iPhone, share contacts as a vCard file and use Import.'); return; }
-    const picked = await picker.select(['name', 'tel'], { multiple: true });
-    const batch = newId();
-    const docs = picked
-      .map((p) => ({ name: p.name?.[0] ?? '', phone: normalizePhone(p.tel?.[0]) }))
-      .filter((p): p is { name: string; phone: string } => !!p.name && !!p.phone && !phones.has(p.phone))
-      .map((p) => ({ eventId, name: p.name, phone: p.phone, group: 'other' as ContactGroup, importBatchId: batch }));
-    await store.createMany('contacts', docs);
-    setLastBatch(batch);
-    setMsg(`${docs.length} contacts added from the phone.`);
+    if (!phoneContactsMode) { setMsg('Picking from the phone works in the Android app and in Chrome on Android. On iPhone, share contacts as a vCard file and use Import.'); return; }
+    const file = await readPhoneContacts();
+    if (!file) { setMsg('No contacts read. Allow Contacts access for Michango in the phone settings and try again.'); return; }
+    if (!file.rows.length) { setMsg('No contacts with a phone number found.'); return; }
+    setPhoneFile(file);
+    setImportOpen(true);
   }
 
   async function undoImport() {
@@ -135,7 +132,8 @@ export default function Contacts() {
 
       <ImportDialog
         open={importOpen}
-        onClose={() => setImportOpen(false)}
+        onClose={() => { setImportOpen(false); setPhoneFile(null); }}
+        initialFile={phoneFile}
         title="Import contacts (and pledges)"
         fields={CONTACT_FIELDS}
         templateName="contacts-template.csv"

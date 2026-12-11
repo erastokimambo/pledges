@@ -9,8 +9,9 @@ import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { downloadText, toCsv } from '../domain/csv';
 import type { CardDoc, CardType, EventDoc } from '../domain/types';
+import { cardCodeFrom, nativeScanner, publicOrigin, scanQr, shareLink } from '../native';
 
-export const cardUrl = (code: string) => `${location.origin}/c/${code}`;
+export const cardUrl = (code: string) => `${publicOrigin()}/c/${code}`;
 const TYPES: [CardType, string, number][] = [['single', 'Single', 1], ['double', 'Double (plus one)', 2], ['family', 'Family', 4]];
 
 export default function Cards() {
@@ -20,6 +21,7 @@ export default function Cards() {
   const [bulk, setBulk] = useState<{ type: CardType; headcount: number; side: 'ours' | 'in_laws' } | null>(null);
   const [view, setView] = useState<CardDoc | null>(null);
   const [edit, setEdit] = useState<CardDoc | null>(null);
+  const [note, setNote] = useState('');
 
   const without = useMemo(() => contacts.filter((c) => !cards.some((k) => k.contactId === c.id)), [contacts, cards]);
   const seats = cards.reduce((s, c) => s + c.headcount, 0);
@@ -37,16 +39,33 @@ export default function Cards() {
     setBulk(null);
   }
 
+  // Android app: scan a guest's card QR to open it.
+  async function scan() {
+    const r = await scanQr();
+    if (r.status === 'unsupported') { setNote('The scanner is getting ready on this phone. Try again in a moment.'); return; }
+    if (r.status !== 'ok') return;
+    const code = cardCodeFrom(r.value);
+    const card = cards.find((c) => c.code === code);
+    if (card) setView(card); else setNote(`No card with code ${code} in this event.`);
+  }
+
+  async function share(c: CardDoc) {
+    const how = await shareLink({ title: 'Kadi ya mwaliko', text: 'Karibu! Kadi yako ya mwaliko:', url: cardUrl(c.code) });
+    if (how === 'copied') setNote('Link copied.');
+  }
+
   return (
     <>
       <PageHeader
         title={t('nav.cards')}
         subtitle={`${cards.length} cards · ${seats} seats in total`}
         actions={<>
+          {nativeScanner && <Button variant="outlined" onClick={scan}>Scan card</Button>}
           <Button variant="outlined" onClick={() => downloadText('guest-list.csv', toCsv(cards.map((c) => ({ Name: contactById.get(c.contactId)?.name, Type: c.type, Headcount: c.headcount, Side: c.side, RSVP: c.rsvp, Link: cardUrl(c.code) }))))}>Export guest list</Button>
           <Button variant="contained" disabled={!without.length} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>Create cards ({without.length})</Button>
         </>}
       />
+      {note && <Alert severity="info" onClose={() => setNote('')} sx={{ mb: 2 }}>{note}</Alert>}
       <DataTable
         rows={cards}
         onRowClick={setView}
@@ -98,7 +117,7 @@ export default function Cards() {
       <Dialog open={!!view} onClose={() => setView(null)} maxWidth="sm">
         <DialogContent>{view && event && <CardPreview card={view} event={event} guest={contactById.get(view.contactId)?.name ?? ''} />}</DialogContent>
         <DialogActions>
-          <Button onClick={() => navigator.clipboard?.writeText(cardUrl(view!.code))}>Copy link</Button>
+          <Button onClick={() => share(view!)}>Share</Button>
           <Button onClick={() => window.open(`https://wa.me/${contactById.get(view!.contactId)?.phone.replace('+', '')}?text=${encodeURIComponent(`Karibu! Kadi yako ya mwaliko: ${cardUrl(view!.code)}`)}`, '_blank')}>Send on WhatsApp</Button>
           <Button variant="contained" onClick={() => setView(null)}>Close</Button>
         </DialogActions>

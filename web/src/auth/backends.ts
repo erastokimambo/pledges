@@ -9,6 +9,7 @@ import type { SupabaseClient, User as SbUser } from '@supabase/supabase-js';
 import { auth, supabase, API_URL } from '../data';
 import { isSuperAdminEmail } from './admins';
 import { normalizePhone } from '../domain/phone';
+import { publicOrigin } from '../native/platform';
 
 export interface User {
   uid: string;
@@ -51,7 +52,8 @@ export interface AuthBackend {
   idToken(): Promise<string>;
 }
 
-const redirect = () => location.origin + '/login';
+// Email links must open the website, also when sent from the Android app (origin https://localhost there).
+const redirect = () => publicOrigin() + '/login';
 
 // ------------------------------------------------------------------ Supabase
 

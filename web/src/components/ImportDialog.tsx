@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Step, StepLabel, Stepper,
   Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, Chip,
@@ -7,7 +7,7 @@ import { buildPreview, parseCsvText, parseVcf, suggestMapping, type FieldDef, ty
 
 /** One import flow for every list: upload → match columns → preview → confirm. */
 export function ImportDialog({
-  open, onClose, title, fields, existingPhones, onCommit, templateName,
+  open, onClose, title, fields, existingPhones, onCommit, templateName, initialFile,
 }: {
   open: boolean;
   onClose: () => void;
@@ -16,6 +16,8 @@ export function ImportDialog({
   existingPhones?: Set<string>;
   onCommit: (rows: PreviewRow[]) => Promise<number>;
   templateName: string;
+  /** Rows already read (e.g. from the phone's contacts): skip the upload step. */
+  initialFile?: ParsedFile | null;
 }) {
   const [step, setStep] = useState(0);
   const [file, setFile] = useState<ParsedFile | null>(null);
@@ -23,6 +25,13 @@ export function ImportDialog({
   const [preview, setPreview] = useState<PreviewRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (!open || !initialFile) return;
+    setFile(initialFile);
+    setMapping(suggestMapping(initialFile.headers, fields) as Record<string, string>);
+    setStep(1);
+  }, [open, initialFile, fields]);
 
   const reset = () => { setStep(0); setFile(null); setPreview([]); setErr(''); };
   const close = () => { reset(); onClose(); };
