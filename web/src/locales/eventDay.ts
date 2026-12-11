@@ -2,7 +2,7 @@
 // Kept apart from i18n.ts so they can grow without clashing with other work there; i18n.ts merges them in.
 
 export const en = {
-  nav: { checkin: 'Check-in', meetings: 'Meetings' },
+  nav: { checkin: 'Check-in', meetings: 'Meetings', thanks: 'Thank-yous' },
   checkin: {
     title: 'Check-in',
     subtitle: 'Scan each guest card at the door. Works without signal and syncs when it returns.',
@@ -36,10 +36,33 @@ export const en = {
     share: 'Share on WhatsApp', calendar: 'Add to calendar', delete: 'Delete meeting', saved: 'Saved.',
     when: 'When', where: 'Where', agenda: 'Agenda', defaultTitle: 'Committee meeting',
   },
+  thanks: {
+    title: 'Thank-yous',
+    subtitle: 'Thank everyone who contributed, automatically after the event. Each person is thanked once.',
+    intro: 'Set it up once: the day after the event, a thank-you goes out to everyone who paid, in your words. Anyone who pays later is thanked within the hour, for 30 days.',
+    setUp: 'Set up thank-yous',
+    enabled: 'Send automatically', channel: 'Send by', whatsappNote: 'WhatsApp messages go out once the WhatsApp provider is connected.',
+    day: 'Day', dayHint: 'Empty = the day after the event', hour: 'Time (Tanzania)',
+    who: 'Who gets one', paid: 'Everyone who paid ({{n}})', guests: 'Guests who checked in at the venue ({{n}})',
+    text: 'Text', textHint: 'Fills in: {name} {event} {date} {paid} {pledged}', preview: 'Preview for {{name}}',
+    save: 'Save', saved: 'Saved.', sendNow: 'Send now',
+    confirmTitle: 'Send thank-yous now?', confirmBody: '{{n}} people not thanked yet. This uses about {{credits}} of your {{left}} {{channel}} credits.',
+    confirm: 'Send now',
+    willSend: 'Goes out {{when}} to {{n}} people, about {{credits}} credits. You have {{left}}.',
+    noDate: 'Set the event date (or a day here) so we know when to send.',
+    off: 'Automatic sending is off. You can still press Send now.',
+    done: '{{n}} thank-yous queued so far. Anyone who pays later is thanked automatically.',
+    noCredits: 'Waiting for credits: {{n}} people, about {{credits}} {{channel}} credits needed, {{left}} left. Top up and it goes out within the hour.',
+    lowCredits: 'Not enough credits for everyone: about {{credits}} needed, {{left}} left. Top up before the day.',
+    sentNow: '{{n}} thank-yous queued. They go out within a minute or two.',
+    nothingNew: 'Everyone on the list has already been thanked.',
+    recipients: 'On the list', thanked: 'Thanked', came: 'Came', none: 'Nobody yet: nobody has paid (or checked in).',
+    lastRun: 'Last checked {{when}}',
+  },
 };
 
 export const sw: typeof en = {
-  nav: { checkin: 'Mapokezi', meetings: 'Vikao' },
+  nav: { checkin: 'Mapokezi', meetings: 'Vikao', thanks: 'Shukrani' },
   checkin: {
     title: 'Mapokezi ya wageni',
     subtitle: 'Skani kadi ya kila mgeni mlangoni. Inafanya kazi bila mtandao na inasawazisha mtandao ukirudi.',
@@ -72,5 +95,28 @@ export const sw: typeof en = {
     actions: 'Kazi za kufanya', actionText: 'Kazi gani', owner: 'Nani', due: 'Kabla ya', addAction: 'Ongeza kazi', nobody: 'Hajapangiwa',
     share: 'Tuma WhatsApp', calendar: 'Weka kwenye kalenda', delete: 'Futa kikao', saved: 'Imehifadhiwa.',
     when: 'Lini', where: 'Wapi', agenda: 'Ajenda', defaultTitle: 'Kikao cha kamati',
+  },
+  thanks: {
+    title: 'Shukrani',
+    subtitle: 'Washukuru wote waliochangia, moja kwa moja baada ya shughuli. Kila mtu anashukuriwa mara moja.',
+    intro: 'Weka mara moja: siku moja baada ya shughuli, ujumbe wa shukrani unatumwa kwa kila aliyelipa, kwa maneno yako. Atakayelipa baadaye atashukuriwa ndani ya saa moja, kwa siku 30.',
+    setUp: 'Weka shukrani',
+    enabled: 'Tuma moja kwa moja', channel: 'Tuma kwa', whatsappNote: 'Ujumbe wa WhatsApp utatumwa mtoa huduma wa WhatsApp akishaunganishwa.',
+    day: 'Siku', dayHint: 'Ikiachwa wazi = siku moja baada ya shughuli', hour: 'Saa (Tanzania)',
+    who: 'Wanaopokea', paid: 'Wote waliolipa ({{n}})', guests: 'Wageni walioingia ukumbini ({{n}})',
+    text: 'Ujumbe', textHint: 'Hujaza: {name} {event} {date} {paid} {pledged}', preview: 'Mfano kwa {{name}}',
+    save: 'Hifadhi', saved: 'Imehifadhiwa.', sendNow: 'Tuma sasa',
+    confirmTitle: 'Tuma shukrani sasa?', confirmBody: 'Watu {{n}} bado hawajashukuriwa. Itatumia takriban salio {{credits}} kati ya {{left}} la {{channel}}.',
+    confirm: 'Tuma sasa',
+    willSend: 'Itatumwa {{when}} kwa watu {{n}}, takriban salio {{credits}}. Una {{left}}.',
+    noDate: 'Weka tarehe ya shughuli (au siku hapa) ili tujue lini kutuma.',
+    off: 'Kutuma moja kwa moja kumezimwa. Bado unaweza kubonyeza Tuma sasa.',
+    done: 'Shukrani {{n}} zimeshapangwa kutumwa. Atakayelipa baadaye atashukuriwa moja kwa moja.',
+    noCredits: 'Inasubiri salio: watu {{n}}, takriban salio {{credits}} la {{channel}} linahitajika, {{left}} limebaki. Ongeza salio na itatumwa ndani ya saa moja.',
+    lowCredits: 'Salio halitoshi kwa wote: takriban {{credits}} linahitajika, {{left}} limebaki. Ongeza salio kabla ya siku hiyo.',
+    sentNow: 'Shukrani {{n}} zimepangwa. Zitatumwa ndani ya dakika moja au mbili.',
+    nothingNew: 'Wote waliopo kwenye orodha wameshashukuriwa.',
+    recipients: 'Walio kwenye orodha', thanked: 'Ameshukuriwa', came: 'Alihudhuria', none: 'Bado hakuna: hakuna aliyelipa (au kuingia ukumbini).',
+    lastRun: 'Iliangaliwa mara ya mwisho {{when}}',
   },
 };

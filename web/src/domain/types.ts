@@ -159,6 +159,8 @@ export interface MessageDoc {
   credits?: number;
   error?: string;
   sentAt?: string;
+  /** Set for messages that must go out only once per event, e.g. 'thank_you:<contactId>'. */
+  dedupeKey?: string;
   createdAt: string;
 }
 
@@ -197,6 +199,24 @@ export interface MeetingDoc {
   createdAt: string;
 }
 
+/** When and how an event thanks its contributors (and, optionally, guests who came). One per event; id = eventId. */
+export interface ThankYouPlanDoc {
+  id: ID;
+  eventId: ID;
+  enabled: boolean;
+  channel: Channel;
+  sendOn?: string; // YYYY-MM-DD; absent = the day after the event
+  sendHour: number; // 0-23, Tanzania time
+  includePaid: boolean;
+  includeGuests: boolean;
+  body: string;
+  status: 'waiting' | 'no_credits' | 'done';
+  queued: number; // thank-yous queued so far
+  lastRunAt?: string;
+  lastNote?: string;
+  createdAt: string;
+}
+
 export interface CollectionMap {
   events: EventDoc;
   members: MemberDoc;
@@ -209,5 +229,6 @@ export interface CollectionMap {
   audit: AuditDoc;
   orders: OrderDoc;
   meetings: MeetingDoc;
+  thankYouPlans: ThankYouPlanDoc;
 }
 export type CollectionName = keyof CollectionMap;
