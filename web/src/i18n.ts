@@ -115,7 +115,7 @@ const en = {
   admin: {
     subtitle: 'Customers, events, public prices and integration keys.', saved: 'Saved and encrypted.', testSent: 'Test message sent to {{phone}}.',
     prices: 'Public prices', keys: 'Integration keys',
-    notLive: 'Keys can be saved once the API in server/ is deployed to Cloud Run (needs the Blaze plan) and VITE_API_URL is set.',
+    notLive: 'Keys can be saved once the app runs on Supabase (VITE_DATA_MODE=supabase) with the admin-integrations function deployed.',
     otp: 'Authenticator code (2FA)', otpHelp: 'Needed every time a key is saved, changed or tested.',
     testPhone: 'Test phone number', testPhoneHelp: 'Where test messages go.', connected: 'Connected', notSet: 'Not set', sendTest: 'Send test',
     allEvents: 'All events', smsCredits: 'SMS credits', waCredits: 'WhatsApp credits', close: 'Close', reopen: 'Reopen',
@@ -289,7 +289,7 @@ const sw: typeof en = {
   admin: {
     subtitle: 'Wateja, shughuli, bei za tovuti na funguo za huduma.', saved: 'Imehifadhiwa na kusimbwa.', testSent: 'Ujumbe wa majaribio umetumwa kwa {{phone}}.',
     prices: 'Bei za tovuti', keys: 'Funguo za huduma',
-    notLive: 'Funguo zinaweza kuhifadhiwa mara API iliyo kwenye server/ itakapowekwa kwenye Cloud Run (inahitaji mpango wa Blaze) na VITE_API_URL ikiwekwa.',
+    notLive: 'Funguo zinaweza kuhifadhiwa mara programu itakapotumia Supabase (VITE_DATA_MODE=supabase) na function ya admin-integrations ikiwa imewekwa.',
     otp: 'Namba ya Authenticator (2FA)', otpHelp: 'Inahitajika kila mara ufunguo unapohifadhiwa, kubadilishwa au kujaribiwa.',
     testPhone: 'Namba ya simu ya majaribio', testPhoneHelp: 'Ujumbe wa majaribio unatumwa hapa.', connected: 'Imeunganishwa', notSet: 'Haijawekwa', sendTest: 'Tuma jaribio',
     allEvents: 'Shughuli zote', smsCredits: 'Uniti za SMS', waCredits: 'Uniti za WhatsApp', close: 'Funga', reopen: 'Fungua tena',

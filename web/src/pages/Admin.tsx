@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Paper, Stack, TextField, Typography, Chip } from '@mui/material';
-import { getIdToken } from 'firebase/auth';
-import { API_URL, auth, MODE, store } from '../data';
+import { API_URL, LIVE, MODE, store } from '../data';
+import { idToken } from '../auth/AuthContext';
 import { useCollection } from '../data/hooks';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { resetDemo } from '../data/local';
@@ -33,7 +33,7 @@ const PROVIDERS: { id: string; canTest?: boolean; fields: Field[] }[] = [
 type Masked = Record<string, Record<string, string>>; // provider -> field -> "••••1234"
 
 async function api(path: string, init?: RequestInit, otp?: string) {
-  const token = auth?.currentUser ? await getIdToken(auth.currentUser) : '';
+  const token = await idToken();
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(otp ? { 'X-OTP': otp } : {}), ...init?.headers },
@@ -50,7 +50,7 @@ export default function Admin() {
   const [otp, setOtp] = useState('');
   const [testPhone, setTestPhone] = useState('');
   const [msg, setMsg] = useState<{ sev: 'success' | 'error' | 'info'; text: string } | null>(null);
-  const live = MODE === 'firestore' && !!API_URL;
+  const live = LIVE && !!API_URL;
 
   useEffect(() => { if (live) api('/admin/integrations').then(setMasked).catch((e) => setMsg({ sev: 'error', text: String(e.message) })); }, [live]);
 

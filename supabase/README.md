@@ -37,3 +37,28 @@ supabase db push
 | Super admin (confirmed `kimambo.erasto@gmail.com`, `mifumoupdates@gmail.com`) | everything, incl. credits, close/reopen, delete, prices |
 
 Super admins are listed in `private.is_super_admin()`; keep `web/src/auth/admins.ts` in step (it only shows the menu).
+
+## Edge Functions (`functions/`)
+
+| Function | What it does | Replaces |
+|---|---|---|
+| `admin` | Super admin integration keys: list (masked), save (encrypted with `MASTER_KEY`), Send test. Every save/test needs a fresh authenticator code. | `server/` `/admin/integrations*` |
+| `send-sms` | Supabase Auth **Send SMS hook**: texts sign-in codes through Beem (sender "Mdala") with the keys saved on the Super admin page. | `server/src/otp.js` |
+
+Shared code is in `functions/_shared/`. Other functions read decrypted keys with
+`getIntegration(serviceRoleClient, 'sms' | 'whatsapp' | 'payments')` from `_shared/integrations.ts`.
+
+Tests: `cd supabase/functions && deno task test` (CI job `Edge Function tests` also runs `deno lint` and `deno task check`).
+
+### One-time setup on the hosted project
+
+1. **Deploy**: `supabase functions deploy admin send-sms --project-ref zxxhsiklfjsgodenpgqu`
+   (`verify_jwt = false` for both comes from `config.toml`; each checks its caller itself).
+2. **Function secrets** (Dashboard → Edge Functions → Secrets, or `supabase secrets set`):
+   - `MASTER_KEY` = output of `openssl rand -base64 32`. Keep a copy somewhere safe: losing it means re-entering the keys.
+   - `SEND_SMS_HOOK_SECRETS` = the secret shown when you create the hook in step 3 (`v1,whsec_…`).
+   - optional `ALLOWED_ORIGINS` (default: `https://pledges-8xs.pages.dev,http://localhost:5173`, branch previews always allowed) and `SITE_HOST` (default `pledges-8xs.pages.dev`, used in the code-autofill line).
+3. **Auth → Hooks → Send SMS hook**: type HTTPS, URL `https://zxxhsiklfjsgodenpgqu.supabase.co/functions/v1/send-sms`, generate the secret, enable.
+4. **Auth → Sign In / Providers → Phone**: enable phone sign-in (the hook replaces the SMS provider). Set SMS OTP expiry to 600 seconds and length 6.
+5. **2FA for each super admin**: in the SQL editor run `select private.setup_2fa('kimambo.erasto@gmail.com');` and add the returned `otpauth://` link to Google Authenticator or Authy.
+6. On the app's **Super admin** page, enter the Beem keys and press **Send test**.

@@ -1,3 +1,11 @@
 # Supabase CLI settings. The hosted project is linked with:
 #   supabase link --project-ref zxxhsiklfjsgodenpgqu
 project_id = "pledges"
+
+# Both functions check their callers themselves (admin: a super admin's token + authenticator code;
+# send-sms: Supabase Auth's webhook signature), so the gateway's JWT check is off.
+[functions.admin]
+verify_jwt = false
+
+[functions.send-sms]
+verify_jwt = false

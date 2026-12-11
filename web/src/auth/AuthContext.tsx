@@ -1,43 +1,19 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import {
-  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification,
-  sendPasswordResetEmail, updateProfile, signOut, signInWithCustomToken, type User as FbUser,
-} from 'firebase/auth';
-import { auth, MODE, store, API_URL } from '../data';
+import { MODE, store, API_URL } from '../data';
 import { DEMO_USER } from '../data/seed';
-import { isSuperAdminEmail } from './admins';
+import { backend, AuthFailure, OtpError, type User } from './backends';
 
-export interface User {
-  uid: string;
-  email: string;
-  name: string;
-  emailVerified: boolean;
-  /** +255… when the account signs in by text code. */
-  phone: string;
-  /** A verified email or a phone number proved by a texted code. */
-  verified: boolean;
-  superAdmin: boolean;
-}
+export type { User };
+export { OtpError, AuthFailure };
 
-/** Thrown by the text-code calls; `code` is a key under auth.otpErrors in i18n. */
-export class OtpError extends Error {
-  code: string;
-  wait?: number;
-  constructor(code: string, wait?: number) { super(code); this.code = code; this.wait = wait; }
-}
+/**
+ * Sign-in by text code. On Supabase it is built in (codes go out through Beem via the Send SMS hook).
+ * On Firebase it needs the API in server/. Without either the phone option is hidden.
+ */
+export const PHONE_SIGNIN = MODE === 'supabase' || (MODE === 'firestore' && !!API_URL);
 
-/** Sign-in by text code needs the API in server/ (Beem SMS). Without it the phone option is hidden. */
-export const PHONE_SIGNIN = MODE === 'firestore' && !!API_URL;
-
-async function api<T>(path: string, body: unknown): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(API_URL.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  } catch { throw new OtpError('network'); }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new OtpError(data.error ?? 'server', data.wait);
-  return data as T;
-}
+/** Access token for our own API (admin keys), or '' when signed out. */
+export const idToken = () => backend?.idToken() ?? Promise.resolve('');
 
 interface AuthState {
   user: User | null;
@@ -57,20 +33,14 @@ interface AuthState {
 
 const Ctx = createContext<AuthState | null>(null);
 const DEMO_KEY = 'epp-demo-session';
+// Supabase gives no session until the email is confirmed; this keeps the "check your email" page up meanwhile.
+const PENDING_KEY = 'epp-pending-verification';
 
-function toUser(u: FbUser): User {
-  const email = (u.email ?? '').toLowerCase();
-  const phone = u.phoneNumber ?? '';
-  return {
-    uid: u.uid,
-    email,
-    name: u.displayName || email || phone,
-    emailVerified: u.emailVerified,
-    phone,
-    verified: u.emailVerified || !!phone,
-    // Must match the list in firestore.rules; the rules are what actually enforce it.
-    superAdmin: u.emailVerified && isSuperAdminEmail(email),
-  };
+function pendingUser(): User | null {
+  try { const raw = sessionStorage.getItem(PENDING_KEY); return raw ? (JSON.parse(raw) as User) : null; } catch { return null; }
+}
+function setPending(u: User | null) {
+  try { if (u) sessionStorage.setItem(PENDING_KEY, JSON.stringify(u)); else sessionStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -78,18 +48,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (MODE === 'demo' || !auth) {
+    if (MODE === 'demo' || !backend) {
       try { if (localStorage.getItem(DEMO_KEY)) setUser({ ...DEMO_USER }); } catch { /* ignore */ }
       setReady(true);
       return;
     }
-    return onAuthStateChanged(auth, async (u) => {
-      if (!u) { setUser(null); setReady(true); return; }
-      const next = toUser(u);
-      setUser(next);
+    return backend.watch((u) => {
+      if (u) setPending(null);
+      setUser(u ?? pendingUser());
       setReady(true);
       // Join any events this email was invited to.
-      if (next.emailVerified && next.email) store.claimInvites?.(next.uid, next.email).catch(() => undefined);
+      if (u?.emailVerified && u.email) store.claimInvites?.(u.uid, u.email).catch(() => undefined);
     });
   }, []);
 
@@ -97,38 +66,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     ready,
     async signInEmail(email, password) {
-      if (!auth) return;
-      await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (!backend) return;
+      try {
+        await backend.signInEmail(email, password);
+      } catch (e) {
+        // Supabase refuses sign-in until the email is confirmed: show the "check your email" page instead.
+        if (e instanceof AuthFailure && e.code === 'auth/email-not-confirmed') {
+          const u: User = { uid: '', email: email.trim().toLowerCase(), name: email.trim(), emailVerified: false, phone: '', verified: false, superAdmin: false };
+          setPending(u); setUser(u);
+          return;
+        }
+        throw e;
+      }
     },
     async signUp(name, email, password) {
-      if (!auth) return;
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      await updateProfile(cred.user, { displayName: name.trim() });
-      await sendEmailVerification(cred.user, { url: location.origin + '/login' });
-      setUser(toUser(cred.user));
+      if (!backend) return;
+      const u = await backend.signUp(name, email, password);
+      if (u && !u.emailVerified) setPending(u);
+      if (u) setUser(u);
     },
     async resetPassword(email) {
-      if (!auth) return;
-      await sendPasswordResetEmail(auth, email.trim(), { url: location.origin + '/login' });
+      await backend?.resetPassword(email);
     },
     async resendVerification() {
-      if (auth?.currentUser) await sendEmailVerification(auth.currentUser, { url: location.origin + '/login' });
+      if (user?.email) await backend?.resendVerification(user.email);
     },
     async sendPhoneCode(phone) {
-      const r = await api<{ phone: string }>('/auth/otp/send', { phone });
-      return r.phone;
+      if (!backend) throw new OtpError('server');
+      return backend.sendPhoneCode(phone);
     },
     async verifyPhoneCode(phone, code) {
-      if (!auth) return false;
-      const r = await api<{ customToken: string; isNew: boolean }>('/auth/otp/verify', { phone, code });
-      await signInWithCustomToken(auth, r.customToken);
-      return r.isNew;
+      if (!backend) return false;
+      return backend.verifyPhoneCode(phone, code);
     },
     async setName(name) {
-      const u = auth?.currentUser;
-      if (!u || !name.trim()) return;
-      await updateProfile(u, { displayName: name.trim() });
-      setUser(toUser(u));
+      const u = await backend?.setName(name);
+      if (u) setUser(u);
     },
     signInDemo() {
       try { localStorage.setItem(DEMO_KEY, '1'); } catch { /* ignore */ }
@@ -136,7 +109,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async logout() {
       try { localStorage.removeItem(DEMO_KEY); } catch { /* ignore */ }
-      if (auth) await signOut(auth);
+      setPending(null);
+      await backend?.logout();
       setUser(null);
     },
   };

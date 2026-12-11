@@ -15,6 +15,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
+    "@supabase/supabase-js": "^2.120.0",
     "firebase": "^13.5.0",
     "i18next": "^27.2.12",
     "papaparse": "^5.7.1",
