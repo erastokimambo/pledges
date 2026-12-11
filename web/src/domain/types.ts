@@ -167,6 +167,32 @@ export interface AuditDoc {
   createdAt: string;
 }
 
+export type MeetingStatus = 'scheduled' | 'held' | 'cancelled';
+
+export interface MeetingAction {
+  id: ID;
+  text: string;
+  ownerId?: ID; // members.id
+  due?: string; // YYYY-MM-DD
+  done: boolean;
+}
+
+/** A committee meeting (kikao): when and where, agenda, minutes, who came, and what was agreed. */
+export interface MeetingDoc {
+  id: ID;
+  eventId: ID;
+  title: string;
+  startsAt: string; // ISO date-time
+  place: string;
+  agenda: string;
+  minutes: string;
+  status: MeetingStatus;
+  attendeeIds: ID[]; // members.id
+  actions: MeetingAction[];
+  createdBy?: ID;
+  createdAt: string;
+}
+
 export interface CollectionMap {
   events: EventDoc;
   members: MemberDoc;
@@ -178,5 +204,6 @@ export interface CollectionMap {
   messages: MessageDoc;
   audit: AuditDoc;
   orders: OrderDoc;
+  meetings: MeetingDoc;
 }
 export type CollectionName = keyof CollectionMap;

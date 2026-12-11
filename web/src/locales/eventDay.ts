@@ -2,7 +2,7 @@
 // Kept apart from i18n.ts so they can grow without clashing with other work there; i18n.ts merges them in.
 
 export const en = {
-  nav: { checkin: 'Check-in' },
+  nav: { checkin: 'Check-in', meetings: 'Meetings' },
   checkin: {
     title: 'Check-in',
     subtitle: 'Scan each guest card at the door. Works without signal and syncs when it returns.',
@@ -23,10 +23,23 @@ export const en = {
     noGuests: 'No cards yet. Create cards on the Cards page first, then open this page once with signal so the guest list is on this phone.',
     cachedNote: 'Using the guest list saved on this phone.',
   },
+  meetings: {
+    title: 'Meetings',
+    subtitle: 'Plan committee meetings (vikao), take minutes and follow up what was agreed.',
+    add: 'New meeting', upcoming: 'Upcoming', past: 'Past and cancelled', none: 'No meetings yet.',
+    openActions: 'To do from meetings', noActions: 'Nothing outstanding.',
+    fTitle: 'Title', fTitleHint: 'Like "Kikao cha bajeti"', fWhen: 'Date and time', fPlace: 'Place or video link', fAgenda: 'Agenda',
+    fMinutes: 'Minutes', fMinutesHint: 'What was discussed and decided.', fStatus: 'Status',
+    status: { scheduled: 'Scheduled', held: 'Held', cancelled: 'Cancelled' },
+    attendance: 'Who came', present: '{{n}} present',
+    actions: 'Action items', actionText: 'What needs doing', owner: 'Who', due: 'By', addAction: 'Add an action item', nobody: 'Not assigned',
+    share: 'Share on WhatsApp', calendar: 'Add to calendar', delete: 'Delete meeting', saved: 'Saved.',
+    when: 'When', where: 'Where', agenda: 'Agenda', defaultTitle: 'Committee meeting',
+  },
 };
 
 export const sw: typeof en = {
-  nav: { checkin: 'Mapokezi' },
+  nav: { checkin: 'Mapokezi', meetings: 'Vikao' },
   checkin: {
     title: 'Mapokezi ya wageni',
     subtitle: 'Skani kadi ya kila mgeni mlangoni. Inafanya kazi bila mtandao na inasawazisha mtandao ukirudi.',
@@ -46,5 +59,18 @@ export const sw: typeof en = {
     refused: 'Haikuhifadhiwa: {{reason}}',
     noGuests: 'Bado hakuna kadi. Tengeneza kadi kwenye ukurasa wa Kadi kwanza, kisha fungua ukurasa huu mara moja ukiwa na mtandao ili orodha ya wageni ihifadhiwe kwenye simu hii.',
     cachedNote: 'Inatumia orodha ya wageni iliyohifadhiwa kwenye simu hii.',
+  },
+  meetings: {
+    title: 'Vikao',
+    subtitle: 'Panga vikao vya kamati, andika kumbukumbu na fuatilia yaliyokubaliwa.',
+    add: 'Kikao kipya', upcoming: 'Vijavyo', past: 'Vilivyopita na vilivyoahirishwa', none: 'Bado hakuna vikao.',
+    openActions: 'Kazi kutoka vikaoni', noActions: 'Hakuna kazi inayosubiri.',
+    fTitle: 'Jina la kikao', fTitleHint: 'Mfano "Kikao cha bajeti"', fWhen: 'Tarehe na saa', fPlace: 'Mahali au kiungo cha video', fAgenda: 'Ajenda',
+    fMinutes: 'Kumbukumbu za kikao', fMinutesHint: 'Yaliyojadiliwa na kuamuliwa.', fStatus: 'Hali',
+    status: { scheduled: 'Kimepangwa', held: 'Kimefanyika', cancelled: 'Kimeahirishwa' },
+    attendance: 'Waliohudhuria', present: 'Walihudhuria {{n}}',
+    actions: 'Kazi za kufanya', actionText: 'Kazi gani', owner: 'Nani', due: 'Kabla ya', addAction: 'Ongeza kazi', nobody: 'Hajapangiwa',
+    share: 'Tuma WhatsApp', calendar: 'Weka kwenye kalenda', delete: 'Futa kikao', saved: 'Imehifadhiwa.',
+    when: 'Lini', where: 'Wapi', agenda: 'Ajenda', defaultTitle: 'Kikao cha kamati',
   },
 };
