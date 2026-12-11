@@ -1,0 +1,45 @@
+name: Deploy
+
+# Starts a Cloudflare Pages production build of main after CI passes on main.
+# Cloudflare builds it from GitHub with the project's own settings and env vars
+# (root web, npm ci && npm run build, Node 22).
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN  - API token with "Cloudflare Pages: Edit" on the account
+#   CLOUDFLARE_ACCOUNT_ID - the account that holds the `pledges` Pages project
+# Until they are set, this job says so and skips.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    name: Deploy to Cloudflare Pages
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start production build of main
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set; skipping deploy."
+            exit 0
+          fi
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            --form-string branch=main \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects/pledges/deployments" \
+            | jq '{success, id: .result.id, url: .result.url, commit: .result.deployment_trigger.metadata.commit_hash}'
