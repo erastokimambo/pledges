@@ -13,6 +13,8 @@ export interface DataStore {
     eventId: ID | null,
     cb: (rows: CollectionMap[K][]) => void,
   ): Unsubscribe;
+  /** One-off read of what subscribe() would deliver first (optional; avoids opening a live channel). */
+  list?<K extends CollectionName>(coll: K, eventId: ID | null): Promise<CollectionMap[K][]>;
   get<K extends CollectionName>(coll: K, id: ID): Promise<CollectionMap[K] | null>;
   create<K extends CollectionName>(coll: K, doc: NewDoc<CollectionMap[K]>): Promise<CollectionMap[K]>;
   createMany<K extends CollectionName>(coll: K, docs: NewDoc<CollectionMap[K]>[]): Promise<CollectionMap[K][]>;

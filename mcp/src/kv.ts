@@ -1,5 +1,8 @@
-// Small key-value store for OAuth state (registered clients, pending sign-ins, codes, refresh tokens).
-// Hosted: Firestore via firebase-admin, in a collection the rules deny to every client.
+// Small key-value store for OAuth state (registered clients, pending sign-ins, codes, refresh tokens)
+// and, in hosted mode, each person's Supabase session.
+// Hosted: table public.mcp_oauth, which only the service role can reach (supabase/migrations).
+
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface Kv {
   get<T>(kind: string, id: string): Promise<T | null>;
@@ -16,28 +19,40 @@ export function memoryKv(now = () => Date.now()): Kv {
       const e = m.get(`${kind}/${id}`);
       if (!e) return null;
       if (e.expiresAt && e.expiresAt < now()) { m.delete(`${kind}/${id}`); return null; }
-      return e.value as T;
+      return structuredClone(e.value) as T;
     },
-    async set(kind, id, value, ttlMs) { m.set(`${kind}/${id}`, { value, expiresAt: ttlMs ? now() + ttlMs : undefined }); },
+    async set(kind, id, value, ttlMs) { m.set(`${kind}/${id}`, { value: structuredClone(value), expiresAt: ttlMs ? now() + ttlMs : undefined }); },
     async del(kind, id) { m.delete(`${kind}/${id}`); },
   };
 }
 
-/** Firestore-backed store. `db` is a firebase-admin Firestore. Turn on a TTL policy on `expiresAt` to clean up. */
-export function firestoreKv(db: import('firebase-admin/firestore').Firestore, collection = 'mcpOAuth'): Kv {
-  const ref = (kind: string, id: string) => db.collection(collection).doc(`${kind}_${id}`);
+/** Postgres-backed store. `admin` must use the service role key. Expired rows are ignored (and purged by the migration's cron job when pg_cron is on). */
+export function supabaseKv(admin: SupabaseClient, table = 'mcp_oauth'): Kv {
+  const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message); };
   return {
     async get<T>(kind: string, id: string) {
-      const s = await ref(kind, id).get();
-      if (!s.exists) return null;
-      const { value, expiresAt } = s.data() as { value: T; expiresAt?: Date | { toDate(): Date } };
-      const exp = expiresAt && ('toDate' in expiresAt ? expiresAt.toDate() : expiresAt);
-      if (exp && exp.getTime() < Date.now()) return null;
-      return value;
+      const { data, error } = await admin.from(table).select('value, expires_at').eq('kind', kind).eq('id', id).maybeSingle();
+      fail(error);
+      if (!data) return null;
+      if (data.expires_at && new Date(data.expires_at).getTime() < Date.now()) return null;
+      return data.value as T;
     },
     async set(kind, id, value, ttlMs) {
-      await ref(kind, id).set({ value, ...(ttlMs ? { expiresAt: new Date(Date.now() + ttlMs) } : {}) });
+      const { error } = await admin.from(table).upsert({ kind, id, value, expires_at: ttlMs ? new Date(Date.now() + ttlMs).toISOString() : null });
+      fail(error);
     },
-    async del(kind, id) { await ref(kind, id).delete(); },
+    async del(kind, id) {
+      const { error } = await admin.from(table).delete().eq('kind', kind).eq('id', id);
+      fail(error);
+    },
+  };
+}
+
+/** A person's Supabase session kept in the Kv, so a hosted session survives restarts and refreshes its tokens. */
+export function sessionStorageFor(kv: Kv, uid: string, ttlMs = 30 * 24 * 60 * 60 * 1000) {
+  return {
+    getItem: async (_key: string) => kv.get<string>('sbsession', uid),
+    setItem: async (_key: string, value: string) => kv.set('sbsession', uid, value, ttlMs),
+    removeItem: async (_key: string) => kv.del('sbsession', uid),
   };
 }

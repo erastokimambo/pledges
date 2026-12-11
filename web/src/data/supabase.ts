@@ -89,6 +89,8 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       return () => { alive = false; clearTimeout(timer); void sb.removeChannel(channel); };
     },
 
+    list: (coll, eventId) => readAll(coll, eventId),
+
     async get(coll, id) {
       const { data, error } = await table(coll).select('*').eq('id', id).maybeSingle();
       fail(error);

@@ -229,8 +229,8 @@ describe('admin tools', () => {
     expect(calls).toEqual([{ path: '/admin/integrations/sms', method: 'PUT', body: { apiKey: 'secret-abcd' }, otp: '123456' }]);
   });
 
-  it('explains when the Pledges API is not configured', async () => {
+  it('explains when the admin function is not reachable', async () => {
     const { call } = await connect(ADMIN);
-    expect((await call('admin_list_integrations')).text).toMatch(/PLEDGES_API_URL/);
+    expect((await call('admin_list_integrations')).text).toMatch(/admin. Edge Function/);
   });
 });

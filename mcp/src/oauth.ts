@@ -1,7 +1,7 @@
 // OAuth 2.1 for the hosted MCP server. The MCP SDK provides the endpoints (metadata,
 // dynamic client registration, PKCE, token exchange); this file decides who the user is.
-// People sign in with their Pledges email and password on our own page. We check them with
-// Firebase Auth and then only ever act as that user (see sessions.ts), so firestore.rules apply.
+// People sign in on our own page (mobile number and texted code, or email and password). We sign them in
+// to Supabase Auth and then only ever act as that user (see sessions.ts), so Row-Level Security applies.
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Response } from 'express';
@@ -19,13 +19,13 @@ const CODE_TTL_MS = 5 * 60 * 1000;
 const PENDING_TTL_MS = 15 * 60 * 1000;
 
 export interface Identity {
-  /** Checks an email and password with Firebase Auth. Throws if wrong. */
+  /** Checks an email and password with Supabase Auth (and keeps the session). Throws if wrong. */
   verifyPassword(email: string, password: string): Promise<{ uid: string }>;
   /** Current account state, so a disabled or unconfirmed account stops working. */
   getUser(uid: string): Promise<{ uid: string; email?: string; phoneNumber?: string; emailVerified: boolean; disabled: boolean } | null>;
   /**
-   * Sign-in by texted code, through the Pledges API (server/). Optional: without it the page offers email only.
-   * Errors carry the API's code in `message` (bad_phone, wait, bad_code, expired, ...).
+   * Sign-in by texted code (Supabase Auth + the Beem Send SMS hook). Optional: without it the page offers email only.
+   * Errors carry a code in `message` (bad_phone, wait, bad_code, send_failed, ...).
    */
   phone?: {
     send(phone: string, clientIp: string): Promise<{ phone: string; wait?: number }>;
