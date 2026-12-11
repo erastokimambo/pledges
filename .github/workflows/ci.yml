@@ -66,6 +66,21 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
+  functions:
+    name: Edge Function tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno lint
+      - run: deno task check
+      - run: deno task test
+
   mcp:
     name: MCP server tests
     runs-on: ubuntu-latest
@@ -92,7 +107,7 @@ jobs:
     # The one required status check. Fails if any job above failed.
     name: CI ok
     if: always()
-    needs: [web, server, db, mcp]
+    needs: [web, server, db, functions, mcp]
     runs-on: ubuntu-latest
     steps:
       - run: |

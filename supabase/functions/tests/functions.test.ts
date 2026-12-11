@@ -1,0 +1,136 @@
+import { assert, assertEquals, assertMatch } from 'jsr:@std/assert@1';
+import { decrypt, encrypt, totp, verifyTotp, type Box } from '../_shared/crypto.ts';
+import { sms, toMsisdn, hasKeys, type Send } from '../_shared/providers.ts';
+import { adminHandler } from '../_shared/admin.ts';
+import { smsHookHandler, smsText } from '../_shared/smsHook.ts';
+import type { AuthUser, Store } from '../_shared/store.ts';
+
+const KEY = new Uint8Array(32).fill(7);
+const SECRET = 'JBSWY3DPEHPK3PXP';
+const ADMIN: AuthUser = { id: 'admin-1', email: 'Kimambo.Erasto@gmail.com', email_confirmed_at: '2026-12-01T00:00:00Z' };
+const ORIGIN = 'https://pledges-8xs.pages.dev';
+
+Deno.test('keys encrypt and decrypt, and only the last four characters show', () => {
+  const box = encrypt(KEY, 'super-secret-1234');
+  assertEquals(box.last4, '1234');
+  assert(!JSON.stringify(box).includes('super-secret'));
+  assertEquals(decrypt(KEY, box), 'super-secret-1234');
+});
+
+Deno.test('TOTP matches RFC 6238 (SHA-1 vector) and allows one step of drift', () => {
+  // RFC 6238 test secret "12345678901234567890" in base32, T = 59s -> 94287082 (last 6 digits 287082)
+  const rfc = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+  assertEquals(totp(rfc, 59_000), '287082');
+  const t = 1_765_000_000_000;
+  assert(verifyTotp(SECRET, totp(SECRET, t - 30_000), t));
+  assert(!verifyTotp(SECRET, totp(SECRET, t - 90_000), t));
+  assert(!verifyTotp(SECRET, 'abc123', t));
+});
+
+Deno.test('Beem SMS request: Mdala sender, msisdn, basic auth; errors surface', async () => {
+  let sent: { url: string; init: RequestInit } | null = null;
+  const ok = ((url: string, init: RequestInit) => { sent = { url, init }; return Promise.resolve(new Response(JSON.stringify({ successful: true, code: 100 }))); }) as unknown as typeof fetch;
+  await sms({ apiKey: 'k', secretKey: 's' }, { phone: '0712 345 678', body: 'Habari' }, ok);
+  const body = JSON.parse(String(sent!.init.body));
+  assertEquals(sent!.url, 'https://apisms.beem.africa/v1/send');
+  assertEquals(body.source_addr, 'Mdala');
+  assertEquals(body.recipients[0].dest_addr, '255712345678');
+  assertEquals((sent!.init.headers as Record<string, string>).Authorization, 'Basic ' + btoa('k:s'));
+  const bad = (() => Promise.resolve(new Response(JSON.stringify({ successful: false, code: 111, message: 'Invalid Sender Id' }), { status: 200 }))) as unknown as typeof fetch;
+  let err = '';
+  try { await sms({ apiKey: 'k', secretKey: 's' }, { phone: '+255712345678', body: 'x' }, bad); } catch (e) { err = (e as Error).message; }
+  assertMatch(err, /code 111: Invalid Sender Id/);
+  assertEquals(toMsisdn('+255 754 000 111'), '255754000111');
+  assert(hasKeys('sms', { apiKey: 'a', secretKey: 'b' }) && !hasKeys('sms', { apiKey: 'a' }));
+});
+
+function memoryStore(init: Record<string, Record<string, Box>> = {}) {
+  const data = structuredClone(init);
+  const audits: string[] = [];
+  const store: Store = {
+    integration: (p) => Promise.resolve(structuredClone(data[p] ?? {})),
+    allIntegrations: () => Promise.resolve(structuredClone(data)),
+    saveIntegration: (p, f) => { data[p] = structuredClone(f); return Promise.resolve(); },
+    totpSecret: (id) => Promise.resolve(id === ADMIN.id ? SECRET : null),
+    audit: (_a, action, target) => { audits.push(`${action}:${target}`); return Promise.resolve(); },
+  };
+  return { store, data, audits };
+}
+
+function handler(store: Store, users: Record<string, AuthUser>, providers?: Record<string, Send>, now = 1_765_000_000_000) {
+  return adminHandler({ store, key: () => KEY, userFor: (t) => Promise.resolve(users[t] ?? null), origins: [ORIGIN], providers, now: () => now });
+}
+
+const req = (method: string, path: string, opts: { token?: string; otp?: string; body?: unknown } = {}) =>
+  new Request(`https://x.supabase.co/functions/v1/admin${path}`, {
+    method,
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}), ...(opts.otp ? { 'X-OTP': opts.otp } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+
+Deno.test('admin: only confirmed super admins; CORS for the app', async () => {
+  const { store } = memoryStore();
+  const users = { a: ADMIN, n: { id: 'n', email: 'someone@example.com', email_confirmed_at: 'x' }, u: { ...ADMIN, id: 'u', email_confirmed_at: null } };
+  const h = handler(store, users);
+  assertEquals((await h(req('GET', '/admin/integrations'))).status, 403);
+  assertEquals((await h(req('GET', '/admin/integrations', { token: 'n' }))).status, 403);
+  assertEquals((await h(req('GET', '/admin/integrations', { token: 'u' }))).status, 403, 'unconfirmed admin email');
+  const ok = await h(req('GET', '/admin/integrations', { token: 'a' }));
+  assertEquals(ok.status, 200);
+  assertEquals(ok.headers.get('access-control-allow-origin'), ORIGIN);
+  const pre = await h(new Request('https://x/functions/v1/admin/admin/integrations', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } }));
+  assertEquals(pre.status, 204);
+  assertEquals(pre.headers.get('access-control-allow-origin'), null);
+});
+
+Deno.test('admin: saving keys needs a fresh code, stores them encrypted, returns them masked', async () => {
+  const { store, data, audits } = memoryStore();
+  const now = 1_765_000_000_000;
+  const h = handler(store, { a: ADMIN }, undefined, now);
+  assertEquals((await h(req('PUT', '/admin/integrations/sms', { token: 'a', body: { apiKey: 'abcd9999' } }))).status, 401);
+  assertEquals((await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: '000000', body: { apiKey: 'abcd9999' } }))).status, 401);
+  const res = await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: totp(SECRET, now), body: { apiKey: ' abcd9999 ', secretKey: 'zz5678', bogus: 'x' } }));
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { apiKey: '••••9999', secretKey: '••••5678' });
+  assertEquals(decrypt(KEY, data.sms.apiKey), 'abcd9999');
+  assertEquals(data.sms.bogus, undefined);
+  assertEquals(audits, ['update_integration:sms']);
+  assertEquals((await h(req('PUT', '/admin/integrations/nope', { token: 'a', otp: totp(SECRET, now), body: {} }))).status, 404);
+  const list = await (await h(req('GET', '/admin/integrations', { token: 'a' }))).json();
+  assertEquals(list, { sms: { apiKey: '••••9999', secretKey: '••••5678' } });
+});
+
+Deno.test('admin: Send test uses the saved keys', async () => {
+  const { store } = memoryStore({ sms: { apiKey: encrypt(KEY, 'k1'), secretKey: encrypt(KEY, 's1') } });
+  const now = 1_765_000_000_000;
+  const seen: unknown[] = [];
+  const h = handler(store, { a: ADMIN }, { sms: (s, m) => { seen.push([s, m]); return Promise.resolve(); } }, now);
+  const res = await h(req('POST', '/admin/integrations/sms/test', { token: 'a', otp: totp(SECRET, now), body: { phone: '0712345678' } }));
+  assertEquals(res.status, 200);
+  assertEquals(seen, [[{ apiKey: 'k1', secretKey: 's1' }, { phone: '0712345678', body: 'Pledges test message. Ujumbe wa majaribio.' }]]);
+  const failing = handler(store, { a: ADMIN }, { sms: () => Promise.reject(new Error('Beem SMS 401')) }, now);
+  const r2 = await failing(req('POST', '/admin/integrations/sms/test', { token: 'a', otp: totp(SECRET, now), body: { phone: '0712345678' } }));
+  assertEquals(r2.status, 502);
+  assertEquals((await r2.json()).error, 'Beem SMS 401');
+});
+
+Deno.test('SMS hook: signed requests only; texts the code with the autofill line', async () => {
+  const sent: { phone: string; body: string }[] = [];
+  const h = smsHookHandler({
+    verify: (p, headers) => { if (headers['webhook-signature'] !== 'good') throw new Error('bad'); return JSON.parse(p); },
+    settings: () => Promise.resolve({ apiKey: 'k', secretKey: 's' }),
+    send: (_s, m) => { sent.push(m); return Promise.resolve(); },
+    host: 'pledges-8xs.pages.dev',
+  });
+  const body = JSON.stringify({ user: { phone: '255712345678' }, sms: { otp: '123456' } });
+  assertEquals((await h(new Request('https://x', { method: 'POST', body, headers: { 'webhook-signature': 'bad' } }))).status, 401);
+  const ok = await h(new Request('https://x', { method: 'POST', body, headers: { 'webhook-signature': 'good' } }));
+  assertEquals(ok.status, 200);
+  assertEquals(sent, [{ phone: '255712345678', body: smsText('123456', 'pledges-8xs.pages.dev') }]);
+  assert(sent[0].body.endsWith('\n\n@pledges-8xs.pages.dev #123456'));
+
+  const down = smsHookHandler({ verify: (p) => JSON.parse(p), settings: () => Promise.resolve({}), send: () => Promise.reject(new Error('no keys')) });
+  const r = await down(new Request('https://x', { method: 'POST', body }));
+  assertEquals(r.status, 502);
+  assertEquals((await r.json()).error.http_code, 502);
+});
