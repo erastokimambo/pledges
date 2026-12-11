@@ -12,6 +12,7 @@ import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import SmsOutlined from '@mui/icons-material/SmsOutlined';
 import AssessmentOutlined from '@mui/icons-material/AssessmentOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +44,7 @@ export function Layout() {
         ['messages', t('nav.messages'), <SmsOutlined />],
         ['reports', t('nav.reports'), <AssessmentOutlined />],
         ['committee', t('nav.committee'), <GroupsOutlined />],
+        ['meetings', t('nav.meetings'), <EventNoteOutlined />],
       ]
     : [];
 
