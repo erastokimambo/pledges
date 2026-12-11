@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Paper, Stack, TextField, Typography, Alert, Link, Divider, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { FirebaseError } from 'firebase/app';
 import { useTranslation } from 'react-i18next';
-import { useAuth, OtpError, PHONE_SIGNIN } from '../auth/AuthContext';
+import { useAuth, OtpError, AuthFailure, PHONE_SIGNIN } from '../auth/AuthContext';
 import { MODE } from '../data';
 import { setLang } from '../i18n';
 import { formatPhone } from '../domain/phone';
@@ -15,7 +14,7 @@ const PENDING = 'epp-otp-phone';
 const RESEND_S = 60;
 
 function emailError(e: unknown): string {
-  const code = e instanceof FirebaseError ? e.code : '';
+  const code = e instanceof AuthFailure ? e.code : '';
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'invalid-credential';
   for (const k of ['email-already-in-use', 'weak-password', 'invalid-email', 'too-many-requests']) if (code.includes(k)) return k;
   return 'other';
@@ -194,7 +193,7 @@ function EmailSignIn() {
     try {
       if (mode === 'signin') await signInEmail(email, password);
       else if (mode === 'signup') {
-        if (password.length < 8) throw new FirebaseError('auth/weak-password', '');
+        if (password.length < 8) throw new AuthFailure('auth/weak-password');
         await signUp(name, email, password);
       } else {
         await resetPassword(email);

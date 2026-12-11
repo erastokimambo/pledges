@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Paper, Stack, TextField, Typography, Chip } from '@mui/material';
-import { getIdToken } from 'firebase/auth';
-import { API_URL, auth, MODE, store } from '../data';
+import { API_URL, LIVE, MODE, store } from '../data';
+import { idToken } from '../auth/AuthContext';
 import { useCollection } from '../data/hooks';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { resetDemo } from '../data/local';
@@ -31,7 +31,7 @@ const PROVIDERS: { id: string; name: string; canTest?: boolean; fields: Field[] 
 type Masked = Record<string, Record<string, string>>; // provider -> field -> "••••1234"
 
 async function api(path: string, init?: RequestInit, otp?: string) {
-  const token = auth?.currentUser ? await getIdToken(auth.currentUser) : '';
+  const token = await idToken();
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(otp ? { 'X-OTP': otp } : {}), ...init?.headers },
@@ -47,7 +47,7 @@ export default function Admin() {
   const [otp, setOtp] = useState('');
   const [testPhone, setTestPhone] = useState('');
   const [msg, setMsg] = useState<{ sev: 'success' | 'error' | 'info'; text: string } | null>(null);
-  const live = MODE === 'firestore' && !!API_URL;
+  const live = LIVE && !!API_URL;
 
   useEffect(() => { if (live) api('/admin/integrations').then(setMasked).catch((e) => setMsg({ sev: 'error', text: String(e.message) })); }, [live]);
 
@@ -80,7 +80,7 @@ export default function Admin() {
       <AdminPricing />
 
       <Typography variant="subtitle2" sx={{ mb: 1 }}>Integration keys</Typography>
-      {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>Keys can be saved once the API in server/ is deployed to Cloud Run (needs the Blaze plan) and VITE_API_URL is set.</Alert>}
+      {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>Keys can be saved once the app runs on Supabase (VITE_DATA_MODE=supabase) with the admin-integrations function deployed.</Alert>}
       <Paper sx={{ p: 3, mb: 3 }}>
         <TextField label="Authenticator code (2FA)" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} sx={{ maxWidth: 240, mb: 3 }}
           helperText="Needed every time a key is saved, changed or tested." />
