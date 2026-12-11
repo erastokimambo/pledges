@@ -63,7 +63,8 @@ export async function contextFor(client: SupabaseClient, config: SupabaseConfig,
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) throw new Error('Not signed in');
   const ctx: Ctx = {
-    store: createSupabaseStore(client),
+    // web/ and mcp/ each install supabase-js; the cast bridges the two (identical) copies of its types.
+    store: createSupabaseStore(client as unknown as Parameters<typeof createSupabaseStore>[0]),
     user: userOf(data.user),
     appUrl: appUrlFromEnv(env),
     api: makeApi(`${config.url}/functions/v1`, async () => (await client.auth.getSession()).data.session?.access_token ?? ''),
