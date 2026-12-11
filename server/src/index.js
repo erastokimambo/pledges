@@ -3,6 +3,8 @@
 // - Public guest card page data and RSVP
 // - Committee invite claiming
 // - Message sending job (called by Cloud Scheduler)
+// - Sign-in by text code (otp.js)
+import crypto from 'node:crypto';
 import express from 'express';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -10,6 +12,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { encrypt, decrypt, mask, verifyTotp } from './crypto.js';
 import { providers } from './providers.js';
 import { sendQueued } from './jobs.js';
+import { createOtp, mountOtp, limiter } from './otp.js';
 
 // Fail loudly in the logs (but keep serving /health) when required settings are missing.
 for (const name of ['MASTER_KEY', 'JOB_SECRET', 'ALLOWED_ORIGINS']) {
@@ -155,6 +158,35 @@ app.post('/jobs/send-messages', async (req, res) => {
   console.log('send-messages', JSON.stringify(out));
   res.json(out);
 });
+
+// ---- Sign-in by text code (Beem SMS, same keys as event messages) ----
+// Codes are hashed with OTP_SECRET, or a key derived from MASTER_KEY when it isn't set.
+const otpSecret = process.env.OTP_SECRET
+  || (process.env.MASTER_KEY ? crypto.createHmac('sha256', Buffer.from(process.env.MASTER_KEY, 'base64')).update('pledges-otp').digest('hex') : '');
+if (otpSecret) {
+  const otp = createOtp({
+    secret: otpSecret,
+    store: {
+      // otpCodes is closed to the web app in firestore.rules; only this server reads it.
+      get: async (phone) => (await db.doc(`otpCodes/${phone}`).get()).data() ?? null,
+      set: (phone, rec) => db.doc(`otpCodes/${phone}`).set(rec),
+    },
+    send: async (phone, body) => providers.sms(await settingsFor('sms'), { phone, body }),
+    async tokenFor(phone) {
+      let uid, isNew = false;
+      try { uid = (await getAuth().getUserByPhoneNumber(phone)).uid; }
+      catch (e) {
+        if (e.code !== 'auth/user-not-found') throw e;
+        uid = (await getAuth().createUser({ phoneNumber: phone })).uid;
+        isNew = true;
+      }
+      return { token: await getAuth().createCustomToken(uid), isNew };
+    },
+  });
+  mountOtp(app, { otp, allow: limiter(), origins: ALLOWED_ORIGINS });
+} else {
+  console.warn('Sign-in by text code is off: set OTP_SECRET or MASTER_KEY.');
+}
 
 // JSON errors instead of Express's HTML page; details stay in the logs.
 app.use((err, _req, res, _next) => {
