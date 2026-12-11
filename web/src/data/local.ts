@@ -31,6 +31,15 @@ export function resetDemo() {
   location.reload();
 }
 
+// Demo check-in log (op id -> scan), so a replayed scan is not counted twice, like check_ins on Supabase.
+type CheckInLog = Record<string, { cardId: ID; people: number }>;
+function checkInLog(): CheckInLog {
+  try { return JSON.parse(localStorage.getItem(`${KEY}-checkins`) ?? '{}') as CheckInLog; } catch { return {}; }
+}
+function saveCheckInLog(log: CheckInLog) {
+  try { localStorage.setItem(`${KEY}-checkins`, JSON.stringify(log)); } catch { /* ignore */ }
+}
+
 export function createLocalStore(): DataStore {
   let db = load();
   const listeners = new Set<() => void>();
@@ -84,6 +93,31 @@ export function createLocalStore(): DataStore {
     async rsvp(code, answer) {
       db = { ...db, cards: rows('cards').map((c) => (c.code === code ? { ...c, rsvp: answer } : c)) };
       emit();
+    },
+    async checkIn(op) {
+      const card = rows('cards').find((c) => c.code === op.code);
+      if (!card) return { status: 'unknown' as const };
+      const log = checkInLog();
+      if (log[op.id]) return { status: 'repeat' as const, cardId: card.id, guestName: card.guestName, headcount: card.headcount, checkedIn: card.checkedIn };
+      log[op.id] = { cardId: card.id, people: op.people };
+      saveCheckInLog(log);
+      const checkedIn = card.checkedIn + op.people;
+      db = { ...db, cards: rows('cards').map((c) => (c.id === card.id ? { ...c, checkedIn } : c)) };
+      emit();
+      return { status: checkedIn > card.headcount ? 'over' as const : 'ok' as const, cardId: card.id, guestName: card.guestName, headcount: card.headcount, checkedIn };
+    },
+    async undoCheckIn(opId) {
+      const log = checkInLog();
+      const op = log[opId];
+      if (!op) return null;
+      delete log[opId];
+      saveCheckInLog(log);
+      const card = rows('cards').find((c) => c.id === op.cardId);
+      if (!card) return null;
+      const checkedIn = Math.max(0, card.checkedIn - op.people);
+      db = { ...db, cards: rows('cards').map((c) => (c.id === card.id ? { ...c, checkedIn } : c)) };
+      emit();
+      return checkedIn;
     },
     async getSetting<T>(key: string) {
       try {

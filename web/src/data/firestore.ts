@@ -1,4 +1,5 @@
 import {
+  increment,
   collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, deleteDoc, where, writeBatch, limit,
   arrayUnion, type Firestore,
 } from 'firebase/firestore';
@@ -82,6 +83,19 @@ export function createFirestoreStore(fs: Firestore, auth: Auth): DataStore {
     },
     async setSetting(key, value) {
       await setDoc(doc(fs, 'settings', key), { ...value, updatedAt: now() });
+    },
+    // Firebase is being retired: check-in here is a plain counter with no replay protection or undo.
+    async checkIn(op) {
+      const ref = doc(fs, 'cards', op.code);
+      const s = await getDoc(ref);
+      if (!s.exists()) return { status: 'unknown' as const };
+      await updateDoc(ref, { checkedIn: increment(op.people) });
+      const card = s.data() as CollectionMap['cards'];
+      const checkedIn = (card.checkedIn ?? 0) + op.people;
+      return { status: checkedIn > card.headcount ? 'over' as const : 'ok' as const, cardId: s.id, guestName: card.guestName, headcount: card.headcount, checkedIn };
+    },
+    async undoCheckIn() {
+      return null;
     },
     async claimInvites(uid, email) {
       const snap = await getDocs(query(collection(fs, 'members'), where('email', '==', email.toLowerCase()), limit(50)));

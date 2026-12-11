@@ -12,6 +12,7 @@ import Pledges from './pages/Pledges';
 import Payments from './pages/Payments';
 import Budget from './pages/Budget';
 import Cards from './pages/Cards';
+import Checkin from './pages/Checkin';
 import Messages from './pages/Messages';
 import Reports from './pages/Reports';
 import Committee from './pages/Committee';
@@ -60,6 +61,7 @@ export default function App() {
                 <Route path="payments" element={<Payments />} />
                 <Route path="budget" element={<Budget />} />
                 <Route path="cards" element={<Cards />} />
+                <Route path="checkin" element={<Checkin />} />
                 <Route path="messages" element={<Messages />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="committee" element={<Committee />} />

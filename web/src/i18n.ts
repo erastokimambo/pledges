@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import * as eventDay from './locales/eventDay';
 
 // English is the default while building; switch DEFAULT_LANG to 'sw' at launch.
 // Swahili wording should be reviewed by the client before launch.
@@ -362,6 +363,10 @@ i18n.use(initReactI18next).init({
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 });
+
+// Event-day pages keep their strings in their own file.
+i18n.addResourceBundle('en', 'translation', eventDay.en, true, false);
+i18n.addResourceBundle('sw', 'translation', eventDay.sw, true, false);
 
 export function setLang(l: 'en' | 'sw') {
   i18n.changeLanguage(l);
