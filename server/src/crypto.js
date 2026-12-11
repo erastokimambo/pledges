@@ -1,0 +1,63 @@
+// Encryption for integration keys and TOTP checks for super admin 2FA.
+import crypto from 'node:crypto';
+
+/** MASTER_KEY: 32 random bytes, base64. Kept in Google Secret Manager, injected as an env var. */
+function masterKey() {
+  const k = Buffer.from(process.env.MASTER_KEY ?? '', 'base64');
+  if (k.length !== 32) throw new Error('MASTER_KEY must be 32 bytes, base64-encoded');
+  return k;
+}
+
+export function encrypt(plain) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', masterKey(), iv);
+  const data = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
+  return { iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64'), last4: String(plain).slice(-4) };
+}
+
+export function decrypt(box) {
+  const d = crypto.createDecipheriv('aes-256-gcm', masterKey(), Buffer.from(box.iv, 'base64'));
+  d.setAuthTag(Buffer.from(box.tag, 'base64'));
+  return Buffer.concat([d.update(Buffer.from(box.data, 'base64')), d.final()]).toString('utf8');
+}
+
+export const mask = (box) => '••••' + (box?.last4 ?? '');
+
+// ---- TOTP (RFC 6238), compatible with Google Authenticator / Authy ----
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+export function base32Decode(s) {
+  let bits = '';
+  for (const ch of s.replace(/=+$/, '').toUpperCase().replace(/\s/g, '')) {
+    const v = B32.indexOf(ch);
+    if (v < 0) throw new Error('bad base32');
+    bits += v.toString(2).padStart(5, '0');
+  }
+  const out = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2));
+  return Buffer.from(out);
+}
+
+export function base32Encode(buf) {
+  let bits = '';
+  for (const b of buf) bits += b.toString(2).padStart(8, '0');
+  let out = '';
+  for (let i = 0; i < bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)];
+  return out;
+}
+
+export function totp(secretB32, time = Date.now(), step = 30) {
+  const counter = Math.floor(time / 1000 / step);
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(counter));
+  const h = crypto.createHmac('sha1', base32Decode(secretB32)).update(msg).digest();
+  const o = h[h.length - 1] & 0xf;
+  const code = ((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).toString().padStart(6, '0');
+  return code;
+}
+
+/** Accepts the current code and one step either side for clock drift. */
+export function verifyTotp(secretB32, code, time = Date.now()) {
+  if (!/^\d{6}$/.test(String(code ?? ''))) return false;
+  return [-30_000, 0, 30_000].some((d) => crypto.timingSafeEqual(Buffer.from(totp(secretB32, time + d)), Buffer.from(code)));
+}

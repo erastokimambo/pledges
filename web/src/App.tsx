@@ -1,0 +1,59 @@
+import type { ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { CssBaseline, ThemeProvider } from '@mui/material';
+import { theme } from './theme';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { Layout } from './components/Layout';
+import Login from './pages/Login';
+import Events from './pages/Events';
+import Dashboard from './pages/Dashboard';
+import Contacts from './pages/Contacts';
+import Pledges from './pages/Pledges';
+import Payments from './pages/Payments';
+import Budget from './pages/Budget';
+import Cards from './pages/Cards';
+import Messages from './pages/Messages';
+import Reports from './pages/Reports';
+import Committee from './pages/Committee';
+import Admin from './pages/Admin';
+import GuestCard from './pages/GuestCard';
+
+function Private({ children, admin }: { children: ReactNode; admin?: boolean }) {
+  const { user, ready } = useAuth();
+  if (!ready) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  if (admin && !user.superAdmin) return <Navigate to="/events" replace />;
+  return children;
+}
+
+export default function App() {
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/c/:code" element={<GuestCard />} />
+            <Route element={<Private><Layout /></Private>}>
+              <Route path="/events" element={<Events />} />
+              <Route path="/admin" element={<Private admin><Admin /></Private>} />
+              <Route path="/e/:eventId">
+                <Route index element={<Dashboard />} />
+                <Route path="contacts" element={<Contacts />} />
+                <Route path="pledges" element={<Pledges />} />
+                <Route path="payments" element={<Payments />} />
+                <Route path="budget" element={<Budget />} />
+                <Route path="cards" element={<Cards />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="reports" element={<Reports />} />
+                <Route path="committee" element={<Committee />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Navigate to="/events" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}

@@ -1,0 +1,48 @@
+rules_version = '2';
+// Each event's data is visible only to its own committee (event.memberIds).
+// Integration keys and 2FA secrets are never readable from the browser.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function superAdmin() { return signedIn() && request.auth.token.superAdmin == true; }
+    function memberOf(eventId) {
+      return signedIn() && request.auth.uid in get(/databases/$(db)/documents/events/$(eventId)).data.memberIds;
+    }
+    function eventOpen(eventId) {
+      return get(/databases/$(db)/documents/events/$(eventId)).data.status == 'active';
+    }
+
+    match /events/{eventId} {
+      allow read: if superAdmin() || (signedIn() && request.auth.uid in resource.data.memberIds);
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.smsCredits == 0
+        && request.resource.data.whatsappCredits == 0;
+      // Credits and status are changed by super admin; members may spend credits (decrease only).
+      allow update: if superAdmin() || (
+        signedIn() && request.auth.uid in resource.data.memberIds
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.smsCredits <= resource.data.smsCredits
+        && request.resource.data.whatsappCredits <= resource.data.whatsappCredits
+      );
+      allow delete: if superAdmin();
+    }
+
+    match /{coll}/{id} {
+      allow read: if coll in ['members', 'contacts', 'pledges', 'payments', 'budgetItems', 'cards', 'messages', 'audit']
+        && (superAdmin() || memberOf(resource.data.eventId));
+      allow create: if coll in ['members', 'contacts', 'pledges', 'payments', 'budgetItems', 'cards', 'messages', 'audit']
+        && (superAdmin() || (memberOf(request.resource.data.eventId) && eventOpen(request.resource.data.eventId)));
+      allow update: if coll in ['members', 'contacts', 'pledges', 'payments', 'budgetItems', 'cards']
+        && (superAdmin() || (memberOf(resource.data.eventId) && eventOpen(resource.data.eventId)
+            && request.resource.data.eventId == resource.data.eventId));
+      allow delete: if coll in ['members', 'contacts', 'pledges', 'payments', 'budgetItems', 'cards']
+        && (superAdmin() || (memberOf(resource.data.eventId) && eventOpen(resource.data.eventId)));
+    }
+
+    match /integrations/{id} { allow read, write: if false; }
+    match /adminSecrets/{id} { allow read, write: if false; }
+  }
+}

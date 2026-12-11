@@ -1,0 +1,150 @@
+// Core data model. Every collection is flat and linked by IDs (no deep nesting),
+// so the move from Firestore to PostgreSQL later is a table-for-collection migration.
+
+export type ID = string;
+
+export type EventType = 'wedding' | 'sendoff' | 'kitchen_party' | 'graduation' | 'other';
+export type EventStatus = 'active' | 'closed';
+
+export interface EventDoc {
+  id: ID;
+  name: string;
+  type: EventType;
+  date: string; // ISO date
+  venue: string;
+  ownerId: ID;
+  memberIds: ID[]; // owner + committee, used by security rules
+  status: EventStatus;
+  linkedEventIds?: ID[];
+  smsCredits: number;
+  whatsappCredits: number;
+  createdAt: string;
+}
+
+export type Role = 'owner' | 'chairperson' | 'treasurer' | 'secretary' | 'member';
+
+export interface MemberDoc {
+  id: ID;
+  eventId: ID;
+  userId?: ID;
+  email: string;
+  name: string;
+  role: Role;
+  createdAt: string;
+}
+
+export const CONTACT_GROUPS = ['family', 'friends', 'colleagues', 'church', 'in_laws', 'other'] as const;
+export type ContactGroup = (typeof CONTACT_GROUPS)[number];
+
+export interface ContactDoc {
+  id: ID;
+  eventId: ID;
+  name: string;
+  phone: string; // normalised +255XXXXXXXXX
+  group: ContactGroup;
+  notes?: string;
+  importBatchId?: ID;
+  optedOut?: boolean;
+  createdAt: string;
+}
+
+export interface PledgeDoc {
+  id: ID;
+  eventId: ID;
+  contactId: ID;
+  amount: number; // TZS, whole shillings
+  pledgedOn: string;
+  dueOn?: string;
+  importBatchId?: ID;
+  createdAt: string;
+}
+
+export type PaymentMethod = 'mpesa' | 'mixx' | 'airtel' | 'halopesa' | 'bank' | 'cash' | 'other';
+export type PaymentStatus = 'matched' | 'review' | 'unmatched';
+
+export interface PaymentDoc {
+  id: ID;
+  eventId: ID;
+  pledgeId?: ID;
+  contactId?: ID;
+  amount: number;
+  method: PaymentMethod;
+  reference?: string; // provider transaction id; never counted twice
+  payerName?: string;
+  payerPhone?: string;
+  receivedAt: string;
+  status: PaymentStatus;
+  source: 'manual' | 'cash' | 'pasted_sms' | 'companion_app' | 'bank_statement';
+  rawText?: string;
+  recordedBy: ID;
+  createdAt: string;
+}
+
+export const BUDGET_CATEGORIES = [
+  'venue', 'catering', 'decoration', 'transport', 'mc', 'sound', 'photography', 'dress', 'cake', 'other',
+] as const;
+export type BudgetCategory = (typeof BUDGET_CATEGORIES)[number];
+
+export interface BudgetItemDoc {
+  id: ID;
+  eventId: ID;
+  category: BudgetCategory;
+  description: string;
+  vendor?: string;
+  agreedAmount: number;
+  paidAmount: number; // deposit + later payments
+  balanceDueOn?: string;
+  importBatchId?: ID;
+  createdAt: string;
+}
+
+export type CardType = 'single' | 'double' | 'family';
+
+export interface CardDoc {
+  id: ID;
+  eventId: ID;
+  contactId: ID;
+  type: CardType;
+  headcount: number;
+  code: string; // short, unguessable code used in the QR and short link
+  side?: 'ours' | 'in_laws';
+  rsvp?: 'yes' | 'no' | 'pending';
+  checkedIn: number;
+  createdAt: string;
+}
+
+export type Channel = 'sms' | 'whatsapp';
+export type MessageKind = 'pledge_request' | 'reminder' | 'card' | 'thank_you' | 'other';
+
+export interface MessageDoc {
+  id: ID;
+  eventId: ID;
+  contactId: ID;
+  channel: Channel;
+  kind: MessageKind;
+  body: string;
+  status: 'queued' | 'sent' | 'failed';
+  createdAt: string;
+}
+
+export interface AuditDoc {
+  id: ID;
+  eventId: ID;
+  actorId: ID;
+  action: string;
+  target: string;
+  createdAt: string;
+}
+
+export interface CollectionMap {
+  events: EventDoc;
+  members: MemberDoc;
+  contacts: ContactDoc;
+  pledges: PledgeDoc;
+  payments: PaymentDoc;
+  budgetItems: BudgetItemDoc;
+  cards: CardDoc;
+  messages: MessageDoc;
+  audit: AuditDoc;
+}
+export type CollectionName = keyof CollectionMap;
