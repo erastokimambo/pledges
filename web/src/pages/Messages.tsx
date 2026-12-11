@@ -6,23 +6,9 @@ import { useCollection } from '../data/hooks';
 import { store } from '../data';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
-import { tzs } from '../domain/money';
+import { TEMPLATES, fillTemplate } from '../domain/messages';
 import { cardUrl } from './Cards';
 import type { Channel, MessageKind } from '../domain/types';
-
-const TEMPLATES: Record<MessageKind, { sw: string; en: string }> = {
-  pledge_request: {
-    sw: 'Habari {name}, tunakualika kuchangia {event} tarehe {date}. Tafadhali tujulishe ahadi yako. Asante!',
-    en: 'Hello {name}, you are invited to contribute to {event} on {date}. Please let us know your pledge. Thank you!',
-  },
-  reminder: {
-    sw: 'Habari {name}, kumbukumbu ya ahadi yako ya {event}: umeahidi {pledged}, umelipa {paid}, salio {balance}. Asante!',
-    en: 'Hello {name}, a reminder for {event}: pledged {pledged}, paid {paid}, balance {balance}. Thank you!',
-  },
-  card: { sw: 'Karibu {name}! Kadi yako ya mwaliko kwa {event}: {link}', en: 'Welcome {name}! Your invitation card for {event}: {link}' },
-  thank_you: { sw: 'Asante sana {name} kwa mchango wako wa {paid} kwa {event}. Mungu akubariki!', en: 'Thank you {name} for your contribution of {paid} to {event}.' },
-  other: { sw: '', en: '' },
-};
 
 type Audience = 'balance' | 'all' | 'no_pledge' | 'cards';
 
@@ -58,14 +44,10 @@ export default function Messages() {
 
   const credits = channel === 'sms' ? event?.smsCredits ?? 0 : event?.whatsappCredits ?? 0;
   const fill = (r: (typeof recipients)[number]) =>
-    body
-      .replaceAll('{name}', r.c.name.split(' ')[0])
-      .replaceAll('{event}', event?.name ?? '')
-      .replaceAll('{date}', date(event?.date))
-      .replaceAll('{pledged}', tzs(r.s.pledged))
-      .replaceAll('{paid}', tzs(r.s.paid))
-      .replaceAll('{balance}', tzs(Math.max(0, r.s.pledged - r.s.paid)))
-      .replaceAll('{link}', r.card ? cardUrl(r.card.code) : '') + (channel === 'sms' ? ' STOP kujiondoa' : '');
+    fillTemplate(body, {
+      name: r.c.name, event: event?.name ?? '', date: date(event?.date), pledged: r.s.pledged, paid: r.s.paid,
+      link: r.card ? cardUrl(r.card.code) : '',
+    }, channel);
 
   async function queue() {
     if (recipients.length > credits) { setMsg(`Not enough ${channel === 'sms' ? 'SMS' : 'WhatsApp'} credits: ${recipients.length} needed, ${credits} left.`); return; }

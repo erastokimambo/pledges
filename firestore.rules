@@ -75,5 +75,7 @@ service cloud.firestore {
 
     match /integrations/{id} { allow read, write: if false; }
     match /adminSecrets/{id} { allow read, write: if false; }
+    // OAuth state for the hosted MCP server (mcp/), used only by that server's admin SDK.
+    match /mcpOAuth/{id} { allow read, write: if false; }
   }
 }
