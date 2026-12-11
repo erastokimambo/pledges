@@ -4,12 +4,14 @@
 import type { CollectionMap, CollectionName, ID } from '../domain/types';
 import { type DataStore, type NewDoc, newId } from './repo';
 import { seedDemo } from './seed';
+import { cleanReference, planOf, upgradeCost } from '../domain/plans';
+import { DEFAULT_PRICING, PRICING_KEY, planLimits, planPrice, type Pricing } from '../site/pricing';
 
 const KEY = 'epp-demo-v1';
 type DB = { [K in CollectionName]: CollectionMap[K][] };
 
 const empty = (): DB => ({
-  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [],
+  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [],
 });
 
 function load(): DB {
@@ -29,6 +31,15 @@ function save(db: DB) {
 export function resetDemo() {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
   location.reload();
+}
+
+// Demo check-in log (op id -> scan), so a replayed scan is not counted twice, like check_ins on Supabase.
+type CheckInLog = Record<string, { cardId: ID; people: number }>;
+function checkInLog(): CheckInLog {
+  try { return JSON.parse(localStorage.getItem(`${KEY}-checkins`) ?? '{}') as CheckInLog; } catch { return {}; }
+}
+function saveCheckInLog(log: CheckInLog) {
+  try { localStorage.setItem(`${KEY}-checkins`, JSON.stringify(log)); } catch { /* ignore */ }
 }
 
 export function createLocalStore(): DataStore {
@@ -85,6 +96,31 @@ export function createLocalStore(): DataStore {
       db = { ...db, cards: rows('cards').map((c) => (c.code === code ? { ...c, rsvp: answer } : c)) };
       emit();
     },
+    async checkIn(op) {
+      const card = rows('cards').find((c) => c.code === op.code);
+      if (!card) return { status: 'unknown' as const };
+      const log = checkInLog();
+      if (log[op.id]) return { status: 'repeat' as const, cardId: card.id, guestName: card.guestName, headcount: card.headcount, checkedIn: card.checkedIn };
+      log[op.id] = { cardId: card.id, people: op.people };
+      saveCheckInLog(log);
+      const checkedIn = card.checkedIn + op.people;
+      db = { ...db, cards: rows('cards').map((c) => (c.id === card.id ? { ...c, checkedIn } : c)) };
+      emit();
+      return { status: checkedIn > card.headcount ? 'over' as const : 'ok' as const, cardId: card.id, guestName: card.guestName, headcount: card.headcount, checkedIn };
+    },
+    async undoCheckIn(opId) {
+      const log = checkInLog();
+      const op = log[opId];
+      if (!op) return null;
+      delete log[opId];
+      saveCheckInLog(log);
+      const card = rows('cards').find((c) => c.id === op.cardId);
+      if (!card) return null;
+      const checkedIn = Math.max(0, card.checkedIn - op.people);
+      db = { ...db, cards: rows('cards').map((c) => (c.id === card.id ? { ...c, checkedIn } : c)) };
+      emit();
+      return checkedIn;
+    },
     async getSetting<T>(key: string) {
       try {
         const raw = localStorage.getItem(`epp-setting-${key}`);
@@ -93,6 +129,42 @@ export function createLocalStore(): DataStore {
     },
     async setSetting(key, value) {
       try { localStorage.setItem(`epp-setting-${key}`, JSON.stringify(value)); } catch { /* ignore */ }
+    },
+    // Demo versions of the database functions in the plans migration (no checks beyond the basics).
+    async requestOrder(o) {
+      const ev = rows('events').find((e) => e.id === o.eventId);
+      if (!ev) throw new Error('No such event');
+      const pricing = await this.getSetting!<Pricing>(PRICING_KEY) ?? DEFAULT_PRICING;
+      const amount = o.kind === 'plan'
+        ? upgradeCost(planPrice(pricing, planOf(ev)), planPrice(pricing, o.plan!))
+        : pricing.smsBundles.find((b) => b.sms === o.sms)?.price ?? 0;
+      const order = await this.create('orders', {
+        eventId: o.eventId, kind: o.kind, plan: o.plan, sms: o.sms, amount, method: o.method,
+        payerPhone: o.payerPhone, reference: cleanReference(o.reference), status: 'pending',
+      });
+      return order;
+    },
+    async listOrders(onlyPending) {
+      return rows('orders').filter((o) => !onlyPending || o.status === 'pending').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    async decideOrder(id, decision, note) {
+      const o = rows('orders').find((x) => x.id === id);
+      if (!o || o.status !== 'pending') throw new Error('No pending order');
+      if (decision === 'paid') {
+        if (o.kind === 'plan') await this.setEventPlan!(o.eventId, o.plan!);
+        else {
+          const ev = rows('events').find((e) => e.id === o.eventId)!;
+          await this.update('events', ev.id, { smsCredits: ev.smsCredits + (o.sms ?? 0) });
+        }
+      }
+      await this.update('orders', id, { status: decision, note, decidedAt: new Date().toISOString() });
+    },
+    async setEventPlan(eventId, plan) {
+      const ev = rows('events').find((e) => e.id === eventId);
+      if (!ev) return;
+      const pricing = await this.getSetting!<Pricing>(PRICING_KEY) ?? DEFAULT_PRICING;
+      const extra = Math.max(0, planLimits(pricing, plan).sms - planLimits(pricing, planOf(ev)).sms);
+      await this.update('events', eventId, { plan, planChangedAt: new Date().toISOString(), smsCredits: ev.smsCredits + extra });
     },
   } satisfies DataStore;
 }

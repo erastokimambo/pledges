@@ -26,6 +26,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "firebase": "^13.5.0",
     "i18next": "^27.2.12",
+    "jsqr": "^1.4.0",
     "papaparse": "^5.7.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

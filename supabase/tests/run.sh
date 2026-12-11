@@ -13,7 +13,8 @@ for f in migrations/*.sql; do
   echo "migrate: $f"
   psql "$db" -qX -v ON_ERROR_STOP=1 -f "$f"
 done
-for f in tests/*.test.sql; do
+# rls.test.sql goes first: it creates the test users and tests.* helpers the other files reuse.
+for f in tests/rls.test.sql $(ls tests/*.test.sql | grep -v '^tests/rls.test.sql$'); do
   echo "test: $f"
   psql "$db" -qX -v ON_ERROR_STOP=1 -o /dev/null -f "$f"
 done

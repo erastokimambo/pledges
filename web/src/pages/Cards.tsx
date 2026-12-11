@@ -14,6 +14,9 @@ import { cardCodeFrom, nativeScanner, publicOrigin, scanQr, shareLink } from '..
 export const cardUrl = (code: string) => `${publicOrigin()}/c/${code}`;
 const TYPES: [CardType, string, number][] = [['single', 'Single', 1], ['double', 'Double (plus one)', 2], ['family', 'Family', 4]];
 
+import { Locked, useUpgrade } from '../components/Upgrade';
+import { usePlan } from '../site/pricing';
+
 export default function Cards() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -22,6 +25,8 @@ export default function Cards() {
   const [view, setView] = useState<CardDoc | null>(null);
   const [edit, setEdit] = useState<CardDoc | null>(null);
   const [note, setNote] = useState('');
+  const { limits } = usePlan(event);
+  const up = useUpgrade(event);
 
   const without = useMemo(() => contacts.filter((c) => !cards.some((k) => k.contactId === c.id)), [contacts, cards]);
   const seats = cards.reduce((s, c) => s + c.headcount, 0);
@@ -62,10 +67,12 @@ export default function Cards() {
         actions={<>
           {nativeScanner && <Button variant="outlined" onClick={scan}>Scan card</Button>}
           <Button variant="outlined" onClick={() => downloadText('guest-list.csv', toCsv(cards.map((c) => ({ Name: contactById.get(c.contactId)?.name, Type: c.type, Headcount: c.headcount, Side: c.side, RSVP: c.rsvp, Link: cardUrl(c.code) }))))}>Export guest list</Button>
-          <Button variant="contained" disabled={!without.length} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>Create cards ({without.length})</Button>
+          <Button variant="contained" disabled={!without.length || !limits.cards} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>Create cards ({without.length})</Button>
         </>}
       />
       {note && <Alert severity="info" onClose={() => setNote('')} sx={{ mb: 2 }}>{note}</Alert>}
+      {!limits.cards && <Locked gate="cards" onUpgrade={() => up.upgrade('cards')} />}
+      {up.dialog}
       <DataTable
         rows={cards}
         onRowClick={setView}
@@ -75,6 +82,7 @@ export default function Cards() {
           { key: 'hc', label: 'Headcount', align: 'right', render: (c) => c.headcount },
           { key: 'side', label: 'Side', render: (c) => (c.side === 'in_laws' ? "In-laws' side" : 'Our side') },
           { key: 'rsvp', label: 'RSVP', render: (c) => ({ yes: 'Coming', no: 'Not coming', pending: 'Waiting' })[c.rsvp ?? 'pending'] },
+          { key: 'in', label: 'Checked in', align: 'right', render: (c) => (c.checkedIn ? `${c.checkedIn} / ${c.headcount}` : '—') },
           { key: 'code', label: 'Code', render: (c) => <Box component="span" sx={{ fontFamily: 'monospace' }}>{c.code}</Box>, text: (c) => c.code },
           { key: 'edit', label: '', render: (c) => <Button size="small" onClick={(e) => { e.stopPropagation(); setEdit(c); }}>Edit</Button> },
         ]}
