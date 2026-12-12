@@ -153,3 +153,29 @@ export function bySize(guests: DoorGuest[]): { size: number; cards: number; seat
   }
   return [...m.values()].sort((a, b) => a.size - b.size);
 }
+
+export type GuestListId = 'attended' | 'opened' | 'notOpened' | 'yes' | 'maybe' | 'no' | 'pending';
+export const GUEST_LISTS: GuestListId[] = ['attended', 'opened', 'yes', 'maybe', 'no', 'pending', 'notOpened'];
+/** The Cards page filter behind each list (?rsvp=…, ?opened=…, ?arrived=…). */
+export const GUEST_LIST_FILTER: Record<GuestListId, string> = {
+  attended: 'arrived=yes', opened: 'opened=yes', notOpened: 'opened=no', yes: 'rsvp=yes', maybe: 'rsvp=maybe', no: 'rsvp=no', pending: 'rsvp=pending',
+};
+export interface GuestLine { cardId: string; name: string; people: number; at?: string }
+
+/**
+ * Who is behind each guest ring: came (first arrival first), opened their card, confirmed, maybe, won't attend,
+ * no answer yet, and not opened. Names from the contact, else the name on the card. Sorted by when, then name.
+ */
+export function guestLists(cards: CardDoc[], contactById: Map<string, ContactDoc>): Record<GuestListId, GuestLine[]> {
+  const out = Object.fromEntries(GUEST_LISTS.map((k) => [k, [] as GuestLine[]])) as Record<GuestListId, GuestLine[]>;
+  for (const c of cards) {
+    const name = contactById.get(c.contactId)?.name || c.guestName || c.code;
+    const line = (at?: string, people = c.headcount): GuestLine => ({ cardId: c.id, name, people, at });
+    if (c.checkedIn > 0) out.attended.push(line(c.arrivedAt, c.checkedIn));
+    if (c.openedAt) out.opened.push(line(c.openedAt)); else out.notOpened.push(line());
+    const r = rsvpOf(c);
+    out[r].push(line(r === 'pending' ? undefined : c.rsvpAt));
+  }
+  for (const k of GUEST_LISTS) out[k].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? '') || a.name.localeCompare(b.name));
+  return out;
+}

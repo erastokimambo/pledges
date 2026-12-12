@@ -66,6 +66,13 @@ export interface DataStore {
   deleteEvent?(eventId: ID): Promise<void>;
   /** A guest removes their name, number and messages from one event, from their card link. */
   forgetGuest?(code: string): Promise<boolean>;
+  // ---- Event lifetime: archive 3 months after the day (owner or manager, never automatic).
+  archiveEvent?(eventId: ID): Promise<void>;
+  restoreEvent?(eventId: ID): Promise<void>;
+  // ---- Guests' wishes from their card page (no sign-in). Errors: empty_wish, wish_too_long, event_archived, too_many_wishes.
+  leaveWish?(code: string, message: string): Promise<string>;
+  /** The wishes this card's guest left, newest first. */
+  cardWishes?(code: string): Promise<{ id: ID; body: string; createdAt: string }[]>;
 }
 
 export interface CheckInResult {

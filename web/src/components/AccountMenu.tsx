@@ -21,6 +21,7 @@ import FolderSharedOutlined from '@mui/icons-material/FolderSharedOutlined';
 import { useCollection } from '../data/hooks';
 import { useEventData } from '../data/event';
 import { planReport, type Risk } from '../domain/plan';
+import { archiveDue } from '../domain/lifecycle';
 import { memberRoles } from '../domain/types';
 import { formatPhone } from '../domain/phone';
 import { tzs } from '../domain/money';
@@ -43,8 +44,11 @@ export function NotificationsBell() {
   const toReview = payments.filter((p) => p.status !== 'matched').length;
   const items = useMemo(() => {
     const plan = planReport({ eventDate: event?.date, budget, pledges, paidByPledge: paid, collected: totals.collected + totals.otherIn, spent: totals.spentFromPledges, cards, meetings, toReview });
-    return plan.issues.map((i) => ({ ...i, id: `${i.key}:${i.itemId ?? i.category ?? ''}:${JSON.stringify(i.vars ?? {})}` }));
-  }, [event?.date, budget, pledges, paid, totals.collected, totals.otherIn, totals.spentFromPledges, cards, meetings, toReview]);
+    const list = plan.issues.map((i) => ({ ...i, id: `${i.key}:${i.itemId ?? i.category ?? ''}:${JSON.stringify(i.vars ?? {})}` }));
+    // 3 months after the day: remind to archive (never automatic).
+    if (archiveDue(event)) list.unshift({ key: 'archiveDue', risk: 'medium', link: 'settings/details', id: `archiveDue:${event?.date}` } as (typeof list)[number]);
+    return list;
+  }, [event, budget, pledges, paid, totals.collected, totals.otherIn, totals.spentFromPledges, cards, meetings, toReview]);
   const unseen = items.filter((i) => !seen.includes(i.id)).length;
   const vars = (v?: Record<string, string | number>) => {
     const out: Record<string, string | number> = { ...v };

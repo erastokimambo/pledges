@@ -16,7 +16,7 @@ const date = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', 
 type DB = { [K in CollectionName]: CollectionMap[K][] };
 
 const empty = (): DB => ({
-  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [], moneyIn: [], vendorPayments: [], autoMessages: [],
+  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [], moneyIn: [], vendorPayments: [], autoMessages: [], wishes: [],
 });
 
 function load(): DB {
@@ -97,6 +97,11 @@ export function createLocalStore(): DataStore {
     },
     async update(coll, id, patch) {
       db = { ...db, [coll]: rows(coll).map((r) => (r.id === id ? { ...r, ...patch } : r)) };
+      // Like the database's cards_follow_event: cards carry the event's name, date, venue and map link.
+      if (coll === 'events') {
+        const e = rows('events').find((x) => x.id === id);
+        if (e) db = { ...db, cards: rows('cards').map((c) => (c.eventId === id ? { ...c, eventName: e.name, eventDate: e.date, venue: e.venue, venueUrl: e.venueUrl || undefined } : c)) };
+      }
       emit();
     },
     async remove(coll, id) {
@@ -131,12 +136,41 @@ export function createLocalStore(): DataStore {
       db = next;
       emit();
     },
+    // Demo archive / restore (the database checks owner or manager; the demo user is the owner).
+    async archiveEvent(eventId) {
+      db = { ...db, events: rows('events').map((e) => (e.id === eventId ? { ...e, status: 'closed' as const, archivedAt: new Date().toISOString() } : e)) };
+      emit();
+    },
+    async restoreEvent(eventId) {
+      db = { ...db, events: rows('events').map((e) => (e.id === eventId ? { ...e, status: 'active' as const, archivedAt: undefined } : e)) };
+      emit();
+    },
+    async leaveWish(code, message) {
+      const card = rows('cards').find((c) => c.code === code);
+      if (!card) throw new Error('card_not_found');
+      const body = message.trim();
+      if (!body) throw new Error('empty_wish');
+      if (body.length > 500) throw new Error('wish_too_long');
+      if (rows('events').find((e) => e.id === card.eventId)?.status === 'closed') throw new Error('event_archived');
+      if (rows('wishes').filter((w) => w.cardId === card.id).length >= 5) throw new Error('too_many_wishes');
+      const w = { id: newId(), eventId: card.eventId, cardId: card.id, guestName: card.guestName ?? '', body, hidden: false, createdAt: new Date().toISOString() };
+      db = { ...db, wishes: [...rows('wishes'), w] };
+      emit();
+      return w.id;
+    },
+    async cardWishes(code) {
+      const card = rows('cards').find((c) => c.code === code);
+      return rows('wishes').filter((w) => w.cardId === card?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(({ id, body, createdAt }) => ({ id, body, createdAt }));
+    },
     async forgetGuest(code) {
       const card = rows('cards').find((c) => c.code === code);
       if (!card) return false;
       const same = (r: { eventId: ID; contactId?: ID }) => r.eventId === card.eventId && r.contactId === card.contactId;
+      const theirCards = new Set(rows('cards').filter(same).map((c) => c.id));
       db = {
         ...db,
+        wishes: rows('wishes').filter((w) => !theirCards.has(w.cardId)),
         cards: rows('cards').map((c) => (same(c) ? { ...c, guestName: undefined } : c)),
         contacts: rows('contacts').map((c) => (c.id === card.contactId ? { ...c, name: 'Removed guest', phone: '', notes: undefined, optedOut: true } : c)),
         messages: rows('messages').filter((m) => !same(m)),

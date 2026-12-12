@@ -41,6 +41,11 @@ import { usePlan } from '../site/pricing';
 import { deliveryByContact, eventSteps, guestActivity, guestStats } from '../domain/guests';
 import { EventStepsList, GuestActivityList, InvitationRings } from '../components/GuestOverview';
 import TimelineOutlined from '@mui/icons-material/TimelineOutlined';
+import FormatListBulletedOutlined from '@mui/icons-material/FormatListBulletedOutlined';
+import FavoriteBorderOutlined from '@mui/icons-material/FavoriteBorderOutlined';
+import { GuestLists, WishesList } from '../components/GuestReport';
+import { useCanManage } from '../components/EventLifecycle';
+import { rsvpOf } from '../domain/guests';
 import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlined';
 
 // One colour per pledge status, the same as the status pills elsewhere.
@@ -144,6 +149,9 @@ export default function Reports() {
   const { eventId, event, totals, pledges, payments, contacts, contactById, paid, budget, cards } = useEventData();
   const { rows: meetings } = useCollection('meetings', eventId);
   const { rows: messages } = useCollection('messages', eventId);
+  const { rows: wishes } = useCollection('wishes', eventId);
+  const canModerate = useCanManage(event);
+  const shownWishes = wishes.filter((w) => !w.hidden);
   const gStats = useMemo(() => guestStats(cards), [cards]);
   const activity = useMemo(() => guestActivity(cards, 8), [cards]);
   const steps = useMemo(() => eventSteps({ contacts, cards, delivery: deliveryByContact(messages, cards) }), [contacts, cards, messages]);
@@ -189,7 +197,15 @@ export default function Reports() {
     [...L('paid'), () => downloadText(`${slug}-paid.csv`, toCsv(pledgeRows('paid')))],
     [...L('payments'), () => downloadText(`${slug}-payments.csv`, toCsv(payments.map((p) => ({ [t('common.date')]: date(p.receivedAt), [t('common.name')]: p.contactId ? contactById.get(p.contactId)?.name : '', [t('payments.sender')]: p.payerName ?? '', [t('common.amount')]: p.amount, [t('payments.via')]: t(`payments.methods.${p.method}`, { defaultValue: p.method }), [t('more.reference')]: p.reference ?? '', [t('common.status')]: t(`status.${p.status}`) }))))],
     [...L('budget'), () => downloadText(`${slug}-budget.csv`, toCsv(budget.map((b) => ({ [t('more.item')]: t(`budget.categories.${b.category}`, { defaultValue: b.category }), [t('more.description')]: b.description, [t('more.vendor')]: b.vendor ?? '', [t('budget.agreed')]: b.agreedAmount, [t('more.paid')]: b.paidAmount, [t('more.balance')]: b.agreedAmount - b.paidAmount, [t('more.dueOn')]: b.balanceDueOn ?? '' }))))],
-    [...L('guests'), () => downloadText(`${slug}-guests.csv`, toCsv(cards.map((c) => ({ [t('common.name')]: contactById.get(c.contactId)?.name, [t('more.type')]: t(`cards.types.${c.type}`), [t('cards.headcount')]: c.headcount, [t('cards.rsvp')]: t(`cards.rsvps.${c.rsvp ?? 'pending'}`), [t('reports.checkedIn')]: c.checkedIn }))))],
+    // Every card: the answer and when, whether the card was opened, and who came.
+    [...L('guests'), () => downloadText(`${slug}-guests.csv`, toCsv(cards.map((c) => ({
+      [t('common.name')]: contactById.get(c.contactId)?.name ?? c.guestName ?? '', [t('common.phone')]: formatPhone(contactById.get(c.contactId)?.phone ?? ''),
+      [t('more.type')]: t(`cards.types.${c.type}`), [t('cards.headcount')]: c.headcount, [t('cards.codeLabel')]: c.code,
+      [t('guestLists.rsvpCol')]: t(`cards.rsvps.${rsvpOf(c)}`), [t('guestLists.answered')]: c.rsvpAt ? date(c.rsvpAt) : '',
+      [t('guestLists.openedCol')]: c.openedAt ? date(c.openedAt) : '',
+      [t('reports.checkedIn')]: c.checkedIn, [t('guestLists.arrivedCol')]: c.arrivedAt ? date(c.arrivedAt) : '',
+    }))))],
+    [...L('wishes'), () => downloadText(`${slug}-wishes.csv`, toCsv(shownWishes.map((w) => ({ [t('wishes.when')]: date(w.createdAt), [t('wishes.from')]: w.guestName, [t('wishes.wish')]: w.body }))))],
   ];
 
   const pct = totals.pledged > 0 ? Math.round((Math.min(totals.collected, totals.pledged) / totals.pledged) * 100) : 0;
@@ -452,6 +468,16 @@ export default function Reports() {
         {/* Guests: cards opened, answers and who came, each with a way to the list behind it. */}
         <Card wide title={t('report.guests')} icon={<ConfirmationNumberOutlined />} accent="green" hint={t('guests.ringsHint', { cards: gStats.cards, people: gStats.people })} action={<Button size="small" variant="outlined" component={RouterLink} to={`/e/${eventId}/messages?preset=rsvp`} disabled={!r.guests.pending} sx={{ displayPrint: 'none' }}>{t('report.sendReminder')}</Button>}>
           <InvitationRings eventId={eventId} s={gStats} />
+        </Card>
+
+        {/* The names behind the rings: who came, opened, confirmed, maybe, won't attend, no answer. */}
+        <Card wide title={t('guestLists.title')} icon={<FormatListBulletedOutlined />} accent="green" hint={t('guestLists.hint')}>
+          <GuestLists eventId={eventId} cards={cards} contactById={contactById} />
+        </Card>
+        {/* Wishes guests left on their card pages; the owner and managers can hide or delete them. */}
+        <Card wide breakable title={t('wishes.title')} icon={<FavoriteBorderOutlined />} accent="rose"
+          hint={wishes.length > shownWishes.length && canModerate ? t('wishes.hintHidden', { count: wishes.length, hidden: wishes.length - shownWishes.length }) : t('wishes.hint', { count: shownWishes.length })}>
+          <WishesList wishes={canModerate ? wishes : shownWishes} canModerate={canModerate} />
         </Card>
 
         {/* Guest steps from list to door, and what guests did last. */}

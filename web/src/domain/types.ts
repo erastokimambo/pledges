@@ -4,6 +4,7 @@
 export type ID = string;
 
 export type EventType = 'wedding' | 'sendoff' | 'kitchen_party' | 'graduation' | 'other';
+/** 'closed' = archived: read-only, off the active list, can be restored by the owner or a manager. */
 export type EventStatus = 'active' | 'closed';
 
 export interface EventDoc {
@@ -12,9 +13,14 @@ export interface EventDoc {
   type: EventType;
   date: string; // ISO date
   venue: string;
+  /** Map link for the venue (https, e.g. Google Maps), shown on guests' cards as Directions. */
+  venueUrl?: string;
   ownerId: ID;
   memberIds: ID[]; // owner + committee, used by security rules
   status: EventStatus;
+  /** When it was archived, and when the owner was last reminded to archive it (3 months after the date). */
+  archivedAt?: string;
+  archiveRemindedAt?: string;
   linkedEventIds?: ID[];
   smsCredits: number;
   whatsappCredits: number;
@@ -58,7 +64,7 @@ export interface OrderDoc {
   createdAt: string;
 }
 
-export type Role = 'owner' | 'chairperson' | 'treasurer' | 'secretary' | 'member';
+export type Role = 'owner' | 'manager' | 'chairperson' | 'treasurer' | 'secretary' | 'member';
 
 export interface MemberDoc {
   id: ID;
@@ -194,11 +200,23 @@ export interface CardDoc {
   eventName?: string;
   eventDate?: string;
   venue?: string;
+  venueUrl?: string;
+  createdAt: string;
+}
+
+/** A wish or message a guest left on their card page. The owner and managers can hide or delete it. */
+export interface WishDoc {
+  id: ID;
+  eventId: ID;
+  cardId: ID;
+  guestName: string;
+  body: string;
+  hidden: boolean;
   createdAt: string;
 }
 
 export type Channel = 'sms' | 'whatsapp';
-export type MessageKind = 'pledge_request' | 'reminder' | 'card' | 'thank_you' | 'acknowledgement' | 'summary' | 'other';
+export type MessageKind = 'pledge_request' | 'reminder' | 'card' | 'thank_you' | 'acknowledgement' | 'summary' | 'archive_reminder' | 'other';
 
 export interface MessageDoc {
   id: ID;
@@ -302,6 +320,7 @@ export interface CollectionMap {
   moneyIn: MoneyInDoc;
   vendorPayments: VendorPaymentDoc;
   autoMessages: AutoMessagesDoc;
+  wishes: WishDoc;
 }
 
 export type ReminderMode = 'off' | 'weekly' | 'every_3_days';

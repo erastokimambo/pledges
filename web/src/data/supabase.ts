@@ -10,7 +10,7 @@ import { NotEnoughCredits } from '../domain/messages';
 export const TABLE: Record<CollectionName, string> = {
   events: 'events', members: 'members', contacts: 'contacts', pledges: 'pledges', payments: 'payments',
   budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit', orders: 'orders', meetings: 'meetings', thankYouPlans: 'thank_you_plans',
-  moneyIn: 'money_in', vendorPayments: 'vendor_payments', autoMessages: 'auto_messages',
+  moneyIn: 'money_in', vendorPayments: 'vendor_payments', autoMessages: 'auto_messages', wishes: 'wishes',
 };
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -265,6 +265,24 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       const { data, error } = await sb.rpc('forget_guest', { card_code: code });
       fail(error);
       return !!data;
+    },
+    async archiveEvent(eventId) {
+      const { error } = await sb.rpc('archive_event', { p_event_id: eventId });
+      fail(error);
+    },
+    async restoreEvent(eventId) {
+      const { error } = await sb.rpc('restore_event', { p_event_id: eventId });
+      fail(error);
+    },
+    async leaveWish(code, message) {
+      const { data, error } = await sb.rpc('leave_wish', { card_code: code, message });
+      fail(error);
+      return String(data);
+    },
+    async cardWishes(code) {
+      const { data, error } = await sb.rpc('card_wishes', { card_code: code });
+      fail(error);
+      return ((data ?? []) as Record<string, unknown>[]).map((r) => fromRow<{ id: string; body: string; createdAt: string }>(r));
     },
   } satisfies DataStore;
 }

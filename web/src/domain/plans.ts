@@ -7,6 +7,8 @@ export interface PlanLimits {
   contributors: number | null;
   /** Committee members, not counting the owner. null = unlimited. */
   committee: number | null;
+  /** Committee members who are managers (can do what the owner does). null = unlimited. */
+  managers: number | null;
   /** SMS included with the plan. */
   sms: number;
   /** Invitation cards with QR and RSVP. */
@@ -21,13 +23,13 @@ export const PLAN_IDS: PlanId[] = ['free', 'event', 'plus'];
 
 /** Keep in step with private.default_limits() in the plans migration. */
 export const DEFAULT_LIMITS: Record<PlanId, PlanLimits> = {
-  free: { contributors: 50, committee: 2, sms: 20, cards: false, smsMatching: false, export: false },
-  event: { contributors: 300, committee: 10, sms: 200, cards: true, smsMatching: true, export: true },
-  plus: { contributors: null, committee: null, sms: 600, cards: true, smsMatching: true, export: true },
+  free: { contributors: 50, committee: 2, managers: 1, sms: 20, cards: false, smsMatching: false, export: false },
+  event: { contributors: 300, committee: 10, managers: 5, sms: 200, cards: true, smsMatching: true, export: true },
+  plus: { contributors: null, committee: null, managers: null, sms: 600, cards: true, smsMatching: true, export: true },
 };
 
 export type Feature = 'cards' | 'smsMatching' | 'export';
-export type Gate = 'contributors' | 'committee' | Feature;
+export type Gate = 'contributors' | 'committee' | 'managers' | Feature;
 
 export const planOf = (e?: { plan?: PlanId } | null): PlanId => e?.plan ?? 'free';
 
@@ -48,7 +50,7 @@ export function planThatAllows(gate: Gate, from: PlanId, limits: (p: PlanId) => 
   for (const p of PLAN_IDS) {
     if (planRank(p) <= planRank(from)) continue;
     const l = limits(p);
-    if (gate === 'contributors' || gate === 'committee') {
+    if (gate === 'contributors' || gate === 'committee' || gate === 'managers') {
       if (roomLeft(l[gate], used) >= need) return p;
     } else if (l[gate]) return p;
   }
@@ -63,7 +65,7 @@ export function upgradeCost(from: number, to: number): number {
 /** The gate named by a database refusal ("plan_limit:contributors"), or null for other errors. */
 export function planLimitError(e: unknown): Gate | null {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e ?? '');
-  const m = /plan_limit:(contributors|committee|cards|smsMatching|export)/.exec(msg);
+  const m = /plan_limit:(contributors|committee|managers|cards|smsMatching|export)/.exec(msg);
   return m ? (m[1] as Gate) : null;
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Alert, Box, Button, Link, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material';
 import { store } from '../data';
 import type { CardDoc, EventDoc } from '../domain/types';
 import { CardPreview } from './Cards';
@@ -31,7 +31,7 @@ export default function GuestCard() {
   );
   if (!card) return <Box sx={{ p: 4, textAlign: 'center' }}><Typography>Kadi haikupatikana · Card not found.</Typography></Box>;
 
-  const event = { id: card.eventId, name: card.eventName ?? '', date: card.eventDate ?? '', venue: card.venue ?? '' } as EventDoc;
+  const event = { id: card.eventId, name: card.eventName ?? '', date: card.eventDate ?? '', venue: card.venue ?? '', venueUrl: card.venueUrl } as EventDoc;
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2 }}>
@@ -46,6 +46,7 @@ export default function GuestCard() {
             </Button>
           ))}
         </Stack>
+        {store.leaveWish && <Wishes code={card.code} />}
         {/* PDPA: a guest can have their details removed from this event, from their own private link. */}
         {store.forgetGuest && (forget === 'no' ? (
           <Link component="button" type="button" variant="caption" color="text.secondary" sx={{ pt: 2 }} onClick={() => setForget('ask')}>
@@ -73,5 +74,60 @@ export default function GuestCard() {
         ))}
       </Stack>
     </Box>
+  );
+}
+
+const WISH_MAX = 500;
+const WISH_ERRORS: Record<string, string> = {
+  event_archived: 'Shughuli hii imeshafungwa · This event is closed now.',
+  too_many_wishes: 'Umeshatuma salamu 5, asante! · You have sent 5 wishes, thank you!',
+  wish_too_long: 'Salamu ni ndefu mno · That wish is too long.',
+  empty_wish: 'Andika salamu kwanza · Write a wish first.',
+};
+
+/** Guests leave a wish or message for the hosts; the committee sees it on the report. Bilingual like the rest of this page. */
+function Wishes({ code }: { code: string }) {
+  const [text, setText] = useState('');
+  const [mine, setMine] = useState<{ id: string; body: string; createdAt: string }[]>([]);
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
+  const [error, setError] = useState('');
+  useEffect(() => { store.cardWishes?.(code).then(setMine).catch(() => undefined); }, [code]);
+  const left = WISH_MAX - text.trim().length;
+  async function send() {
+    if (state === 'busy' || !text.trim() || left < 0) return;
+    setState('busy'); setError('');
+    try {
+      await store.leaveWish!(code, text);
+      setText(''); setState('sent');
+      setMine((await store.cardWishes?.(code)) ?? mine);
+    } catch (e) {
+      const key = Object.keys(WISH_ERRORS).find((k) => String((e as Error)?.message ?? '').includes(k));
+      setError(key ? WISH_ERRORS[key] : 'Imeshindikana, jaribu tena · That didn’t work, please try again.');
+      setState('idle');
+    }
+  }
+  return (
+    <Paper variant="outlined" sx={{ p: 2, width: { xs: '100%', sm: 380 } }}>
+      <Stack spacing={1.5}>
+        <Typography variant="subtitle2">Acha salamu kwa wenye shughuli · Leave a wish for the hosts</Typography>
+        <TextField multiline minRows={3} value={text} onChange={(e) => { setText(e.target.value); if (state === 'sent') setState('idle'); }}
+          placeholder="Hongera sana! · Congratulations!"
+          error={left < 0 || !!error} helperText={error || `${left}`}
+          slotProps={{ htmlInput: { 'aria-label': 'Salamu · Wish', 'aria-invalid': left < 0 || !!error || undefined } }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }} />
+        {state === 'sent' && <Alert severity="success">Asante! Salamu zako zimetumwa · Thank you! Your wish was sent.</Alert>}
+        <Button variant="contained" onClick={send} disabled={state === 'busy' || !text.trim() || left < 0} sx={{ alignSelf: 'flex-end', minHeight: 44 }}>
+          {state === 'busy' ? 'Inatuma… · Sending…' : 'Tuma · Send'}
+        </Button>
+        {mine.length > 0 && (
+          <Stack spacing={1}>
+            <Typography variant="caption" color="text.secondary">Salamu zako · Your wishes</Typography>
+            {mine.map((w) => (
+              <Typography key={w.id} variant="body2" sx={{ whiteSpace: 'pre-wrap', borderLeft: 3, borderColor: 'divider', pl: 1.5 }}>{w.body}</Typography>
+            ))}
+          </Stack>
+        )}
+      </Stack>
+    </Paper>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, Button, Checkbox, Divider, FormControl, FormControlLabel, FormGroup, FormHelperText, FormLabel, Link, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Divider, FormControl, FormControlLabel, FormGroup, FormHelperText, FormLabel, Link, Stack, TextField, Typography } from '@mui/material';
 import MailOutline from '@mui/icons-material/EmailOutlined';
 import { ContactActions } from '../components/ContactActions';
 import { PhoneField } from '../components/fields';
@@ -17,8 +17,10 @@ import { memberRoles, type CustomRole, type MemberDoc, type Role } from '../doma
 import { LimitAlert, useUpgrade } from '../components/Upgrade';
 import { planLimitError, roomLeft, type Gate } from '../domain/plans';
 import { usePlan } from '../site/pricing';
+import { useCanManage } from '../components/EventLifecycle';
+import { isArchived, isManagerRow } from '../domain/lifecycle';
 
-const PICKABLE: Role[] = ['chairperson', 'treasurer', 'secretary', 'member'];
+const PICKABLE: Role[] = ['manager', 'chairperson', 'treasurer', 'secretary', 'member'];
 
 /** Tick boxes: one person can hold several roles, built-in or the event's own. At least one stays ticked.
  * "+ Add new role" sits last and adds a role to this event (and ticks it). */
@@ -94,9 +96,23 @@ export default function Committee() {
   };
   const committee = rows.filter((m) => m.role !== 'owner').length;
   const room = roomLeft(limits.committee, committee);
+  // Managers do what the owner does; only the owner and managers change the committee (the database checks too).
+  const can = useCanManage(event) && !isArchived(event);
+  const managers = rows.filter(isManagerRow).length;
+  /** Ticking Manager for someone who isn't one yet needs room under the plan's managers limit. */
+  const managerRoom = (picked: string[], was?: MemberDoc) =>
+    !picked.includes('manager') || (was && isManagerRow(was)) || roomLeft(limits.managers, managers) > 0;
+  /** Save, turning a plan_limit refusal into the upgrade prompt. Returns false when refused. */
+  const guarded = async (fn: () => Promise<unknown>) => {
+    try { await fn(); return true; } catch (e) {
+      const g = planLimitError(e);
+      if (!g) throw e;
+      setLimitHit(g); return false;
+    }
+  };
   const fb = useFeedback();
   const dirty = useDirty(add, !!add);
-  const startInvite = () => (room > 0 ? setAdd({ name: '', email: '', phone: '', by: 'phone', roles: ['member'] }) : setLimitHit('committee'));
+  const startInvite = () => (!can ? undefined : room > 0 ? setAdd({ name: '', email: '', phone: '', by: 'phone', roles: ['member'] }) : setLimitHit('committee'));
   useNewParam(startInvite);
   const emailOk = /^\S+@\S+\.\S+$/.test(add?.email ?? '');
   const phone = normalizePhone(add?.phone);
@@ -105,9 +121,10 @@ export default function Committee() {
 
   return (
     <>
-      <PageHeader title={t('nav.committee')} subtitle={`${t('committee.subtitle')}${limits.committee != null ? ` ${t('committee.onPlan', { count: committee, max: limits.committee })}` : ''}`}
-        actions={<Button variant="contained" onClick={startInvite}>+ {t('more.invite')}</Button>} />
-      <LimitAlert gate={limitHit} onClose={() => setLimitHit(null)} onUpgrade={() => { up.upgrade('committee', 1, committee); setLimitHit(null); }} />
+      <PageHeader title={t('nav.committee')} subtitle={`${t('committee.subtitle')}${limits.committee != null ? ` ${t('committee.onPlan', { count: committee, max: limits.committee })}` : ''}${limits.managers != null ? ` ${t('committee.managersOnPlan', { count: managers, max: limits.managers })}` : ''}`}
+        actions={can ? <Button variant="contained" onClick={startInvite}>+ {t('more.invite')}</Button> : undefined} />
+      {!can && <Alert severity="info" sx={{ mb: 2 }}>{t('committee.onlyManagers')}</Alert>}
+      <LimitAlert gate={limitHit} onClose={() => setLimitHit(null)} onUpgrade={() => { up.upgrade(limitHit ?? 'committee', 1, limitHit === 'managers' ? managers : committee); setLimitHit(null); }} />
       {up.dialog}
       <DataTable
         rows={rows}
@@ -118,7 +135,7 @@ export default function Committee() {
           { key: 'd', label: t('committee.can'), render: (m) => memberRoles(m).map(roleCan).filter(Boolean).join('; '), text: (m) => memberRoles(m).map(roleCan).filter(Boolean).join('; ') },
           { key: 's', label: t('member.status'), render: (m) => m.role === 'owner' ? '' : <StatusChip status={m.userId ? 'paid' : 'review'} label={m.userId ? t('member.joined') : t('member.invited')} />, text: (m) => (m.userId ? t('member.joined') : t('member.invited')) },
         ]}
-        onRowClick={(m) => m.role !== 'owner' && openMember(m)}
+        onRowClick={(m) => can && m.role !== 'owner' && openMember(m)}
       />
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>{t('committee.note')}</Typography>
       <FormDialog open={!!open} dirty={rolesChanged} onClose={() => setOpen(null)} title={open?.name || open?.email || ''}
@@ -134,7 +151,8 @@ export default function Committee() {
           }}>{t('more.remove')}</Button>
         )}
         onSave={async () => {
-          await store.update('members', open!.id, { role: mainRole(roles), roles });
+          if (!managerRoom(roles, open!)) { setLimitHit('managers'); return; }
+          if (!(await guarded(() => store.update('members', open!.id, { role: mainRole(roles), roles })))) return;
           await audit(eventId, user!.uid, 'change_role', `${open!.phone || open!.email} to ${roles.join('+')}`);
           setOpen(null);
           fb.toast({ kind: 'success', text: t('ui.saved') });
@@ -177,13 +195,8 @@ export default function Committee() {
         onSave={async () => {
           const byPhone = add!.by === 'phone';
           const key = byPhone ? phone! : add!.email.toLowerCase();
-          try {
-            await store.create('members', { id: memberId(eventId, key), eventId, email: byPhone ? '' : key, phone: byPhone ? key : '', name: add!.name, role: mainRole(add!.roles), roles: add!.roles });
-          } catch (e) {
-            const g = planLimitError(e);
-            if (!g) throw e;
-            setLimitHit(g); setAdd(null); return;
-          }
+          if (!managerRoom(add!.roles)) { setLimitHit('managers'); return; }
+          if (!(await guarded(() => store.create('members', { id: memberId(eventId, key), eventId, email: byPhone ? '' : key, phone: byPhone ? key : '', name: add!.name, role: mainRole(add!.roles), roles: add!.roles })))) { setAdd(null); return; }
           await audit(eventId, user!.uid, 'invite_member', `${key} as ${add!.roles.join('+')}`);
           setAdd(null);
           fb.toast({ kind: 'success', text: t('ui.saved') });

@@ -267,6 +267,7 @@ export default function AdminPricing() {
                       {l && ([
                         [t('admin.pricing.limitContributors'), l.contributors == null ? t('upgrade.unlimited') : fmt(l.contributors)],
                         [t('admin.pricing.limitCommittee'), l.committee == null ? t('upgrade.unlimited') : fmt(l.committee)],
+                        [t('admin.pricing.limitManagers'), l.managers == null ? t('upgrade.unlimited') : fmt(l.managers)],
                         [t('admin.pricing.limitSms'), fmt(l.sms)],
                       ] as const).map(([k, v]) => (
                         <Box key={k} sx={{ display: 'contents' }}>
@@ -462,9 +463,10 @@ export default function AdminPricing() {
 
                 {l && <>
                   {label(t('admin.pricing.limitsTitle'))}
-                  <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, mb: 1 }}>
+                  <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, mb: 1 }}>
                     <TextField label={t('admin.pricing.maxContributors')} placeholder={t('upgrade.unlimited')} value={l.contributors ?? ''} slotProps={{ htmlInput: numField }} onChange={(e) => setLimit({ contributors: cap(e.target.value) })} />
                     <TextField label={t('admin.pricing.maxCommittee')} placeholder={t('upgrade.unlimited')} value={l.committee ?? ''} slotProps={{ htmlInput: numField }} onChange={(e) => setLimit({ committee: cap(e.target.value) })} />
+                    <TextField label={t('admin.pricing.maxManagers')} placeholder={t('upgrade.unlimited')} value={l.managers ?? ''} slotProps={{ htmlInput: numField }} onChange={(e) => setLimit({ managers: cap(e.target.value) })} />
                     <TextField label={t('admin.pricing.smsIncluded')} value={l.sms} slotProps={{ htmlInput: numField }} onChange={(e) => setLimit({ sms: num(e.target.value) })} />
                   </Box>
                   <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 3, mb: 3.5 }}>

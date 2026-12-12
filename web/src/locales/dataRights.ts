@@ -9,7 +9,7 @@ export const en = {
     sheets: {
       event: 'Event', contacts: 'Contributors', pledges: 'Pledges', payments: 'Payments', budgetItems: 'Budget',
       moneyIn: 'Money in', vendorPayments: 'Vendor payments', cards: 'Cards', members: 'Committee', meetings: 'Meetings',
-      messages: 'Messages', orders: 'Plan orders', thankYouPlans: 'Thank-you plan', autoMessages: 'Automatic messages', audit: 'Audit log',
+      messages: 'Messages', orders: 'Plan orders', thankYouPlans: 'Thank-you plan', autoMessages: 'Automatic messages', wishes: 'Guest wishes', audit: 'Audit log',
     },
     print: {
       title: 'Event summary', generated: 'Printed', date: 'Date', venue: 'Venue',
@@ -66,7 +66,7 @@ export const sw: typeof en = {
     sheets: {
       event: 'Shughuli', contacts: 'Wachangiaji', pledges: 'Ahadi', payments: 'Malipo', budgetItems: 'Bajeti',
       moneyIn: 'Pesa zilizoingia', vendorPayments: 'Malipo kwa watoa huduma', cards: 'Kadi', members: 'Kamati', meetings: 'Vikao',
-      messages: 'Ujumbe', orders: 'Maombi ya kifurushi', thankYouPlans: 'Mpango wa shukrani', autoMessages: 'Ujumbe wa moja kwa moja', audit: 'Kumbukumbu',
+      messages: 'Ujumbe', orders: 'Maombi ya kifurushi', thankYouPlans: 'Mpango wa shukrani', autoMessages: 'Ujumbe wa moja kwa moja', wishes: 'Salamu za wageni', audit: 'Kumbukumbu',
     },
     print: {
       title: 'Muhtasari wa shughuli', generated: 'Imechapishwa', date: 'Tarehe', venue: 'Ukumbi',
