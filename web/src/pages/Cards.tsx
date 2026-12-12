@@ -141,7 +141,8 @@ export function CardPreview({ card, event, guest }: { card: CardDoc; event: Even
   const [qr, setQr] = useState('');
   useEffect(() => { QRCode.toDataURL(cardUrl(card.code), { margin: 1, width: 360, color: { dark: '#0b2349', light: '#ffffff' } }).then(setQr); }, [card.code]);
   return (
-    <Paper sx={{ p: 4, width: { xs: '100%', sm: 380 }, textAlign: 'center', bgcolor: '#f6f2ea', borderColor: '#0b2349' }}>
+    // The card is paper-coloured in dark mode too: it is what guests see and print.
+    <Paper data-mui-color-scheme="light" sx={{ p: 4, width: { xs: '100%', sm: 380 }, textAlign: 'center', bgcolor: '#f6f2ea', borderColor: '#0b2349' }}>
       <Typography variant="overline" color="secondary">Kadi ya mwaliko · Invitation</Typography>
       <Typography variant="h5" sx={{ my: 1 }}>{event.name}</Typography>
       <Typography variant="body2" color="text.secondary">{date(event.date)} · {event.venue}</Typography>

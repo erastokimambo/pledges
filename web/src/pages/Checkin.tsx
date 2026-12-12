@@ -248,14 +248,14 @@ export default function Checkin() {
       <Dialog open={!!current} onClose={() => setCurrent(null)} fullWidth maxWidth="xs">
         {current?.kind === 'unknown' && (
           <>
-            <DialogTitle sx={{ bgcolor: '#fdecea', color: '#b3261e' }}>{t('checkin.unknown')}</DialogTitle>
+            <DialogTitle sx={{ bgcolor: 'var(--pl-bad-bg)', color: 'var(--pl-bad)' }}>{t('checkin.unknown')}</DialogTitle>
             <DialogContent sx={{ pt: '16px !important' }}><Typography>{t('checkin.unknownBody', { code: formatCardCode(current.code) })}</Typography></DialogContent>
             <DialogActions><Button variant="contained" onClick={() => setCurrent(null)}>{t('common.close')}</Button></DialogActions>
           </>
         )}
         {current && current.kind !== 'unknown' && (
           <>
-            <DialogTitle sx={current.kind === 'ok' ? { bgcolor: '#e6f4ec', color: '#1b7f4b' } : { bgcolor: '#fff4e0', color: '#8a5300' }}>
+            <DialogTitle sx={current.kind === 'ok' ? { bgcolor: 'var(--pl-good-bg)', color: 'var(--pl-good)' } : { bgcolor: 'var(--pl-warn-bg)', color: 'var(--pl-warn)' }}>
               {current.kind === 'ok' ? t('checkin.ok') : t('checkin.full')}
             </DialogTitle>
             <DialogContent sx={{ pt: '16px !important' }}>

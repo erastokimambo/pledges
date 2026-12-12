@@ -11,16 +11,40 @@ export const PHONE = `@media (max-width:${PHONE_MAX - 0.05}px)`;
 export const PHONE_QUERY = `(max-width:${PHONE_MAX - 0.05}px)`;
 
 // Very clean, very flat: no shadows, no gradients, hairline borders, single-line table cells.
+// Light and dark (behaviour rule 14.4): follows the phone/computer setting until the person picks one in the
+// profile menu; the pick is remembered on this device (localStorage "mui-mode"). The HTML attribute
+// data-mui-color-scheme switches the CSS variables, so colours never need a re-render. Extra colours that MUI's
+// palette doesn't cover (status pills, soft panels, chart tracks) are CSS variables in colors.css.
+export const COLOR_ATTR = 'data-mui-color-scheme';
+
 export const theme = createTheme({
   breakpoints: { values: { xs: 0, sm: PHONE_MAX, md: 900, lg: 1200, xl: 1536 } },
-  palette: {
-    mode: 'light',
-    primary: { main: '#0b2349' },
-    secondary: { main: '#1f5f9e' },
-    info: { main: '#2f9ad6' },
-    background: { default: '#f6f2ea', paper: '#ffffff' },
-    text: { primary: '#1d2633', secondary: '#5b6b80' },
-    divider: '#e3e7ee',
+  cssVariables: { colorSchemeSelector: COLOR_ATTR },
+  colorSchemes: {
+    light: {
+      palette: {
+        primary: { main: '#0b2349' },
+        secondary: { main: '#1f5f9e' },
+        info: { main: '#2f9ad6' },
+        background: { default: '#f6f2ea', paper: '#ffffff' },
+        text: { primary: '#1d2633', secondary: '#5b6b80' },
+        divider: '#e3e7ee',
+      },
+    },
+    // Dark: brand charcoal surfaces, ivory text, gold accent (the navy is too dark to read on charcoal).
+    dark: {
+      palette: {
+        primary: { main: '#e2c25a', contrastText: '#132620' },
+        secondary: { main: '#8cc0f2' },
+        info: { main: '#6cc0ef' },
+        success: { main: '#5fcf8f' },
+        warning: { main: '#f0b45a' },
+        error: { main: '#ff8a80' },
+        background: { default: '#0c1512', paper: '#132620' },
+        text: { primary: '#ece8e0', secondary: '#a9b6b0' },
+        divider: 'rgba(236,232,224,0.14)',
+      },
+    },
   },
   shape: { borderRadius: 6 },
   typography: {
@@ -56,12 +80,12 @@ export const theme = createTheme({
         container: { [PHONE]: { alignItems: 'flex-end' } },
       },
     },
-    MuiPaper: { defaultProps: { elevation: 0 }, styleOverrides: { root: { border: '1px solid #e3e7ee', backgroundImage: 'none' } } },
+    MuiPaper: { defaultProps: { elevation: 0 }, styleOverrides: { root: { border: '1px solid var(--mui-palette-divider)', backgroundImage: 'none' } } },
     MuiAppBar: { defaultProps: { elevation: 0, color: 'inherit' }, styleOverrides: { root: { borderWidth: '0 0 1px 0' } } },
     MuiTableCell: {
       styleOverrides: {
-        root: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 280, borderColor: '#edf0f4' },
-        head: { fontWeight: 500, fontSize: 12, color: '#5b6b80', textTransform: 'uppercase', letterSpacing: '0.06em', background: '#fafbfc' },
+        root: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 280, borderColor: 'var(--pl-line)' },
+        head: { fontWeight: 500, fontSize: 12, color: 'var(--mui-palette-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', background: 'var(--pl-head)' },
       },
     },
     MuiTextField: { defaultProps: { size: 'small', fullWidth: true } },

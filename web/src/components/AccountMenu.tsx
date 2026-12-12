@@ -23,9 +23,10 @@ import { tzs } from '../domain/money';
 import { FormDialog } from './actions';
 import { useFeedback } from './feedback';
 import { prefs } from './nav';
+import { ColorModeSwitch } from './ColorMode';
 
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
-const RISK_DOT: Record<Risk, string> = { high: '#b3261e', medium: '#8a5300', low: '#6b7280' };
+const RISK_DOT: Record<Risk, string> = { high: 'var(--pl-bad)', medium: 'var(--pl-warn)', low: 'var(--pl-muted)' };
 
 /** The bell: this event's "Needs attention" items, newest-unseen counted. Seen ones are remembered on this device. */
 export function NotificationsBell() {
@@ -70,7 +71,7 @@ export function NotificationsBell() {
             {items.map((i) => {
               const isNew = !seen.includes(i.id);
               return (
-                <MenuItem key={i.id} sx={{ whiteSpace: 'normal', alignItems: 'flex-start', gap: 1.25, py: 1.25, bgcolor: isNew ? 'rgba(31,95,158,0.05)' : undefined }}
+                <MenuItem key={i.id} sx={{ whiteSpace: 'normal', alignItems: 'flex-start', gap: 1.25, py: 1.25, bgcolor: isNew ? 'var(--pl-new)' : undefined }}
                   onClick={() => {
                     const ids = [...new Set([...seen, i.id])]; setSeen(ids); prefs.set(`seen-${eventId}`, ids);
                     setAnchor(null);
@@ -154,6 +155,8 @@ export function ProfileMenu({ eventId }: { eventId?: string }) {
         <MenuItem disabled>
           <ListItemIcon><KeyOutlined fontSize="small" /></ListItemIcon><ListItemText primary={t('profile.passkeys')} secondary={t('profile.passkeysSoon')} />
         </MenuItem>
+        <Divider />
+        <ColorModeSwitch />
         <Divider />
         <MenuItem onClick={async () => { close(); await logout(); nav('/login'); }}>
           <ListItemIcon><LogoutOutlined fontSize="small" /></ListItemIcon><ListItemText primary={t('common.signOut')} />

@@ -206,9 +206,9 @@ export default function AdminPricing() {
               return (
                 <Card key={p.plan.id} variant="outlined" sx={{
                   display: 'grid', gridTemplateRows: 'subgrid', gridRow: `span ${PLAN_ROWS}`, mb: 2, borderRadius: 2, minWidth: 0,
-                  borderStyle: hidden ? 'dashed' : 'solid', bgcolor: hidden ? '#fafbfc' : 'background.paper',
+                  borderStyle: hidden ? 'dashed' : 'solid', bgcolor: hidden ? 'var(--pl-dim)' : 'background.paper',
                   borderColor: p.plan.highlight ? 'primary.main' : 'divider',
-                  boxShadow: p.plan.highlight ? (th) => `0 0 0 1px ${th.palette.primary.main}` : 'none',
+                  boxShadow: p.plan.highlight ? (th) => `0 0 0 1px ${(th.vars ?? th).palette.primary.main}` : 'none',
                 }}>
                   <CardActionArea onClick={() => setEditing(i)} aria-label={`${t('admin.pricing.editPlan')}: ${planName(p.plan)}`}
                     sx={{

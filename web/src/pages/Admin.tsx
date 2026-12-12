@@ -123,7 +123,7 @@ export default function Admin() {
       <DataTable
         rows={events}
         columns={[
-          { key: 'n', label: t('more.event'), render: (e) => <Box component="span" sx={{ fontWeight: 600, color: '#172f38' }}>{e.name}</Box>, text: (e) => e.name, sort: (e) => e.name },
+          { key: 'n', label: t('more.event'), render: (e) => <Box component="span" sx={{ fontWeight: 600, color: 'var(--pl-ink)' }}>{e.name}</Box>, text: (e) => e.name, sort: (e) => e.name },
           { key: 'd', label: t('common.date'), render: (e) => date(e.date) },
           { key: 's', label: t('common.status'), render: (e) => <Chip size="small" variant="outlined" color={e.status === 'active' ? 'success' : 'default'} label={t(e.status === 'active' ? 'events.active' : 'events.closed')} />, sort: (e) => e.status },
           {
