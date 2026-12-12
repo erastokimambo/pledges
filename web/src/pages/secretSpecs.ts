@@ -4,7 +4,10 @@
 // supabase/functions/_shared/providers.ts (PROVIDER_FIELDS) and must match the `key`s below.
 // Labels come from admin.fields.<key> and help from admin.fields.<key>Help in i18n.ts.
 
-export type ProviderId = 'sms' | 'whatsapp' | 'payments';
+export type ProviderId = 'sms' | 'nextsms' | 'whatsapp' | 'payments';
+/** SMS gateways: 'sms' is Beem Africa (its id predates NextSMS). The one chosen on the page sends all texts. */
+export const SMS_PROVIDERS: ProviderId[] = ['sms', 'nextsms'];
+export const gatewayOf = (id: ProviderId) => (id === 'nextsms' ? 'nextsms' : 'beem');
 
 export interface SecretSpec {
   key: string;
@@ -23,6 +26,11 @@ export const PROVIDER_SPECS: ProviderSpec[] = [
     { key: 'secretKey', required: true, help: 'apiKeyHelp' },
     { key: 'senderId', plain: true, help: 'senderHelp' },
     { key: 'endpoint', plain: true, help: 'endpointHelp' },
+  ] },
+  { id: 'nextsms', canTest: true, docs: 'https://nextsms.co.tz/api-docs', secrets: [
+    { key: 'apiToken', required: true, help: 'apiTokenHelp' },
+    { key: 'senderId', required: true, plain: true, help: 'nextsmsSenderHelp' },
+    { key: 'endpoint', plain: true, help: 'nextsmsEndpointHelp' },
   ] },
   { id: 'whatsapp', canTest: true, secrets: [
     { key: 'accessToken', required: true },

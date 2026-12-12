@@ -19,6 +19,19 @@ export async function settingsFor(store: Pick<Store, 'integration'>, key: Uint8A
   return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, decrypt(key, v)]));
 }
 
+/** Which SMS gateway sends texts: kept in integrations row "sms_gateway" (field "use"). Beem unless NextSMS was chosen. */
+export async function smsGateway(store: Pick<Store, 'integration'>, key: Uint8Array): Promise<'beem' | 'nextsms'> {
+  const use = (await settingsFor(store, key, 'sms_gateway')).use;
+  return use === 'nextsms' ? 'nextsms' : 'beem';
+}
+
+/** Keys for a channel. "sms" gives the chosen gateway's keys plus gateway, so providers.sms sends through it. */
+export async function channelSettings(store: Pick<Store, 'integration'>, key: Uint8Array, channel: string): Promise<Settings> {
+  if (channel !== 'sms') return settingsFor(store, key, channel);
+  const gateway = await smsGateway(store, key);
+  return { ...(await settingsFor(store, key, gateway === 'nextsms' ? 'nextsms' : 'sms')), gateway };
+}
+
 /** Platform super admins by confirmed email. Keep in step with private.is_super_admin() in supabase/migrations. */
 export const SUPER_ADMIN_EMAILS = ['kimambo.erasto@gmail.com', 'mifumoupdates@gmail.com'];
 

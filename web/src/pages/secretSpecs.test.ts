@@ -31,6 +31,7 @@ describe('integration secrets list', () => {
 
   it('Beem needs API key and secret key; sender and endpoint are optional', () => {
     expect(sms.secrets.filter((s) => s.required).map((s) => s.key)).toEqual(['apiKey', 'secretKey']);
-    expect(PROVIDER_SPECS.map((p) => p.id)).toEqual(['sms', 'whatsapp', 'payments']);
+    expect(PROVIDER_SPECS.map((p) => p.id)).toEqual(['sms', 'nextsms', 'whatsapp', 'payments']);
+    expect(specFor('nextsms')!.secrets.filter((s) => s.required).map((s) => s.key)).toEqual(['apiToken', 'senderId']);
   });
 });

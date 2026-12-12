@@ -3,6 +3,8 @@
 //   PUT  /admin/integrations/:provider        add or update secrets (needs a fresh authenticator code in X-OTP)
 //   DELETE /admin/integrations/:provider/:name remove one secret (X-OTP)
 //   POST /admin/integrations/:provider/test   send one test message with the saved keys (X-OTP too)
+//   GET  /admin/sms-gateway                   { gateway: 'beem' | 'nextsms' } (which one sends texts)
+//   PUT  /admin/sms-gateway                   choose it { gateway } (X-OTP)
 //   GET  /admin/2fa                           { enrolled }
 //   POST /admin/2fa/setup                     first-time authenticator setup; refused once set up
 //   GET  /admin/smtp                          email sending settings (never the password)
@@ -10,9 +12,9 @@
 // Only the last four characters of a key ever come back to the browser.
 import { encrypt, mask, newTotpSecret, verifyTotp, type Box } from './crypto.ts';
 import { SMTP_FIELDS, type Mgmt } from './mgmt.ts';
-import { PROVIDER_FIELDS, SECRET_NAME, MAX_SECRETS, providers as defaultProviders, type Send } from './providers.ts';
+import { PROVIDER_FIELDS, SECRET_NAME, MAX_SECRETS, SMS_GATEWAYS, providers as defaultProviders, type Send } from './providers.ts';
 import { cors, json } from './http.ts';
-import { isSuperAdmin, settingsFor, type AuthUser, type Store } from './store.ts';
+import { isSuperAdmin, settingsFor, smsGateway, type AuthUser, type Store } from './store.ts';
 
 export interface AdminDeps {
   store: Store;
@@ -40,7 +42,7 @@ export function adminHandler(deps: AdminDeps) {
     try {
       // Path after the function name: /admin/<section>[/a[/b]]
       const parts = new URL(req.url).pathname.split('/').filter(Boolean);
-      const at = parts.findIndex((p) => p === 'integrations' || p === 'smtp' || p === '2fa');
+      const at = parts.findIndex((p) => p === 'integrations' || p === 'smtp' || p === '2fa' || p === 'sms-gateway');
       if (at < 0) return reply(404, { error: 'Not found' });
       const section = parts[at];
       const [provider, action] = parts.slice(at + 1);
@@ -73,10 +75,12 @@ export function adminHandler(deps: AdminDeps) {
         return reply(200, { ...out, set: !!cfg.smtp_host });
       }
 
+      if (section === 'sms-gateway' && req.method === 'GET') return reply(200, { gateway: await smsGateway(deps.store, deps.key()) });
+
       if (section === 'integrations' && req.method === 'GET' && !provider) {
         const all = await deps.store.allIntegrations();
         const view = new URL(req.url).searchParams.get('detail') ? detailed : masked;
-        return reply(200, Object.fromEntries(Object.entries(all).map(([p, f]) => [p, view(f)])));
+        return reply(200, Object.fromEntries(Object.entries(all).filter(([p]) => p !== 'sms_gateway').map(([p, f]) => [p, view(f)])));
       }
 
       // Every key change or test needs a fresh authenticator code.
@@ -97,6 +101,16 @@ export function adminHandler(deps: AdminDeps) {
         await deps.mgmt.patchAuthConfig(patch);
         await deps.store.audit(user!.id, 'update_smtp', patch.smtp_host ?? '');
         return reply(200, { ok: true });
+      }
+
+      if (section === 'sms-gateway' && req.method === 'PUT') {
+        const body = await req.json().catch(() => ({}));
+        const gateway = String(body?.gateway ?? '');
+        if (!(SMS_GATEWAYS as readonly string[]).includes(gateway)) return reply(400, { error: 'Choose beem or nextsms.' });
+        const at = new Date(deps.now?.() ?? Date.now()).toISOString();
+        await deps.store.saveIntegration('sms_gateway', { use: { ...encrypt(deps.key(), gateway), at } }, user!.id);
+        await deps.store.audit(user!.id, 'set_sms_gateway', gateway);
+        return reply(200, { gateway });
       }
 
       if (section === 'integrations' && req.method === 'PUT' && provider && !action) {

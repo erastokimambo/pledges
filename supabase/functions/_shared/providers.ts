@@ -17,7 +17,7 @@ export function toMsisdn(phone: string): string {
 }
 
 /** Beem Africa SMS (https://beem.africa). Keys: apiKey, secretKey; senderId defaults to "Mdala". */
-export const sms: Send = async (settings, { phone, body }, fetchFn = fetch) => {
+export const beem: Send = async (settings, { phone, body }, fetchFn = fetch) => {
   if (!settings?.apiKey || !settings?.secretKey) throw new Error('Beem SMS keys not set');
   const res = await fetchFn(settings.endpoint || BEEM_SMS_URL, {
     method: 'POST',
@@ -37,6 +37,32 @@ export const sms: Send = async (settings, { phone, body }, fetchFn = fetch) => {
   }
 };
 
+export const NEXTSMS_URL = 'https://messaging-service.co.tz/api/sms/v2/text/single';
+
+/** NextSMS (https://nextsms.co.tz/api-docs), API v2. Keys: apiToken, senderId (must match the approved sender exactly). */
+export const nextsms: Send = async (settings, { phone, body }, fetchFn = fetch) => {
+  if (!settings?.apiToken || !settings?.senderId) throw new Error('NextSMS keys not set');
+  const res = await fetchFn(settings.endpoint || NEXTSMS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${settings.apiToken}` },
+    body: JSON.stringify({ from: settings.senderId, to: toMsisdn(phone), text: body }),
+  });
+  const data = await res.json().catch(() => ({}));
+  // { messages: [{ to, status: { groupName: "PENDING" | "REJECTED", name, description }, messageId, ... }] }
+  const first = Array.isArray(data?.messages) ? data.messages[0] : undefined;
+  if (!res.ok || !first || ['REJECTED', 'FAILED', 'UNDELIVERABLE'].includes(String(first.status?.groupName ?? '').toUpperCase())) {
+    const why = first?.status?.description ?? first?.status?.name ?? data?.message ?? '';
+    const fields = data?.errors && typeof data.errors === 'object' ? Object.values(data.errors).flat().join(' ') : '';
+    throw new Error(`NextSMS ${res.status}${why ? `: ${why}` : ''}${fields ? ` (${fields})` : ''}`);
+  }
+};
+
+/** SMS goes through the gateway chosen on the Integration keys page (settings.gateway, set by getIntegration). */
+export const sms: Send = (settings, msg, fetchFn) => (settings?.gateway === 'nextsms' ? nextsms : beem)(settings, msg, fetchFn);
+
+export const SMS_GATEWAYS = ['beem', 'nextsms'] as const;
+export type SmsGateway = typeof SMS_GATEWAYS[number];
+
 /** WhatsApp Business Cloud API. Business-initiated messages need an approved template in production. */
 export const whatsapp: Send = async (settings, { phone, body }, fetchFn = fetch) => {
   if (!settings?.accessToken || !settings?.phoneNumberId) throw new Error('WhatsApp keys not set');
@@ -51,11 +77,13 @@ export const whatsapp: Send = async (settings, { phone, body }, fetchFn = fetch)
   }
 };
 
-export const providers: Record<string, Send> = { sms, whatsapp };
+// `sms` is the channel (routes to the chosen gateway); `nextsms` lets the admin page test that card's keys directly.
+export const providers: Record<string, Send> = { sms, whatsapp, nextsms };
 
 /** Fields a super admin may save for each provider. */
 export const PROVIDER_FIELDS: Record<string, string[]> = {
-  sms: ['apiKey', 'secretKey', 'senderId', 'endpoint'],
+  sms: ['apiKey', 'secretKey', 'senderId', 'endpoint'], // Beem Africa
+  nextsms: ['apiToken', 'senderId', 'endpoint'],
   whatsapp: ['accessToken', 'phoneNumberId', 'verifyToken'],
   payments: ['clientId', 'clientSecret'],
 };
@@ -65,6 +93,8 @@ export const SECRET_NAME = /^[A-Za-z][A-Za-z0-9_]{0,49}$/;
 export const MAX_SECRETS = 30;
 
 /** Keys a channel needs before messages can go out. */
-const REQUIRED: Record<string, string[]> = { sms: ['apiKey', 'secretKey'], whatsapp: ['accessToken', 'phoneNumberId'] };
+const REQUIRED: Record<string, string[]> = {
+  sms: ['apiKey', 'secretKey'], nextsms: ['apiToken', 'senderId'], whatsapp: ['accessToken', 'phoneNumberId'],
+};
 export const hasKeys = (ch: string, s: Settings | undefined) =>
-  (REQUIRED[ch] ?? []).every((k) => typeof s?.[k] === 'string' && s[k].length > 0);
+  (REQUIRED[ch === 'sms' && s?.gateway === 'nextsms' ? 'nextsms' : ch] ?? []).every((k) => typeof s?.[k] === 'string' && s[k].length > 0);

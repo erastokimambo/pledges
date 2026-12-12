@@ -28,7 +28,7 @@ import type { PlanId } from '../domain/types';
 
 // Integration keys are entered here, never in the code or in GitHub (see AdminSecrets).
 // A provider shows once it has saved secrets, or once it is picked from "Add new".
-const PROVIDER_ICONS: Record<ProviderId, typeof SmsOutlined> = { sms: SmsOutlined, whatsapp: WhatsApp, payments: PaymentsOutlined };
+const PROVIDER_ICONS: Record<ProviderId, typeof SmsOutlined> = { sms: SmsOutlined, nextsms: SmsOutlined, whatsapp: WhatsApp, payments: PaymentsOutlined };
 
 export default function Admin() {
   const { t, i18n } = useTranslation();

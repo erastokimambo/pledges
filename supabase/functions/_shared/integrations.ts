@@ -1,16 +1,16 @@
 // Reading and writing the encrypted integration keys (table public.integrations, service role only).
 // Other functions (send-messages, payments) read keys with getIntegration().
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { decrypt, masterKey, type Box } from './crypto.ts';
+import { masterKey, type Box } from './crypto.ts';
 import type { Settings } from './providers.ts';
-import type { Store } from './store.ts';
+import { channelSettings, type Store } from './store.ts';
 
 export type Provider = string; // 'sms' | 'whatsapp' | 'payments'
 
 /** Decrypted keys for one provider ({} when none saved). `admin` must use the service role key. */
-export async function getIntegration(admin: SupabaseClient, provider: Provider, key = masterKey(Deno.env.get('MASTER_KEY'))): Promise<Settings> {
-  const fields = await storeFor(admin).integration(provider);
-  return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, decrypt(key, v)]));
+// 'sms' is the SMS channel: it returns the keys of the gateway chosen on the admin page (Beem or NextSMS) plus `gateway`.
+export function getIntegration(admin: SupabaseClient, provider: Provider, key = masterKey(Deno.env.get('MASTER_KEY'))): Promise<Settings> {
+  return channelSettings(storeFor(admin), key, provider);
 }
 
 /** The database side of the admin functions, on a service-role client. */

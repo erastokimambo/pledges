@@ -16,7 +16,7 @@ import { PhoneField } from '../components/fields';
 import { useFeedback } from '../components/feedback';
 import { normalizePhone } from '../domain/phone';
 import {
-  cleanSecretName, missingRequired, PROVIDER_SPECS, SECRET_NAME, secretRows, type ProviderSpec, type SavedSecrets, type SecretRow,
+  cleanSecretName, gatewayOf, missingRequired, PROVIDER_SPECS, SMS_PROVIDERS, specFor, SECRET_NAME, secretRows, type ProviderSpec, type SavedSecrets, type SecretRow,
 } from './secretSpecs';
 
 // Integration keys, laid out like GitHub's repository secrets:
@@ -46,9 +46,11 @@ export default function AdminSecrets({ live, providers }: { live: boolean; provi
   }, [live]);
 
   const specs = PROVIDER_SPECS.filter((p) => !providers || providers.includes(p.id));
+  const smsShown = specs.filter((p) => SMS_PROVIDERS.includes(p.id));
   return (
     <Stack spacing={3}>
       {!live && <Alert severity="info" variant="outlined">{t('admin.notLive')}</Alert>}
+      {live && smsShown.length > 0 && <SmsGatewayPicker all={all} />}
       {specs.map((spec) => (
         <ProviderSecrets key={spec.id} spec={spec} saved={all[spec.id] ?? {}} live={live} loaded={loaded}
           onChange={(s) => setAll((a) => ({ ...a, [spec.id]: s }))} />
@@ -271,5 +273,65 @@ function SecretDialog({ spec, saved, open, onClose, onChange }: {
       </Stack>
       {codeBox}
     </FormDialog>
+  );
+}
+
+/** Which SMS gateway sends every text. Switching asks for a fresh authenticator code (sent at the 6th digit). */
+function SmsGatewayPicker({ all }: { all: All }) {
+  const { t } = useTranslation();
+  const fb = useFeedback();
+  const [gateway, setGateway] = useState<'beem' | 'nextsms' | null>(null);
+  const [want, setWant] = useState<'beem' | 'nextsms' | null>(null);
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState<string | undefined>();
+  const codeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    adminApi<{ gateway: 'beem' | 'nextsms' }>('/admin/sms-gateway').then((r) => setGateway(r.gateway)).catch(() => setGateway('beem'));
+  }, []);
+
+  const name = (g: string) => t(`admin.gateway.${g}`);
+  async function save() {
+    if (!want) return;
+    if (code.length !== 6) { setErr(t('admin.secrets.codeNeeded')); return; }
+    try {
+      await adminApi('/admin/sms-gateway', { method: 'PUT', body: JSON.stringify({ gateway: want }) }, code);
+      setGateway(want); setWant(null);
+      fb.toast({ kind: 'success', text: t('admin.gateway.switched', { name: name(want) }) });
+    } catch (x) { setCode(''); setErr((x as Error).message); }
+  }
+
+  return (
+    <Paper variant="outlined" sx={{ px: 2.5, py: 2 }} component="section" aria-labelledby="sms-gateway-title">
+      <Typography id="sms-gateway-title" variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>{t('admin.gateway.title')}</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{t('admin.gateway.help')}</Typography>
+      <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }} role="radiogroup" aria-labelledby="sms-gateway-title">
+        {SMS_PROVIDERS.map((id) => {
+          const g = gatewayOf(id);
+          const on = gateway === g;
+          const missing = missingRequired(specFor(id)!, all[id] ?? {}).length > 0;
+          return (
+            <Tooltip key={id} title={!on && missing ? t('admin.gateway.missingKeys') : ''}>
+              <span>
+                <Button variant={on ? 'contained' : 'outlined'} role="radio" aria-checked={on} disabled={gateway == null || (!on && missing)}
+                  onClick={() => { if (!on) { setWant(g); setCode(''); setErr(undefined); } }} sx={{ minHeight: 44 }}>
+                  {name(g)}{on && <Chip size="small" label={t('admin.gateway.inUse')} sx={{ ml: 1, height: 20, color: 'inherit', borderColor: 'currentColor' }} variant="outlined" />}
+                </Button>
+              </span>
+            </Tooltip>
+          );
+        })}
+      </Stack>
+      <FormDialog open={!!want} title={want ? t('admin.gateway.confirmTitle', { name: name(want) }) : ''} dirty={false} onClose={() => setWant(null)}
+        saveLabel={t('admin.gateway.confirm')} onSave={save}>
+        <Box ref={codeRef}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('admin.secrets.codeTitle')}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>{t('admin.secrets.codeHint')}</Typography>
+          <OtpInput label={t('admin.otp')} value={code} onChange={(v) => { setCode(v); setErr(undefined); }} error={!!err}
+            onComplete={() => setTimeout(() => (codeRef.current?.closest('form')?.querySelector('[data-save]') as HTMLButtonElement | null)?.click(), 0)} />
+          {err && <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.5 }}>{err}</Typography>}
+        </Box>
+      </FormDialog>
+    </Paper>
   );
 }
