@@ -165,7 +165,7 @@ export default function Billing() {
           { key: 'at', label: t('billing.when'), render: (l) => { const instant = new Date(l.at); return Number.isNaN(instant.getTime()) ? '—' : statementDate.format(instant); }, sort: (l) => l.at },
           { key: 'what', label: t('billing.what'), render: (l) => l.type === 'order'
             ? <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-                <span>{l.order.kind === 'sms' ? t('billing.topUp', { sms: num(l.order.sms ?? 0) }) : t('billing.planUp', { plan: planName(l.order.plan) })} · {tzs(l.order.amount)}</span>
+                <span>{l.order.kind === 'sms' ? t('billing.topUp', { sms: num(l.order.sms ?? 0) }) : l.order.kind === 'design' ? t('billing.cardDesign') : t('billing.planUp', { plan: planName(l.order.plan) })} · {tzs(l.order.amount)}</span>
                 {l.order.status !== 'paid' && <Chip size="small" variant="outlined" color={l.order.status === 'pending' ? 'warning' : 'error'} label={t(l.order.status === 'pending' ? 'billing.pendingTag' : 'billing.rejectedTag')} />}
               </Stack>
             : t('billing.usedFor', { what: `${kind(l.kind)} (${l.channel === 'sms' ? 'SMS' : 'WhatsApp'})`, n: l.n }) },

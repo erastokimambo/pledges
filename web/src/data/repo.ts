@@ -48,7 +48,7 @@ export interface DataStore {
   sendThankYousNow?(eventId: ID): Promise<{ queued: number; status: 'waiting' | 'no_credits' | 'done'; note: string }>;
 
   // Plans and payments to the platform. Not on the retiring Firestore backend; the UI hides them there.
-  /** Committee: record a payment to the platform's Lipa number for an upgrade or SMS bundle. */
+  /** Committee: record a payment to the platform's Lipa number for an upgrade, SMS bundle or card design. */
   requestOrder?(o: OrderRequest): Promise<CollectionMap['orders']>;
   /** Super admin: every order, newest first (pending ones when onlyPending). */
   listOrders?(onlyPending?: boolean): Promise<CollectionMap['orders'][]>;
@@ -78,9 +78,11 @@ export interface CheckInResult {
 
 export interface OrderRequest {
   eventId: ID;
-  kind: 'plan' | 'sms';
+  kind: 'plan' | 'sms' | 'design';
   plan?: 'event' | 'plus';
   sms?: number;
+  /** Card design orders: what the card should look like. */
+  brief?: string;
   method: PaymentMethod;
   payerPhone: string;
   reference: string;

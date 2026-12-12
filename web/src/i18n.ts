@@ -6,6 +6,7 @@ import * as errors from './locales/errors';
 import * as users from './locales/users';
 import * as guests from './locales/guests';
 import * as dataRights from './locales/dataRights';
+import * as cardDesign from './locales/cardDesign';
 
 // English is the default while building; switch DEFAULT_LANG to 'sw' at launch.
 // Swahili wording should be reviewed by the client before launch.
@@ -633,6 +634,9 @@ i18n.addResourceBundle('sw', 'translation', guests.sw, true, false);
 // Data rights (export, account and event deletion) keep theirs in locales/dataRights.ts.
 i18n.addResourceBundle('en', 'translation', dataRights.en, true, false);
 i18n.addResourceBundle('sw', 'translation', dataRights.sw, true, false);
+// Card design for a fee keeps its own in locales/cardDesign.ts.
+i18n.addResourceBundle('en', 'translation', cardDesign.en, true, false);
+i18n.addResourceBundle('sw', 'translation', cardDesign.sw, true, false);
 
 export function setLang(l: 'en' | 'sw') {
   i18n.changeLanguage(l);
