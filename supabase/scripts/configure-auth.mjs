@@ -13,8 +13,12 @@
 //     only set PASSKEY_RP_ID on purpose (e.g. when moving to michango.co.tz) and tell people to add passkeys again.
 //   - bulk sending: SEND_MESSAGES_SECRET plus the two Vault secrets the every-minute pg_cron job reads
 //     (send_messages_url, send_messages_secret); made together, only when one of them is missing
+//   - sign-in emails (confirm, reset password, magic link, email change, invite, code): Michango-branded,
+//     Swahili + English (supabase/functions/_shared/authEmails.mjs). On the free plan Supabase only takes them
+//     once custom SMTP is set, so a refusal is a warning, not a failure; the Super admin SMTP save applies them too.
 // Email sending (SMTP) is left alone: it is set on the Super admin page.
 import crypto from 'node:crypto';
+import { authEmailConfig } from '../functions/_shared/authEmails.mjs';
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 const ref = process.env.PROJECT_REF;
@@ -103,3 +107,11 @@ try {
   console.log(`::warning::Passkeys not switched on: ${e.message}`);
 }
 console.log(auth.smtp_host ? `Email sending: ${auth.smtp_host}` : 'Email sending: not set yet. Enter it on the Super admin page (Email sending).');
+
+try {
+  await api('PATCH', '/config/auth', authEmailConfig());
+  console.log('Sign-in emails: Michango templates (Swahili + English) set.');
+} catch (e) {
+  const why = auth.smtp_host ? e.message : 'Supabase only accepts custom email templates once email sending (SMTP) is set up';
+  console.log(`::warning::Sign-in emails not branded yet: ${why}. Saving SMTP on the Super admin page applies them.`);
+}

@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertMatch } from 'jsr:@std/assert@1';
 import { base32Decode, decrypt, encrypt, newTotpSecret, totp, verifyTotp, type Box } from '../_shared/crypto.ts';
 import { mgmtFor, projectRef, type Mgmt } from '../_shared/mgmt.ts';
+import { authEmailConfig } from '../_shared/authEmails.mjs';
 import { sms, nextsms, toMsisdn, hasKeys, type Send } from '../_shared/providers.ts';
 import { channelSettings } from '../_shared/store.ts';
 import { readState, smsRouter } from '../_shared/smsRouter.ts';
@@ -257,10 +258,27 @@ Deno.test('admin SMTP: read without the password, save with a fresh code', async
   assertEquals((await h(req('PUT', '/admin/smtp', { token: 'a', otp: totp(SECRET, now), body: { port: 'abc' } }))).status, 400);
   const ok = await h(req('PUT', '/admin/smtp', { token: 'a', otp: totp(SECRET, now), body: { host: ' smtp.x ', port: '587', pass: 'p', bogus: 'z', user: '' } }));
   assertEquals(ok.status, 200);
-  assertEquals(patches, [{ smtp_host: 'smtp.x', smtp_port: '587', smtp_pass: 'p' }]);
+  assertEquals(await ok.json(), { ok: true, templates: true });
+  assertEquals(patches, [{ smtp_host: 'smtp.x', smtp_port: '587', smtp_pass: 'p' }, authEmailConfig()]);
   assertEquals(audits, ['update_smtp:smtp.x']);
   const none = handler(store, { a: ADMIN });
   assertEquals((await none(req('GET', '/admin/smtp', { token: 'a' }))).status, 503);
+});
+
+Deno.test('sign-in emails: every Supabase kind, bilingual, branded, with its link or code', () => {
+  const cfg = authEmailConfig() as Record<string, string>;
+  const kinds = ['confirmation', 'recovery', 'magic_link', 'email_change', 'invite', 'reauthentication'];
+  assertEquals(Object.keys(cfg).sort(), kinds.flatMap((k) => [`mailer_subjects_${k}`, `mailer_templates_${k}_content`]).sort());
+  for (const k of kinds) {
+    const html = cfg[`mailer_templates_${k}_content`];
+    assertMatch(cfg[`mailer_subjects_${k}`], / · /);
+    assertMatch(html, /Kiswahili[\s\S]*English/);
+    assertMatch(html, /#0B4F3E/);
+    assertMatch(html, /\{\{ \.SiteURL \}\}\/brand\/email-logo\.png/);
+    assertMatch(html, k === 'reauthentication' ? /\{\{ \.Token \}\}/ : /href="\{\{ \.ConfirmationURL \}\}"/);
+    if (k === 'email_change') assertMatch(html, /\{\{ \.NewEmail \}\}/);
+    assertEquals(/supabase/i.test(html), false);
+  }
 });
 
 Deno.test('Management API client: project ref, auth header, errors', async () => {

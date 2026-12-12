@@ -16,6 +16,7 @@
 // Only the last four characters of a key ever come back to the browser.
 import { encrypt, mask, newTotpSecret, verifyTotp, type Box } from './crypto.ts';
 import { SMTP_FIELDS, type Mgmt } from './mgmt.ts';
+import { authEmailConfig } from './authEmails.mjs';
 import { GATEWAY_CARD, gatewayHasKeys, PROVIDER_FIELDS, SECRET_NAME, MAX_SECRETS, SMS_GATEWAYS, providers as defaultProviders, type Send, type SmsGateway } from './providers.ts';
 import { gatewayKeys, gatewayName, readState, shouldTakeOver, toTop, writeState } from './smsRouter.ts';
 import { cors, json } from './http.ts';
@@ -146,7 +147,10 @@ export function adminHandler(deps: AdminDeps) {
         if (!Object.keys(patch).length) return reply(400, { error: 'Nothing to save.' });
         await deps.mgmt.patchAuthConfig(patch);
         await deps.store.audit(user!.id, 'update_smtp', patch.smtp_host ?? '');
-        return reply(200, { ok: true });
+        // Branded sign-in emails: Supabase (free plan) only accepts them once SMTP is set, so apply them now.
+        let templates = true;
+        try { await deps.mgmt.patchAuthConfig(authEmailConfig()); } catch { templates = false; }
+        return reply(200, { ok: true, templates });
       }
 
       if (section === 'sms-gateway' && req.method === 'PUT') {
