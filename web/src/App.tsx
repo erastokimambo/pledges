@@ -6,6 +6,7 @@ import { theme } from './theme';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Layout } from './components/Layout';
 import { FeedbackProvider } from './components/feedback';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import Login from './pages/Login';
 import Events from './pages/Events';
 import Contacts from './pages/Contacts';
@@ -25,15 +26,17 @@ import Admin from './pages/Admin';
 import GuestCard from './pages/GuestCard';
 import VerifyEmail from './pages/VerifyEmail';
 import Landing from './site/Landing';
+import Legal from './site/Legal';
 import { isNative } from './native/platform';
 import { IS_ADMIN_HOST, adminBase } from './site/host';
+import { isStaff } from './pages/adminSections';
 
 function Private({ children, admin }: { children: ReactNode; admin?: boolean }) {
   const { user, ready } = useAuth();
   if (!ready) return null;
   if (!user) return <Navigate to="/login" replace />;
   if (!user.verified) return <VerifyEmail />;
-  if (admin && !user.superAdmin) return IS_ADMIN_HOST ? <NotAdmin /> : <Navigate to="/events" replace />;
+  if (admin && !isStaff(user)) return IS_ADMIN_HOST ? <NotAdmin /> : <Navigate to="/events" replace />;
   return children;
 }
 
@@ -62,13 +65,20 @@ function ToAdmin() {
 
 // Public site at /. Signed-in users who open / go straight to their events;
 // /home and /pricing always show the public site.
-function Home() {
+// / is the English page and /sw the Swahili one (each has its own address for search engines).
+function Home({ lang }: { lang: 'en' | 'sw' }) {
   const { user, ready } = useAuth();
-  if (!ready) return null;
-  if (user) return <Navigate to="/events" replace />;
   // The Android app opens straight on sign-in; the marketing page is for the website.
   if (isNative) return <Navigate to="/login" replace />;
-  return <Landing />;
+  if (ready && user) return <Navigate to="/events" replace />;
+  // Someone who picked Swahili before lands on the Swahili page.
+  if (lang === 'en' && savedLang() === 'sw') return <Navigate to="/sw" replace />;
+  // Show the page while sign-in is checked, so the pre-built HTML is not replaced by a blank screen.
+  return <Landing lang={lang} />;
+}
+
+function savedLang(): string | null {
+  try { return localStorage.getItem('epp-lang'); } catch { return null; }
 }
 
 export default function App() {
@@ -76,6 +86,7 @@ export default function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <FeedbackProvider>
+      <ErrorBoundary>
       <AuthProvider>
         <BrowserRouter>
           {IS_ADMIN_HOST ? (
@@ -89,10 +100,14 @@ export default function App() {
             </Routes>
           ) : (
             <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Home lang="en" />} />
+            <Route path="/sw" element={<Home lang="sw" />} />
             <Route path="/home" element={<Landing />} />
             <Route path="/pricing" element={<Landing />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/privacy" element={<Legal page="privacy" />} />
+            <Route path="/terms" element={<Legal page="terms" />} />
+            <Route path="/contact" element={<Legal page="contact" />} />
             <Route path="/c/:code" element={<GuestCard />} />
             <Route element={<Private><Layout /></Private>}>
               <Route path="/events" element={<Events />} />
@@ -122,6 +137,7 @@ export default function App() {
           )}
         </BrowserRouter>
       </AuthProvider>
+      </ErrorBoundary>
       </FeedbackProvider>
     </ThemeProvider>
   );

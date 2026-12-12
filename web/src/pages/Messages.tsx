@@ -124,7 +124,7 @@ export default function Messages() {
             ))}
           </Stack>
           {recipients[0] && (
-            <Box sx={{ bgcolor: '#eef2f7', p: 2, borderRadius: 1 }}>
+            <Box sx={{ bgcolor: 'var(--pl-soft)', p: 2, borderRadius: 1 }}>
               <Typography variant="caption" color="text.secondary">{t('messages.previewFor', { name: recipients[0].c.name })}</Typography>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{fill(recipients[0])}</Typography>
             </Box>

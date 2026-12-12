@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertMatch } from 'jsr:@std/assert@1';
 import { base32Decode, decrypt, encrypt, newTotpSecret, totp, verifyTotp, type Box } from '../_shared/crypto.ts';
 import { mgmtFor, projectRef, type Mgmt } from '../_shared/mgmt.ts';
+import { authEmailConfig } from '../_shared/authEmails.mjs';
 import { sms, nextsms, toMsisdn, hasKeys, type Send } from '../_shared/providers.ts';
 import { channelSettings } from '../_shared/store.ts';
 import { readState, smsRouter } from '../_shared/smsRouter.ts';
@@ -257,10 +258,27 @@ Deno.test('admin SMTP: read without the password, save with a fresh code', async
   assertEquals((await h(req('PUT', '/admin/smtp', { token: 'a', otp: totp(SECRET, now), body: { port: 'abc' } }))).status, 400);
   const ok = await h(req('PUT', '/admin/smtp', { token: 'a', otp: totp(SECRET, now), body: { host: ' smtp.x ', port: '587', pass: 'p', bogus: 'z', user: '' } }));
   assertEquals(ok.status, 200);
-  assertEquals(patches, [{ smtp_host: 'smtp.x', smtp_port: '587', smtp_pass: 'p' }]);
+  assertEquals(await ok.json(), { ok: true, templates: true });
+  assertEquals(patches, [{ smtp_host: 'smtp.x', smtp_port: '587', smtp_pass: 'p' }, authEmailConfig()]);
   assertEquals(audits, ['update_smtp:smtp.x']);
   const none = handler(store, { a: ADMIN });
   assertEquals((await none(req('GET', '/admin/smtp', { token: 'a' }))).status, 503);
+});
+
+Deno.test('sign-in emails: every Supabase kind, bilingual, branded, with its link or code', () => {
+  const cfg = authEmailConfig() as Record<string, string>;
+  const kinds = ['confirmation', 'recovery', 'magic_link', 'email_change', 'invite', 'reauthentication'];
+  assertEquals(Object.keys(cfg).sort(), kinds.flatMap((k) => [`mailer_subjects_${k}`, `mailer_templates_${k}_content`]).sort());
+  for (const k of kinds) {
+    const html = cfg[`mailer_templates_${k}_content`];
+    assertMatch(cfg[`mailer_subjects_${k}`], / · /);
+    assertMatch(html, /Kiswahili[\s\S]*English/);
+    assertMatch(html, /#0B4F3E/);
+    assertMatch(html, /\{\{ \.SiteURL \}\}\/brand\/email-logo\.png/);
+    assertMatch(html, k === 'reauthentication' ? /\{\{ \.Token \}\}/ : /href="\{\{ \.ConfirmationURL \}\}"/);
+    if (k === 'email_change') assertMatch(html, /\{\{ \.NewEmail \}\}/);
+    assertEquals(/supabase/i.test(html), false);
+  }
 });
 
 Deno.test('Management API client: project ref, auth header, errors', async () => {
@@ -363,4 +381,37 @@ Deno.test('admin: a passing Send test takes over from an unproven gateway; a fai
   assertEquals(audits.filter((a) => a.startsWith('auto_switch')), ['auto_switch_sms_gateway:Beem → NextSMS (Send test on NextSMS worked)']);
   const g = await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json();
   assertEquals([g.health.beem.ok, g.health.nextsms.ok], [true, true]);
+});
+
+Deno.test('admin users: super admins set platform roles with a code; owners stay super admin', async () => {
+  const { store, audits } = memoryStore();
+  const roles: Record<string, string[]> = { 'sa-2': ['super_admin'], 'sup-1': ['support'] };
+  const accounts: Record<string, AuthUser> = {
+    [ADMIN.id]: ADMIN,
+    'sa-2': { id: 'sa-2', email: null, phone_confirmed_at: '2026-12-01T00:00:00Z' },
+    'sup-1': { id: 'sup-1', email: 'sup@example.com', email_confirmed_at: '2026-12-01T00:00:00Z' },
+    'u-3': { id: 'u-3', email: 'u3@example.com', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  };
+  store.platformRoles = (id) => Promise.resolve(roles[id] ?? []);
+  store.setPlatformRoles = (id, r) => { roles[id] = r; return Promise.resolve(); };
+  store.userById = (id) => Promise.resolve(accounts[id] ?? null);
+  store.totpSecret = () => Promise.resolve(SECRET);
+  const now = 1_765_000_000_000;
+  const h = handler(store, { a: ADMIN, s: accounts['sa-2'], p: accounts['sup-1'] }, undefined, now);
+  const put = (token: string, id: string, body: unknown, otp = totp(SECRET, now)) => h(req('PUT', `/admin/users/${id}/roles`, { token, otp, body }));
+
+  assertEquals((await put('p', 'u-3', { roles: ['finance'] })).status, 403, 'support cannot change roles');
+  assertEquals((await put('a', 'u-3', { roles: ['finance'] }, '000000')).status, 401, 'needs a code');
+  assertEquals((await put('a', 'u-3', { roles: ['boss'] })).status, 400);
+  assertEquals((await put('a', 'nope', { roles: ['finance'] })).status, 404);
+  assertEquals((await put('s', ADMIN.id, { roles: [] })).status, 409, 'owner stays super admin');
+  const ok = await put('s', 'u-3', { roles: ['finance', 'support', 'finance'] });
+  assertEquals(ok.status, 200, 'super admin by role can set roles');
+  assertEquals(roles['u-3'], ['finance', 'support']);
+  assertEquals((await put('a', 'u-3', { roles: [] })).status, 200);
+  assertEquals(roles['u-3'], []);
+  assertEquals(audits, ['set_roles:u3@example.com: finance, support', 'set_roles:u3@example.com: none']);
+  // A support role does not open the admin API (keys etc.).
+  assertEquals((await h(req('GET', '/admin/integrations', { token: 'p' }))).status, 403);
+  assertEquals((await h(req('GET', '/admin/integrations', { token: 's' }))).status, 200);
 });

@@ -43,11 +43,11 @@ function nextEvening(): string {
 
 /** Colour per meeting status (and for the event day and to-dos), shared by the calendar, its legend and the list. */
 const COLORS = {
-  scheduled: { bg: '#e3eefa', fg: '#1f5f9e' },
-  held: { bg: '#e6f4ec', fg: '#1b7f4b' },
-  cancelled: { bg: '#eef1f4', fg: '#7a8797' },
-  todo: { bg: '#fff4e0', fg: '#8a5300' },
-  event: { bg: '#fbf3d9', fg: '#8a6d12' },
+  scheduled: { bg: 'var(--pl-info-bg)', fg: 'var(--pl-info)' },
+  held: { bg: 'var(--pl-good-bg)', fg: 'var(--pl-good)' },
+  cancelled: { bg: 'var(--pl-muted-bg)', fg: 'var(--pl-muted)' },
+  todo: { bg: 'var(--pl-warn-bg)', fg: 'var(--pl-warn)' },
+  event: { bg: 'var(--pl-gold-bg)', fg: 'var(--pl-gold)' },
 } as const;
 
 const isLink = (v: string) => videoKind(v) !== null;
@@ -92,7 +92,7 @@ function MonthCalendar({ meetings, eventDate, todos, onOpen, onNew, locale }: {
             </Stack>
           ))}
           <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5, fontSize: 12, color: 'text.secondary' }}><Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: COLORS.todo.fg }} />{t('meetings.todo')}</Stack>
-          <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5, fontSize: 12, color: 'text.secondary' }}><Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: '#D4AF37' }} />{t('meetings.eventDay')}</Stack>
+          <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5, fontSize: 12, color: 'text.secondary' }}><Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: 'var(--pl-gold-line)' }} />{t('meetings.eventDay')}</Stack>
         </Stack>
       </Stack>
       <Box role="grid" sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
@@ -104,10 +104,10 @@ function MonthCalendar({ meetings, eventDate, todos, onOpen, onNew, locale }: {
           const isEvent = d === eventDate;
           return (
             <Box key={d} role="gridcell" onClick={() => onNew(d)} title={t('meetings.newOn', { date: formatDate(d) })}
-              sx={{ minHeight: { xs: 64, sm: 96 }, p: 0.5, borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'divider', cursor: 'pointer', bgcolor: inMonth ? undefined : '#fafbfc', '&:hover': { bgcolor: 'action.hover' }, display: 'flex', flexDirection: 'column', gap: 0.25, minWidth: 0 }}>
+              sx={{ minHeight: { xs: 64, sm: 96 }, p: 0.5, borderRight: '1px solid', borderBottom: '1px solid', borderColor: 'divider', cursor: 'pointer', bgcolor: inMonth ? undefined : 'var(--pl-dim)', '&:hover': { bgcolor: 'action.hover' }, display: 'flex', flexDirection: 'column', gap: 0.25, minWidth: 0 }}>
               <Typography component="span" sx={{ fontSize: 12, fontWeight: d === today ? 700 : 400, color: inMonth ? 'text.primary' : 'text.disabled', alignSelf: 'flex-start',
-                ...(d === today ? { bgcolor: 'primary.main', color: '#fff', borderRadius: 999, px: 0.75 } : { px: 0.5 }) }}>{Number(d.slice(8))}</Typography>
-              {isEvent && <Box sx={{ ...pill(COLORS.event), borderLeft: '3px solid #D4AF37' }}>★ {t('meetings.eventDay')}</Box>}
+                ...(d === today ? { bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 999, px: 0.75 } : { px: 0.5 }) }}>{Number(d.slice(8))}</Typography>
+              {isEvent && <Box sx={{ ...pill(COLORS.event), borderLeft: '3px solid var(--pl-gold-line)' }}>★ {t('meetings.eventDay')}</Box>}
               {list.slice(0, 3).map((m) => (
                 <Tooltip key={m.id} title={`${time(m.startsAt)} ${m.title}${m.place ? ` · ${m.place}` : ''}`}>
                   <ButtonBase onClick={(e) => { e.stopPropagation(); onOpen(m); }} sx={{ ...pill(COLORS[m.status]), textDecoration: m.status === 'cancelled' ? 'line-through' : undefined }}>

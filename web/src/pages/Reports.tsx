@@ -38,14 +38,18 @@ import { formatDate } from '../domain/dates';
 import { buildReport } from '../domain/report';
 import { Locked, useUpgrade } from '../components/Upgrade';
 import { usePlan } from '../site/pricing';
+import { deliveryByContact, eventSteps, guestActivity, guestStats } from '../domain/guests';
+import { EventStepsList, GuestActivityList, InvitationRings } from '../components/GuestOverview';
+import TimelineOutlined from '@mui/icons-material/TimelineOutlined';
+import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlined';
 
 // One colour per pledge status, the same as the status pills elsewhere.
-const STATUS_COLORS = { paid: '#1b7f4b', part_paid: '#d99a2b', pledged: '#b8c2cf', overpaid: '#8a5300' } as const;
+const STATUS_COLORS = { paid: 'var(--pl-good)', part_paid: 'var(--pl-amber)', pledged: 'var(--pl-pledged)', overpaid: 'var(--pl-warn)' } as const;
 const ORDER = ['paid', 'part_paid', 'pledged', 'overpaid'] as const;
 
 
 const RISK_COLORS: Record<Risk, { bg: string; fg: string }> = {
-  high: { bg: '#fdecea', fg: '#b3261e' }, medium: { bg: '#fff4e0', fg: '#8a5300' }, low: { bg: '#eef1f4', fg: '#5b6b80' },
+  high: { bg: 'var(--pl-bad-bg)', fg: 'var(--pl-bad)' }, medium: { bg: 'var(--pl-warn-bg)', fg: 'var(--pl-warn)' }, low: { bg: 'var(--pl-muted-bg)', fg: 'var(--pl-muted)' },
 };
 function RiskChip({ risk }: { risk: Risk }) {
   const { t } = useTranslation();
@@ -53,9 +57,9 @@ function RiskChip({ risk }: { risk: Risk }) {
   return <Box sx={{ bgcolor: c.bg, color: c.fg, borderRadius: 1, px: 1, py: 0.25, fontSize: 12, fontWeight: 600, minWidth: 64, textAlign: 'center', flexShrink: 0 }}>{t(`plan.risk.${risk}`)}</Box>;
 }
 
-function Card({ title, icon, accent = 'green', hint, children, action, breakable }: { title: string; icon: React.ReactNode; accent?: 'green' | 'gold' | 'rose'; hint?: string; children: React.ReactNode; action?: React.ReactNode; breakable?: boolean }) {
+function Card({ title, icon, accent = 'green', hint, children, action, breakable, wide }: { title: string; icon: React.ReactNode; accent?: 'green' | 'gold' | 'rose'; hint?: string; children: React.ReactNode; action?: React.ReactNode; breakable?: boolean; wide?: boolean }) {
   return (
-    <Paper component="article" className="report-card report-section" data-accent={accent} sx={{ breakInside: breakable ? 'auto' : 'avoid' }}>
+    <Paper component="article" className="report-card report-section" data-accent={accent} sx={{ breakInside: breakable ? 'auto' : 'avoid', ...(wide ? { gridColumn: '1 / -1' } : {}) }}>
       <header className="report-card-header">
         <div className="report-card-heading">
           <span className="report-card-icon" aria-hidden="true">{icon}</span>
@@ -75,7 +79,7 @@ function Card({ title, icon, accent = 'green', hint, children, action, breakable
 function Bar({ value, max, color, back }: { value: number; max: number; color: string; back?: number }) {
   const pct = (n: number) => `${max > 0 ? Math.min(100, (n / max) * 100) : 0}%`;
   return (
-    <Box sx={{ position: 'relative', height: 8, borderRadius: 4, bgcolor: '#eef1f5', overflow: 'hidden' }}>
+    <Box sx={{ position: 'relative', height: 8, borderRadius: 4, bgcolor: 'var(--pl-track)', overflow: 'hidden' }}>
       {back != null && <Box sx={{ position: 'absolute', inset: 0, width: pct(back), bgcolor: color, opacity: 0.25 }} />}
       <Box sx={{ position: 'absolute', inset: 0, width: pct(value), bgcolor: color, borderRadius: 4 }} />
     </Box>
@@ -137,8 +141,12 @@ function PrintHeader({ name, when, printedBy }: { name: string; when: string; pr
 
 export default function Reports() {
   const { t, i18n } = useTranslation();
-  const { eventId, event, totals, pledges, payments, contactById, paid, budget, cards } = useEventData();
+  const { eventId, event, totals, pledges, payments, contacts, contactById, paid, budget, cards } = useEventData();
   const { rows: meetings } = useCollection('meetings', eventId);
+  const { rows: messages } = useCollection('messages', eventId);
+  const gStats = useMemo(() => guestStats(cards), [cards]);
+  const activity = useMemo(() => guestActivity(cards, 8), [cards]);
+  const steps = useMemo(() => eventSteps({ contacts, cards, delivery: deliveryByContact(messages, cards) }), [contacts, cards, messages]);
   const toReview = payments.filter((p) => p.status !== 'matched').length;
   const [edit, setEdit] = useState<Partial<BudgetItemDoc> | null>(null);
   const [paying, setPaying] = useState<BudgetItemDoc | null>(null);
@@ -231,15 +239,15 @@ export default function Reports() {
       {/* Countdown and three headline progress bars. */}
       <Paper className="report-progress" sx={{ p: { xs: 2, sm: 3 }, mb: 2, display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: { xs: 2, md: 4 }, alignItems: { lg: 'center' }, breakInside: 'avoid', '@media print': { flexDirection: 'row', alignItems: 'center', gap: 4 } }}>
         <Box className="report-countdown">
-          <Typography sx={{ fontSize: { xs: 34, sm: 44 }, fontFamily: 'Georgia, serif', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: plan.daysLeft !== null && plan.daysLeft <= 14 && plan.daysLeft >= 0 ? '#b3261e' : 'primary.main' }}>
+          <Typography sx={{ fontSize: { xs: 34, sm: 44 }, fontFamily: 'Georgia, serif', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: plan.daysLeft !== null && plan.daysLeft <= 14 && plan.daysLeft >= 0 ? 'var(--pl-bad)' : 'primary.main' }}>
             {plan.daysLeft === null ? '—' : plan.daysLeft === 0 ? t('plan.today') : plan.daysLeft > 0 ? t('plan.daysToGo', { count: plan.daysLeft }) : t('plan.past', { count: -plan.daysLeft })}
           </Typography>
         </Box>
         <Box sx={{ flex: 1, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 2, '@media print': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } }}>
           {([
-            [t('plan.moneyVsBudget'), totals.collected, Math.max(1, totals.budget), `${money(totals.collected)} / ${money(totals.budget)}`, '#1b7f4b'],
-            [t('plan.essentials'), plan.essentials.booked, plan.essentials.total, `${plan.essentials.booked} / ${plan.essentials.total}`, '#1f5f9e'],
-            [t('plan.tasks'), plan.committee.done, Math.max(1, plan.committee.total), `${plan.committee.done} / ${plan.committee.total}`, '#8a6d12'],
+            [t('plan.moneyVsBudget'), totals.collected, Math.max(1, totals.budget), `${money(totals.collected)} / ${money(totals.budget)}`, 'var(--pl-good)'],
+            [t('plan.essentials'), plan.essentials.booked, plan.essentials.total, `${plan.essentials.booked} / ${plan.essentials.total}`, 'var(--pl-info)'],
+            [t('plan.tasks'), plan.committee.done, Math.max(1, plan.committee.total), `${plan.committee.done} / ${plan.committee.total}`, 'var(--pl-gold)'],
           ] as const).map(([label, v, max, text, color]) => (
             <Box key={label} className="report-progress-item">
               <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5, gap: 1 }}>
@@ -255,10 +263,10 @@ export default function Reports() {
 
       <div className="report-metrics">
         <Kpi label={t('totals.pledged')} value={money(totals.pledged)} sub={t('report.people', { count: r.people })} />
-        <Kpi label={t('report.collected')} value={money(totals.collected)} sub={t('report.ofPledged', { pct })} tone="#1b7f4b" />
-        <Kpi label={t('report.outstanding')} value={money(totals.outstanding)} tone={totals.outstanding > 0 ? '#8a5300' : undefined} />
+        <Kpi label={t('report.collected')} value={money(totals.collected)} sub={t('report.ofPledged', { pct })} tone="var(--pl-good)" />
+        <Kpi label={t('report.outstanding')} value={money(totals.outstanding)} tone={totals.outstanding > 0 ? 'var(--pl-warn)' : undefined} />
         <Kpi label={t('report.spent')} value={money(totals.spent)} sub={totals.hostPaid ? t('budget.ofWhichHost', { amount: money(totals.hostPaid) }) : undefined} />
-        <Kpi label={t('report.cash')} value={money(totals.cash)} sub={t('report.cashHint')} tone={totals.cash < 0 ? '#b3261e' : undefined} />
+        <Kpi label={t('report.cash')} value={money(totals.cash)} sub={t('report.cashHint')} tone={totals.cash < 0 ? 'var(--pl-bad)' : undefined} />
       </div>
 
       {/* Risks, highest first, each with a way to go and fix it. */}
@@ -312,7 +320,7 @@ export default function Reports() {
                       <td className="r">{money(a.item.agreedAmount)}</td>
                       <td className="r">{money(a.item.paidAmount)}</td>
                       <td className="r" style={{ fontWeight: a.balance ? 600 : 400 }}>{money(a.balance)}</td>
-                      <td>{a.item.balanceDueOn ? <>{date(a.item.balanceDueOn)}{a.balance > 0 && a.daysToDue !== null && <Box sx={{ fontSize: 12, color: a.daysToDue < 0 ? '#b3261e' : a.daysToDue <= 14 ? '#8a5300' : 'text.secondary' }}>{a.daysToDue === 0 ? t('plan.dueToday') : a.daysToDue > 0 ? t('plan.dueIn', { count: a.daysToDue }) : t('plan.late', { count: -a.daysToDue })}</Box>}</> : '—'}</td>
+                      <td>{a.item.balanceDueOn ? <>{date(a.item.balanceDueOn)}{a.balance > 0 && a.daysToDue !== null && <Box sx={{ fontSize: 12, color: a.daysToDue < 0 ? 'var(--pl-bad)' : a.daysToDue <= 14 ? 'var(--pl-warn)' : 'text.secondary' }}>{a.daysToDue === 0 ? t('plan.dueToday') : a.daysToDue > 0 ? t('plan.dueIn', { count: a.daysToDue }) : t('plan.late', { count: -a.daysToDue })}</Box>}</> : '—'}</td>
                       <td><StatusChip status={a.state === 'paid' ? 'paid' : a.state === 'overdue' ? 'unmatched' : a.state === 'deposit' ? 'part_paid' : 'pledged'} label={t(`plan.state.${a.state}`)} /></td>
                       <Box component="td" sx={{ displayPrint: 'none', width: 40 }}>
                         <Tooltip title={t('plan.update')}>
@@ -332,7 +340,7 @@ export default function Reports() {
       <Box className="report-details" sx={{ display: 'grid', gap: 2, mb: 3, '@media print': { gridTemplateColumns: '1fr 1fr', gap: 1.5 } }}>
         {/* Where the pledges stand: one bar split by status, then a line per status. */}
         <Card title={t('report.progress')} icon={<DonutLargeOutlined />} accent="green">
-          <Box sx={{ display: 'flex', height: 14, borderRadius: 7, overflow: 'hidden', bgcolor: '#eef1f5', mb: 2 }}>
+          <Box sx={{ display: 'flex', height: 14, borderRadius: 7, overflow: 'hidden', bgcolor: 'var(--pl-track)', mb: 2 }}>
             {ORDER.map((k) => r.status[k].pledged > 0 && (
               <Tooltip key={k} title={`${t(`report.status.${k}`)}: ${money(r.status[k].pledged)}`}>
                 <Box sx={{ width: `${(r.status[k].pledged / Math.max(1, totals.pledged)) * 100}%`, bgcolor: STATUS_COLORS[k] }} />
@@ -362,7 +370,7 @@ export default function Reports() {
                     <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.contact?.name ?? '—'}</Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>{t('report.collectedOf', { paid: money(b.paid), pledged: money(b.pledge.amount) })}</Typography>
                   </Box>
-                  <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: '#8a5300', whiteSpace: 'nowrap' }}>{money(b.balance)}</Typography>
+                  <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: 'var(--pl-warn)', whiteSpace: 'nowrap' }}>{money(b.balance)}</Typography>
                   <Box sx={{ displayPrint: 'none', '& .MuiIconButton-root': { width: 32, height: 32, minWidth: 32, minHeight: 32 } }}>
                     {b.contact && <ContactActions phone={b.contact.phone} name={b.contact.name} />}
                   </Box>
@@ -381,7 +389,7 @@ export default function Reports() {
                   <Typography variant="body2">{t(`groups.${g.group}`, { defaultValue: g.group })} <Box component="span" sx={{ color: 'text.secondary' }}>· {t('report.people', { count: g.people })}</Box></Typography>
                   <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{t('report.collectedOf', { paid: money(g.paid), pledged: money(g.pledged) })}</Typography>
                 </Stack>
-                <Bar value={g.paid} back={g.pledged} max={maxGroup} color="#1b7f4b" />
+                <Bar value={g.paid} back={g.pledged} max={maxGroup} color="var(--pl-good)" />
               </Box>
             ))}
           </Stack>
@@ -412,7 +420,7 @@ export default function Reports() {
                       </Tooltip>
                     </Stack>
                   </Stack>
-                  <Bar value={b.paid} back={b.agreed} max={maxBudget} color="#1f5f9e" />
+                  <Bar value={b.paid} back={b.agreed} max={maxBudget} color="var(--pl-info)" />
                 </Box>
                 );
               })}
@@ -422,8 +430,8 @@ export default function Reports() {
 
         {/* Committee: tasks and meetings. */}
         <Card title={t('plan.committee')} icon={<ChecklistOutlined />} accent="gold" action={<Button size="small" component={RouterLink} to={`/e/${eventId}/meetings`} sx={{ displayPrint: 'none' }}>{t('plan.open')}</Button>}>
-          <Typography variant="body2" sx={{ mb: 0.5 }}>{t('plan.tasksOf', { done: plan.committee.done, total: plan.committee.total })}{plan.committee.late > 0 && <Box component="span" sx={{ color: '#b3261e' }}> · {t('plan.lateTasks', { n: plan.committee.late })}</Box>}</Typography>
-          <Bar value={plan.committee.done} max={Math.max(1, plan.committee.total)} color="#8a6d12" />
+          <Typography variant="body2" sx={{ mb: 0.5 }}>{t('plan.tasksOf', { done: plan.committee.done, total: plan.committee.total })}{plan.committee.late > 0 && <Box component="span" sx={{ color: 'var(--pl-bad)' }}> · {t('plan.lateTasks', { n: plan.committee.late })}</Box>}</Typography>
+          <Bar value={plan.committee.done} max={Math.max(1, plan.committee.total)} color="var(--pl-gold)" />
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 6rem), 1fr))', gap: 1, mt: 2 }}>
             {([
               [t('plan.meetingsHeld'), String(plan.committee.meetingsHeld)],
@@ -441,19 +449,17 @@ export default function Reports() {
         {/* The agreed theme: colours, dress code, style. */}
         <ThemeSummary />
 
-        {/* Guests: cards, RSVPs and who came. */}
-        <Card title={t('report.guests')} icon={<ConfirmationNumberOutlined />} accent="green" action={<Button size="small" variant="outlined" component={RouterLink} to={`/e/${eventId}/messages?preset=rsvp`} disabled={!r.guests.pending} sx={{ displayPrint: 'none' }}>{t('report.sendReminder')}</Button>}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 6rem), 1fr))', gap: 1 }}>
-            {([
-              ['cards', r.guests.cards], ['expected', r.guests.people], ['checkedIn', r.guests.checkedIn],
-              ['rsvpYes', r.guests.yes], ['rsvpNo', r.guests.no], ['rsvpPending', r.guests.pending],
-            ] as const).map(([k, v]) => (
-              <Box key={k} className="report-tile">
-                <Typography variant="h6" sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>{v}</Typography>
-                <Typography variant="caption" color="text.secondary">{t(`report.${k}`)}</Typography>
-              </Box>
-            ))}
-          </Box>
+        {/* Guests: cards opened, answers and who came, each with a way to the list behind it. */}
+        <Card wide title={t('report.guests')} icon={<ConfirmationNumberOutlined />} accent="green" hint={t('guests.ringsHint', { cards: gStats.cards, people: gStats.people })} action={<Button size="small" variant="outlined" component={RouterLink} to={`/e/${eventId}/messages?preset=rsvp`} disabled={!r.guests.pending} sx={{ displayPrint: 'none' }}>{t('report.sendReminder')}</Button>}>
+          <InvitationRings eventId={eventId} s={gStats} />
+        </Card>
+
+        {/* Guest steps from list to door, and what guests did last. */}
+        <Card title={t('guests.stepsTitle')} icon={<PlaylistAddCheckOutlined />} accent="gold" hint={t('guests.stepsOf', { done: steps.filter((x) => x.done).length, total: steps.length })}>
+          <EventStepsList eventId={eventId} steps={steps} />
+        </Card>
+        <Card title={t('guests.activityTitle')} icon={<TimelineOutlined />} accent="green" hint={t('guests.activityHint')}>
+          <GuestActivityList items={activity} />
         </Card>
       </Box>
       {!limits.export && <Box className="report-export-gate" sx={{ displayPrint: 'none' }}><Locked gate="export" onUpgrade={() => up.upgrade('export')} /></Box>}

@@ -1,0 +1,8 @@
+# Only the public pages (/ and /sw) belong in search results. Every other address
+# (the signed-in app, sign-in, guest cards, unknown paths) is marked noindex.
+/*
+  X-Robots-Tag: noindex
+/
+  ! X-Robots-Tag
+/sw
+  ! X-Robots-Tag

@@ -54,7 +54,7 @@ export function ActionButton({ run, kind, busyLabel, children, disabled, ...rest
         if (busy) return;
         if (!fb.online()) { shake(ref.current); return; }
         setBusy(true);
-        try { await run(); } catch (e) { fb.fail(e); } finally { if (live.current) setBusy(false); }
+        try { await run(); } catch (e) { fb.fail(e, ref.current?.textContent?.trim() || undefined); } finally { if (live.current) setBusy(false); }
       }}
       startIcon={busy ? <CircularProgress size={16} color="inherit" /> : rest.startIcon}
     >

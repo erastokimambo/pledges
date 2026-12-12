@@ -8,10 +8,17 @@
 //     page's email settings), SEND_SMS_HOOK_SECRETS (created with the hook)
 //   - Auth: Site URL and redirect URLs, phone sign-in on, 6-digit codes valid 10 minutes,
 //     Send SMS hook -> the send-sms function (texts codes through Beem)
+//   - passkeys (Face ID / fingerprint sign-in): on, for the website's domain (PASSKEY_RP_ID, default the live
+//     pages.dev address). The domain is kept once set: changing it makes every saved passkey stop working, so
+//     only set PASSKEY_RP_ID on purpose (e.g. when moving to michango.co.tz) and tell people to add passkeys again.
 //   - bulk sending: SEND_MESSAGES_SECRET plus the two Vault secrets the every-minute pg_cron job reads
 //     (send_messages_url, send_messages_secret); made together, only when one of them is missing
+//   - sign-in emails (confirm, reset password, magic link, email change, invite, code): Michango-branded,
+//     Swahili + English (supabase/functions/_shared/authEmails.mjs). On the free plan Supabase only takes them
+//     once custom SMTP is set, so a refusal is a warning, not a failure; the Super admin SMTP save applies them too.
 // Email sending (SMTP) is left alone: it is set on the Super admin page.
 import crypto from 'node:crypto';
+import { authEmailConfig } from '../functions/_shared/authEmails.mjs';
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 const ref = process.env.PROJECT_REF;
@@ -81,4 +88,30 @@ await api('POST', '/secrets', set);
 console.log(`Function secrets set: ${set.map((s) => s.name).join(', ')}`);
 await api('PATCH', '/config/auth', patch);
 console.log(`Auth: site ${SITE}, phone sign-in on, codes 6 digits / 10 min, SMS hook -> send-sms.`);
+
+// Passkeys are a Supabase beta: a failure here is reported but doesn't fail the deploy.
+try {
+  const rp = process.env.PASSKEY_RP_ID || auth.webauthn_rp_id || 'pledges-8xs.pages.dev';
+  const fits = (o) => { try { const h = new URL(o).hostname; return h === rp || h.endsWith(`.${rp}`); } catch { return false; } };
+  const wanted = [`https://${rp}`, ...(rp === 'pledges-8xs.pages.dev' ? ['https://supabase-preview.pledges-8xs.pages.dev'] : []),
+    ...(process.env.PASSKEY_ORIGINS ?? '').split(','), ...String(auth.webauthn_rp_origins ?? '').split(',')];
+  const origins = [...new Set(wanted.map((o) => o.trim().replace(/\/$/, '')).filter(fits))].slice(0, 5);
+  await api('PATCH', '/config/auth', {
+    passkey_enabled: true,
+    webauthn_rp_display_name: 'Michango',
+    webauthn_rp_id: rp,
+    webauthn_rp_origins: origins.join(','),
+  });
+  console.log(`Passkeys: on for ${rp} (${origins.join(', ')}).`);
+} catch (e) {
+  console.log(`::warning::Passkeys not switched on: ${e.message}`);
+}
 console.log(auth.smtp_host ? `Email sending: ${auth.smtp_host}` : 'Email sending: not set yet. Enter it on the Super admin page (Email sending).');
+
+try {
+  await api('PATCH', '/config/auth', authEmailConfig());
+  console.log('Sign-in emails: Michango templates (Swahili + English) set.');
+} catch (e) {
+  const why = auth.smtp_host ? e.message : 'Supabase only accepts custom email templates once email sending (SMTP) is set up';
+  console.log(`::warning::Sign-in emails not branded yet: ${why}. Saving SMTP on the Super admin page applies them.`);
+}

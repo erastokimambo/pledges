@@ -2,6 +2,12 @@
 // so the public site can change without touching app strings.
 
 const en = {
+  // Search results and link previews (WhatsApp, Facebook). Title about 60 characters, description about 155.
+  meta: {
+    title: 'Michango: pledges and contributions app for wedding committees',
+    description: 'Track pledges, match M-Pesa and mobile-money payments, send invitation cards and SMS reminders, and keep the budget for wedding and send-off committees in Tanzania. Start free.',
+    locale: 'en_TZ',
+  },
   nav: { features: 'Features', how: 'How it works', pricing: 'Pricing', faq: 'Questions', signin: 'Sign in', start: 'Get started', openApp: 'Open my events' },
   hero: {
     eyebrow: 'For wedding, send-off and event committees in Tanzania',
@@ -53,6 +59,11 @@ const en = {
 };
 
 const sw: typeof en = {
+  meta: {
+    title: 'Michango: ahadi na michango ya harusi kwa kamati, Tanzania',
+    description: 'Fuatilia ahadi, tambua malipo ya M-Pesa na simu, tuma kadi za mwaliko na vikumbusho vya SMS, na panga bajeti ya kamati ya harusi au send-off. Anza bure.',
+    locale: 'sw_TZ',
+  },
   nav: { features: 'Huduma', how: 'Inavyofanya kazi', pricing: 'Bei', faq: 'Maswali', signin: 'Ingia', start: 'Anza sasa', openApp: 'Fungua shughuli zangu' },
   hero: {
     eyebrow: 'Kwa kamati za harusi, send-off na shughuli nyingine Tanzania',

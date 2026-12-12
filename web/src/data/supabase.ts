@@ -10,7 +10,7 @@ import { NotEnoughCredits } from '../domain/messages';
 export const TABLE: Record<CollectionName, string> = {
   events: 'events', members: 'members', contacts: 'contacts', pledges: 'pledges', payments: 'payments',
   budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit', orders: 'orders', meetings: 'meetings', thankYouPlans: 'thank_you_plans',
-  moneyIn: 'money_in', vendorPayments: 'vendor_payments',
+  moneyIn: 'money_in', vendorPayments: 'vendor_payments', autoMessages: 'auto_messages',
 };
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
@@ -138,9 +138,23 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       return row ? fromRow<CollectionMap['cards']>(row) : null;
     },
 
+    async openCard(code) {
+      const { data, error } = await sb.rpc('open_card', { card_code: code });
+      fail(error);
+      const row = Array.isArray(data) ? data[0] : data;
+      return row ? fromRow<CollectionMap['cards']>(row) : null;
+    },
+
     async rsvp(code, answer) {
       const { error } = await sb.rpc('rsvp', { card_code: code, answer });
       fail(error);
+    },
+
+    async sendSummaryNow(eventId) {
+      const { data, error } = await sb.rpc('send_summary_now', { p_event_id: eventId });
+      if (error?.message === 'insufficient_credits') throw new NotEnoughCredits('sms', 1, 0);
+      fail(error);
+      return String(data ?? '');
     },
 
     async getSetting<T>(key: string) {
@@ -202,7 +216,7 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
     async requestOrder(o) {
       const { data, error } = await sb.rpc('request_order', {
         event_id: o.eventId, kind: o.kind, plan: o.plan ?? null, sms: o.sms ?? null,
-        method: o.method, payer_phone: o.payerPhone, reference: o.reference,
+        method: o.method, payer_phone: o.payerPhone, reference: o.reference, brief: o.brief ?? null,
       });
       fail(error);
       const row = Array.isArray(data) ? data[0] : data;

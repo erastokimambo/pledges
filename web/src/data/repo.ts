@@ -24,8 +24,12 @@ export interface DataStore {
   removeWhere<K extends CollectionName>(coll: K, eventId: ID, field: keyof CollectionMap[K], value: unknown): Promise<number>;
   /** Public lookup for the guest card page (no sign-in). The card's document id is its code. */
   findCardByCode(code: string): Promise<CollectionMap['cards'] | null>;
+  /** The guest card page opening a card: like findCardByCode, but records that the guest opened it. */
+  openCard?(code: string): Promise<CollectionMap['cards'] | null>;
   /** Public RSVP from the guest card page. */
-  rsvp(code: string, answer: 'yes' | 'no'): Promise<void>;
+  rsvp(code: string, answer: 'yes' | 'no' | 'maybe'): Promise<void>;
+  /** Queue a test of the daily summary to the event's chosen phone now. Returns the text. */
+  sendSummaryNow?(eventId: ID): Promise<string>;
   /** Site-wide settings such as public pricing: anyone can read, only super admins can write. */
   getSetting?<T>(key: string): Promise<T | null>;
   setSetting?<T extends object>(key: string, value: T): Promise<void>;
@@ -44,7 +48,7 @@ export interface DataStore {
   sendThankYousNow?(eventId: ID): Promise<{ queued: number; status: 'waiting' | 'no_credits' | 'done'; note: string }>;
 
   // Plans and payments to the platform. Not on the retiring Firestore backend; the UI hides them there.
-  /** Committee: record a payment to the platform's Lipa number for an upgrade or SMS bundle. */
+  /** Committee: record a payment to the platform's Lipa number for an upgrade, SMS bundle or card design. */
   requestOrder?(o: OrderRequest): Promise<CollectionMap['orders']>;
   /** Super admin: every order, newest first (pending ones when onlyPending). */
   listOrders?(onlyPending?: boolean): Promise<CollectionMap['orders'][]>;
@@ -64,9 +68,11 @@ export interface CheckInResult {
 
 export interface OrderRequest {
   eventId: ID;
-  kind: 'plan' | 'sms';
+  kind: 'plan' | 'sms' | 'design';
   plan?: 'event' | 'plus';
   sms?: number;
+  /** Card design orders: what the card should look like. */
+  brief?: string;
   method: PaymentMethod;
   payerPhone: string;
   reference: string;

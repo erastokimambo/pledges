@@ -87,3 +87,22 @@ export async function signInWithPassword(config: SupabaseConfig, email: string, 
   if (error) throw new Error(error.code === 'email_not_confirmed' ? 'Confirm your email address first (check your inbox), as the web app requires.' : 'Wrong email or password.');
   return contextFor(client, config, env);
 }
+
+/**
+ * Hosted on Cloudflare: a client that sends the person's own access token on every call (Row-Level Security
+ * applies) and never refreshes or stores it. The OAuth grant holds the session and refreshes it.
+ */
+export async function contextForToken(config: SupabaseConfig, accessToken: string, appUrl: string): Promise<Ctx> {
+  const client = createClient(config.url, config.anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+  const { data, error } = await client.auth.getUser(accessToken);
+  if (error || !data.user) throw new Error('Not signed in');
+  return {
+    store: createSupabaseStore(client as unknown as Parameters<typeof createSupabaseStore>[0]),
+    user: userOf(data.user),
+    appUrl,
+    api: makeApi(`${config.url}/functions/v1`, async () => accessToken),
+  };
+}

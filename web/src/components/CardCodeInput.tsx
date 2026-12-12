@@ -44,7 +44,7 @@ export function CardCodeInput({ value, onChange, onComplete, error, label, disab
       fontSize: { xs: 20, sm: 24 }, fontWeight: 600, fontFamily: 'monospace',
       border: 1.5, borderStyle: 'solid',
       borderColor: error ? 'error.main' : i === active && !disabled ? 'primary.main' : 'divider',
-      bgcolor: error ? 'rgba(211,47,47,0.04)' : disabled ? 'action.hover' : 'background.paper',
+      bgcolor: error ? 'var(--pl-bad-bg)' : disabled ? 'action.hover' : 'background.paper',
       transition: 'border-color 120ms',
     }}>{value[i] ?? ''}</Box>
   );

@@ -13,7 +13,7 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import { useTranslation } from 'react-i18next';
 import { store } from '../data';
-import { DEFAULT_PRICING, PRICING_KEY, type PayTo, type Plan, type Pricing } from '../site/pricing';
+import { DEFAULT_CARD_DESIGN_PRICE, DEFAULT_PRICING, PRICING_KEY, cardDesignPrice, type PayTo, type Plan, type Pricing } from '../site/pricing';
 import { DEFAULT_LIMITS, limitsFor, type PlanLimits } from '../domain/plans';
 import type { PaymentMethod, PlanId } from '../domain/types';
 
@@ -62,6 +62,9 @@ export default function AdminPricing() {
   const [bundles, setBundles] = useState(DEFAULT_PRICING.smsBundles);
   const [draftNote, setDraftNote] = useState(DEFAULT_PRICING.draftNote);
   const [payTo, setPayTo] = useState<PayTo[]>(DEFAULT_PRICING.payTo ?? []);
+  const [cardDesign, setCardDesign] = useState(DEFAULT_CARD_DESIGN_PRICE);
+  // Keys this editor does not show (e.g. whatsappRate) are kept when saving.
+  const [rest, setRest] = useState<Partial<Pricing>>({});
   const [saved, setSaved] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ sev: 'success' | 'error'; text: string } | null>(null);
@@ -80,6 +83,8 @@ export default function AdminPricing() {
       setBundles(has ? (p!.smsBundles ?? []) : DEFAULT_PRICING.smsBundles);
       setDraftNote(has ? !!p!.draftNote : DEFAULT_PRICING.draftNote);
       setPayTo(has ? (p!.payTo ?? []) : (DEFAULT_PRICING.payTo ?? []));
+      setCardDesign(has ? cardDesignPrice(p!) : DEFAULT_CARD_DESIGN_PRICE);
+      setRest(has ? p! : {});
     } catch (e) {
       setSaved(false);
       setMsg({ sev: 'error', text: t('admin.pricing.loadFailed', { error: (e as Error).message }) });
@@ -103,6 +108,7 @@ export default function AdminPricing() {
   const changeBundles = touch(setBundles);
   const changePayTo = touch(setPayTo);
   const changeDraftNote = touch(setDraftNote);
+  const changeCardDesign = touch(setCardDesign);
   const setPlan = (i: number, patch: Partial<Plan>) =>
     changePlans(plans.map((d, j) => (j === i ? { ...d, plan: { ...d.plan, ...patch } } : d)));
   const setText = (i: number, key: 'featuresEn' | 'featuresSw', v: string) =>
@@ -122,6 +128,8 @@ export default function AdminPricing() {
     setBusy(true);
     try {
       const value: Pricing = {
+        ...rest,
+        cardDesign,
         plans: plans.map(fromDraft),
         smsBundles: bundles.filter((b) => b.sms > 0).sort((a, b) => a.sms - b.sms),
         draftNote,
@@ -206,9 +214,9 @@ export default function AdminPricing() {
               return (
                 <Card key={p.plan.id} variant="outlined" sx={{
                   display: 'grid', gridTemplateRows: 'subgrid', gridRow: `span ${PLAN_ROWS}`, mb: 2, borderRadius: 2, minWidth: 0,
-                  borderStyle: hidden ? 'dashed' : 'solid', bgcolor: hidden ? '#fafbfc' : 'background.paper',
+                  borderStyle: hidden ? 'dashed' : 'solid', bgcolor: hidden ? 'var(--pl-dim)' : 'background.paper',
                   borderColor: p.plan.highlight ? 'primary.main' : 'divider',
-                  boxShadow: p.plan.highlight ? (th) => `0 0 0 1px ${th.palette.primary.main}` : 'none',
+                  boxShadow: p.plan.highlight ? (th) => `0 0 0 1px ${(th.vars ?? th).palette.primary.main}` : 'none',
                 }}>
                   <CardActionArea onClick={() => setEditing(i)} aria-label={`${t('admin.pricing.editPlan')}: ${planName(p.plan)}`}
                     sx={{
@@ -391,6 +399,13 @@ export default function AdminPricing() {
             )}
             <Button sx={{ mt: 2 }} startIcon={<AddRoundedIcon />} onClick={() => changePayTo([...payTo, { method: 'mpesa', number: '', name: '' }])}>{t('admin.pricing.addPayNumber')}</Button>
           </Box>
+        ))}
+
+        {/* Card design: one fee for our designer to make an event's invitation card */}
+        {section('prices-design', t('admin.pricing.designTitle'), t('admin.pricing.designHelp'), (
+          <TextField label={t('admin.pricing.priceTzs')} value={fmt(cardDesign)} sx={{ maxWidth: 220 }}
+            slotProps={{ htmlInput: { inputMode: 'numeric', ...numeric } }}
+            onChange={(e) => changeCardDesign(num(e.target.value))} />
         ))}
       </Box>
 

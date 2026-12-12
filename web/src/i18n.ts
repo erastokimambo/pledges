@@ -2,6 +2,10 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import * as eventDay from './locales/eventDay';
 import * as ui from './locales/ui';
+import * as errors from './locales/errors';
+import * as users from './locales/users';
+import * as guests from './locales/guests';
+import * as cardDesign from './locales/cardDesign';
 
 // English is the default while building; switch DEFAULT_LANG to 'sw' at launch.
 // Swahili wording should be reviewed by the client before launch.
@@ -115,8 +119,10 @@ const en = {
   },
   importer: {
     steps: { upload: 'Upload', match: 'Match columns', preview: 'Preview', done: 'Done' },
-    xlsx: 'Save the Excel sheet as CSV first (File → Save As → CSV), then upload it.', noRows: 'No rows found in that file.',
-    choose: 'Choose a CSV or vCard (.vcf) file', notSure: 'Not sure of the columns?', template: 'Download the template',
+    xls: 'This is the old Excel format (.xls). In Excel choose File → Save As → Excel Workbook (.xlsx), or CSV, then upload it.',
+    xlsxBad: 'We could not read that Excel file. Open it in Excel and save it again as .xlsx, or as CSV.', noRows: 'No rows found in that file.',
+    choose: 'Choose an Excel (.xlsx), CSV or vCard (.vcf) file', notSure: 'Not sure of the columns?', template: 'Download the template',
+    templateCsv: 'CSV template', templateXlsx: 'Excel template', firstSheet: 'We read the first sheet that has data. Row 1 should hold the column names.',
     rowsFound: '{{count}} rows found. Check which column goes where.', notInFile: 'Not in file',
     ready: '{{count}} ready', dups: '{{count}} duplicates (skipped)', withErrors: '{{count}} with errors (skipped)',
     check: 'Check', dupPhone: 'Duplicate phone', ok: 'OK', finished: 'Import finished. You can undo the whole import from the list page.',
@@ -250,7 +256,7 @@ const en = {
     tagline: 'Pledges, payments, cards and budgets for your event.',
     byPhone: 'Phone', byEmail: 'Email',
     signin: 'Sign in', signup: 'Create an account', reset: 'Reset your password',
-    name: 'Your name', email: 'Email', password: 'Password', passwordHint: 'At least 8 characters',
+    email: 'Email', password: 'Password', passwordHint: 'At least 8 characters',
     sendReset: 'Send reset link', resetSent: 'If that email has an account, a reset link is on its way.',
     forgot: 'Forgot password?', back: 'Back to sign in',
     demoNote: 'Firebase is not set up here, so this runs on sample data kept in your browser.', openDemo: 'Open the demo',
@@ -260,7 +266,19 @@ const en = {
     or: 'or', useEmail: 'Use email instead', usePhone: 'Use mobile number instead',
     codeTitle: 'Enter the code', codeSent: 'We texted a 6-digit code to {{phone}}.', codeLabel: '6-digit code',
     verify: 'Sign in', resend: 'Send a new code', resendIn: 'Send a new code in {{s}} s', changeNumber: 'Change number',
-    nameTitle: 'What should we call you?', nameNote: 'Your committee sees this name.', continue: 'Continue',
+    continue: 'Continue',
+    stepOf: 'Step {{n}} of {{total}}',
+    steps: { number: 'Mobile number', code: 'Code', first: 'First name', last: 'Last name', email: 'Email' },
+    firstName: 'First name', lastName: 'Last name', emailOptional: 'Email (optional)',
+    stepTitle: { first: "What's your first name?", last: 'And your last name?', email: 'Add your email' },
+    stepNote: {
+      first: 'Your committee and contributors see your name.',
+      last: 'Together they make the full name shown on your events.',
+      email: 'For receipts, and to get back in if you change your number. You can skip this.',
+    },
+    emailStepHint: "We'll email you a link to confirm it. You can use the app meanwhile.",
+    firstNameNeeded: 'Type your first name.', lastNameNeeded: 'Type your last name.',
+    skipEmail: 'Skip for now', finish: 'Finish', backStep: 'Back',
     errors: {
       'invalid-credential': 'Email or password is not correct.',
       'email-already-in-use': 'An account with this email already exists. Sign in instead.',
@@ -398,8 +416,10 @@ const sw: typeof en = {
   },
   importer: {
     steps: { upload: 'Pakia', match: 'Linganisha safu', preview: 'Hakiki', done: 'Imekamilika' },
-    xlsx: 'Hifadhi faili la Excel kama CSV kwanza (File → Save As → CSV), kisha ulipakie.', noRows: 'Hakuna mistari kwenye faili hilo.',
-    choose: 'Chagua faili la CSV au vCard (.vcf)', notSure: 'Huna uhakika na safu?', template: 'Pakua kiolezo',
+    xls: 'Hili ni faili la Excel la zamani (.xls). Kwenye Excel chagua File → Save As → Excel Workbook (.xlsx), au CSV, kisha ulipakie.',
+    xlsxBad: 'Hatukuweza kusoma faili hilo la Excel. Lifungue kwenye Excel na ulihifadhi tena kama .xlsx, au kama CSV.', noRows: 'Hakuna mistari kwenye faili hilo.',
+    choose: 'Chagua faili la Excel (.xlsx), CSV au vCard (.vcf)', notSure: 'Huna uhakika na safu?', template: 'Pakua kiolezo',
+    templateCsv: 'Kiolezo cha CSV', templateXlsx: 'Kiolezo cha Excel', firstSheet: 'Tunasoma sheet ya kwanza yenye data. Mstari wa 1 uwe na majina ya safu.',
     rowsFound: 'Mistari {{count}} imepatikana. Hakikisha kila safu inaenda wapi.', notInFile: 'Haipo kwenye faili',
     ready: '{{count}} tayari', dups: 'Zilizojirudia {{count}} (zimerukwa)', withErrors: 'Zenye makosa {{count}} (zimerukwa)',
     check: 'Ukaguzi', dupPhone: 'Namba ya simu imejirudia', ok: 'Sawa', finished: 'Uingizaji umekamilika. Unaweza kurudisha uingizaji wote kutoka ukurasa wa orodha.',
@@ -533,7 +553,7 @@ const sw: typeof en = {
     tagline: 'Ahadi, malipo, kadi na bajeti za shughuli yako.',
     byPhone: 'Simu', byEmail: 'Barua pepe',
     signin: 'Ingia', signup: 'Fungua akaunti', reset: 'Badilisha nenosiri',
-    name: 'Jina lako', email: 'Barua pepe', password: 'Nenosiri', passwordHint: 'Angalau herufi 8',
+    email: 'Barua pepe', password: 'Nenosiri', passwordHint: 'Angalau herufi 8',
     sendReset: 'Tuma kiungo cha kubadilisha', resetSent: 'Kama barua pepe hiyo ina akaunti, kiungo cha kubadilisha kinakuja.',
     forgot: 'Umesahau nenosiri?', back: 'Rudi kuingia',
     demoNote: 'Firebase haijawekwa hapa, kwa hiyo hii inatumia data ya mfano iliyohifadhiwa kwenye kivinjari chako.', openDemo: 'Fungua mfano',
@@ -543,7 +563,19 @@ const sw: typeof en = {
     or: 'au', useEmail: 'Tumia barua pepe badala yake', usePhone: 'Tumia namba ya simu badala yake',
     codeTitle: 'Weka namba ya uthibitisho', codeSent: 'Tumetuma tarakimu 6 kwa {{phone}}.', codeLabel: 'Tarakimu 6',
     verify: 'Ingia', resend: 'Tuma namba mpya', resendIn: 'Tuma tena baada ya sekunde {{s}}', changeNumber: 'Badilisha namba',
-    nameTitle: 'Tukuiteje?', nameNote: 'Kamati yako itaona jina hili.', continue: 'Endelea',
+    continue: 'Endelea',
+    stepOf: 'Hatua {{n}} kati ya {{total}}',
+    steps: { number: 'Namba ya simu', code: 'Namba ya uthibitisho', first: 'Jina la kwanza', last: 'Jina la ukoo', email: 'Barua pepe' },
+    firstName: 'Jina la kwanza', lastName: 'Jina la ukoo', emailOptional: 'Barua pepe (si lazima)',
+    stepTitle: { first: 'Jina lako la kwanza ni nani?', last: 'Na jina lako la ukoo?', email: 'Weka barua pepe yako' },
+    stepNote: {
+      first: 'Kamati yako na wachangiaji wataona jina lako.',
+      last: 'Pamoja yanaunda jina kamili linaloonyeshwa kwenye shughuli zako.',
+      email: 'Kwa risiti, na kuingia tena ukibadilisha namba. Unaweza kuruka hatua hii.',
+    },
+    emailStepHint: 'Tutakutumia kiungo cha kuithibitisha. Unaweza kuendelea kutumia programu.',
+    firstNameNeeded: 'Andika jina lako la kwanza.', lastNameNeeded: 'Andika jina lako la ukoo.',
+    skipEmail: 'Ruka kwa sasa', finish: 'Maliza', backStep: 'Rudi',
     errors: {
       'invalid-credential': 'Barua pepe au nenosiri si sahihi.',
       'email-already-in-use': 'Tayari kuna akaunti yenye barua pepe hii. Ingia badala yake.',
@@ -589,6 +621,18 @@ i18n.addResourceBundle('sw', 'translation', eventDay.sw, true, false);
 // Shared behaviour pieces (toasts, dialogs, fields, menu) keep theirs in locales/ui.ts.
 i18n.addResourceBundle('en', 'translation', ui.en, true, false);
 i18n.addResourceBundle('sw', 'translation', ui.sw, true, false);
+// Error tracking (crash screen, Super admin → Errors) keeps its own in locales/errors.ts.
+i18n.addResourceBundle('en', 'translation', errors.en, true, false);
+i18n.addResourceBundle('sw', 'translation', errors.sw, true, false);
+// Super admin → Users keeps its own in locales/users.ts.
+i18n.addResourceBundle('en', 'translation', users.en, true, false);
+i18n.addResourceBundle('sw', 'translation', users.sw, true, false);
+// Guest tracking, the dashboard's guest cards and automatic messages keep theirs in locales/guests.ts.
+i18n.addResourceBundle('en', 'translation', guests.en, true, false);
+i18n.addResourceBundle('sw', 'translation', guests.sw, true, false);
+// Card design for a fee keeps its own in locales/cardDesign.ts.
+i18n.addResourceBundle('en', 'translation', cardDesign.en, true, false);
+i18n.addResourceBundle('sw', 'translation', cardDesign.sw, true, false);
 
 export function setLang(l: 'en' | 'sw') {
   i18n.changeLanguage(l);

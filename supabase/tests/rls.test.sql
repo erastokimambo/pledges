@@ -169,7 +169,7 @@ select tests.is($q$select count(*) from get_card('NOPE')$q$, 0, 'unknown code fi
 select tests.refused($q$select count(*) from cards$q$, 'guest cannot list cards');
 select tests.refused($q$select count(*) from events$q$, 'guest cannot read events');
 select tests.is($q$select rsvp('CODE2345', 'yes')::int$q$, 1, 'guest RSVPs yes');
-select tests.refused($q$select rsvp('CODE2345', 'maybe')$q$, 'RSVP must be yes or no');
+select tests.refused($q$select rsvp('CODE2345', 'perhaps')$q$, 'RSVP must be yes, no or maybe');
 select tests.is($q$select rsvp('NOPE', 'no')::int$q$, 0, 'RSVP to unknown code changes nothing');
 select tests.refused($q$select claim_invites()$q$, 'guest cannot claim invites');
 

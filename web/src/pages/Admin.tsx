@@ -20,9 +20,12 @@ import AdminOrders from './AdminOrders';
 import AdminVendors from './AdminVendors';
 import AdminSetup from './AdminSetup';
 import AdminSecrets from './AdminSecrets';
+import AdminErrors from './AdminErrors';
 import { PROVIDER_SPECS, type ProviderId } from './secretSpecs';
 import { adminPath } from '../site/host';
-import { ADMIN_SECTIONS, type AdminSectionId as SectionId } from './adminSections';
+import { sectionsFor, type AdminSectionId as SectionId } from './adminSections';
+import AdminUsers from './AdminUsers';
+import { useAuth } from '../auth/AuthContext';
 import { PLAN_IDS, planOf } from '../domain/plans';
 import type { PlanId } from '../domain/types';
 
@@ -33,6 +36,7 @@ const PROVIDER_ICONS: Record<ProviderId, typeof SmsOutlined> = { sms: SmsOutline
 export default function Admin() {
   const { t, i18n } = useTranslation();
   const { section } = useParams();
+  const { user } = useAuth();
   const { rows: events } = useCollection('events', null);
   const [saved, setSaved] = useState<ProviderId[]>([]);
   const [added, setAdded] = useState<ProviderId[]>([]);
@@ -50,8 +54,9 @@ export default function Admin() {
       .catch(() => { /* AdminSecrets reports load errors */ });
   }, [live, section]);
 
-  const current = ADMIN_SECTIONS.find((s) => s.id === section);
-  if (!current) return <Navigate to={adminPath('events')} replace />;
+  const allowed = sectionsFor(user);
+  const current = allowed.find((s) => s.id === section);
+  if (!current) return <Navigate to={adminPath(allowed[0]?.id ?? 'events')} replace />;
   const is = (id: SectionId) => current.id === id;
   const number = new Intl.NumberFormat(i18n.language.startsWith('sw') ? 'sw-TZ' : 'en-TZ');
   const metrics = [
@@ -72,11 +77,15 @@ export default function Admin() {
         {is('events') && <Typography component="p" className="admin-heading-description">{t('admin.eventsOverview')}</Typography>}
       </header>
 
+      {is('users') && <AdminUsers live={live} canEdit={!!user?.superAdmin} />}
+
       {is('orders') && <Box sx={{ mb: 3 }}><AdminOrders events={events} /></Box>}
 
       {is('vendors') && <AdminVendors events={events} />}
 
       {is('prices') && <AdminPricing />}
+
+      {is('errors') && <AdminErrors />}
 
       {is('setup') && (live ? <AdminSetup />
         : <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('admin.notLive')}</Alert>)}
@@ -123,7 +132,7 @@ export default function Admin() {
       <DataTable
         rows={events}
         columns={[
-          { key: 'n', label: t('more.event'), render: (e) => <Box component="span" sx={{ fontWeight: 600, color: '#172f38' }}>{e.name}</Box>, text: (e) => e.name, sort: (e) => e.name },
+          { key: 'n', label: t('more.event'), render: (e) => <Box component="span" sx={{ fontWeight: 600, color: 'var(--pl-ink)' }}>{e.name}</Box>, text: (e) => e.name, sort: (e) => e.name },
           { key: 'd', label: t('common.date'), render: (e) => date(e.date) },
           { key: 's', label: t('common.status'), render: (e) => <Chip size="small" variant="outlined" color={e.status === 'active' ? 'success' : 'default'} label={t(e.status === 'active' ? 'events.active' : 'events.closed')} />, sort: (e) => e.status },
           {

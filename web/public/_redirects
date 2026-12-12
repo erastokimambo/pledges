@@ -1,1 +1,3 @@
+# Single-page app: every address without its own file gets index.html (files such as /sw.html,
+# /robots.txt and /assets/* are served as they are).
 /*    /index.html   200

@@ -30,7 +30,11 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm test
+      # As on Cloudflare Pages: also bundles the hosted MCP connector into dist/_worker.js.
       - run: npm run build
+        env:
+          CF_PAGES: '1'
+      - run: test -s dist/_worker.js && test -s dist/_routes.json
 
   server:
     name: Server tests
@@ -112,6 +116,7 @@ jobs:
           npm run typecheck
           npm test
           npm run build
+          npm run build:worker
 
   ci-ok:
     # The one required status check. Fails if any job above failed.

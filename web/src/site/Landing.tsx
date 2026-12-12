@@ -17,13 +17,14 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import { useAuth } from '../auth/AuthContext';
 import { setLang } from '../i18n';
 import { COPY } from './copy';
-import { tzs, usePricing, type Lang } from './pricing';
+import { LEGAL_UI } from './legal';
+import { tzs, usePricing, type Lang, type Pricing } from './pricing';
 
 // Brand: "Progress" (Dec 2026). Gold is a fill colour only; on ivory it is too faint for text.
-const C = { emerald: '#0B4F3E', gold: '#D4AF37', ivory: '#FAF8F5', ink: '#132620', mist: '#EAF1EC', muted: '#4A5D56', line: '#E2E8E4' };
-const HEAD = "'Space Grotesk', 'Inter', system-ui, sans-serif";
+export const C = { emerald: '#0B4F3E', gold: '#D4AF37', ivory: '#FAF8F5', ink: '#132620', mist: '#EAF1EC', muted: '#4A5D56', line: '#E2E8E4' };
+export const HEAD = "'Space Grotesk', 'Inter', system-ui, sans-serif";
 
-const siteTheme = createTheme({
+export const siteTheme = createTheme({
   palette: {
     primary: { main: C.emerald, contrastText: C.ivory },
     secondary: { main: C.gold, contrastText: C.ink },
@@ -58,16 +59,20 @@ function useLang(): Lang {
   return i18n.language?.startsWith('sw') ? 'sw' : 'en';
 }
 
-export default function Landing() {
-  const lang = useLang();
-  const c = COPY[lang];
+/**
+ * The public site. `lang` fixes the language from the address (/ is English, /sw is Swahili);
+ * without it (/home, /pricing) it follows the app's language setting.
+ */
+export default function Landing({ lang: fixed }: { lang?: Lang }) {
+  const chosen = useLang();
+  const lang = fixed ?? chosen;
   const { user } = useAuth();
   const { pathname, hash } = useLocation();
   const pricing = usePricing();
-  const plans = pricing.plans.filter((p) => !p.hidden);
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title = COPY[lang].meta.title;
   }, [lang]);
 
   // /pricing and #anchors scroll to their section.
@@ -78,8 +83,15 @@ export default function Landing() {
     return () => window.clearTimeout(t);
   }, [pathname, hash]);
 
-  const startTo = user ? '/events' : '/login';
-  const startLabel = user ? c.nav.openApp : c.hero.primary;
+  return <LandingPage lang={lang} signedIn={!!user} pricing={pricing} />;
+}
+
+/** The page itself, without data hooks, so the build can also render it to static HTML (scripts/prerender.mjs). */
+export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn: boolean; pricing: Pricing }) {
+  const c = COPY[lang];
+  const plans = pricing.plans.filter((p) => !p.hidden);
+  const startTo = signedIn ? '/events' : '/login';
+  const startLabel = signedIn ? c.nav.openApp : c.hero.primary;
 
   return (
     <ThemeProvider theme={siteTheme}>
@@ -87,8 +99,8 @@ export default function Landing() {
         {/* Header */}
         <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'rgba(250,248,245,0.92)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${C.line}` }}>
           <Container maxWidth="lg" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 }, py: 1.5 }}>
-            <Link component={RouterLink} to="/home" aria-label="Michango" sx={{ display: 'flex' }}>
-              <Box component="img" src="/brand/lockup-ink.svg" alt="michango" sx={{ height: { xs: 22, sm: 28 }, width: 'auto' }} />
+            <Link component={RouterLink} to={lang === 'sw' ? '/sw' : '/'} aria-label="Michango" sx={{ display: 'flex' }}>
+              <Box component="img" src="/brand/lockup-ink.svg" alt="Michango" sx={{ height: { xs: 22, sm: 28 }, width: 'auto' }} />
             </Link>
             <Stack direction="row" spacing={3} component="nav" sx={{ ml: 4, display: { xs: 'none', md: 'flex' } }}>
               {([['features', c.nav.features], ['how', c.nav.how], ['pricing', c.nav.pricing], ['faq', c.nav.faq]] as const).map(([id, label]) => (
@@ -96,14 +108,15 @@ export default function Landing() {
               ))}
             </Stack>
             <Box sx={{ flex: 1 }} />
+            {/* Real links, so search engines find both language versions. */}
             <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, v) => v && setLang(v)} aria-label="Language">
-              <ToggleButton value="sw" sx={{ py: 0.25, px: 1 }}>SW</ToggleButton>
-              <ToggleButton value="en" sx={{ py: 0.25, px: 1 }}>EN</ToggleButton>
+              <ToggleButton value="sw" component={RouterLink} to="/sw" hrefLang="sw" lang="sw" sx={{ py: 0.25, px: 1 }}>SW</ToggleButton>
+              <ToggleButton value="en" component={RouterLink} to="/" hrefLang="en" lang="en" sx={{ py: 0.25, px: 1 }}>EN</ToggleButton>
             </ToggleButtonGroup>
-            {!user && (
+            {!signedIn && (
               <Button component={RouterLink} to="/login" color="primary" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>{c.nav.signin}</Button>
             )}
-            <Button component={RouterLink} to={startTo} variant="contained" sx={{ whiteSpace: 'nowrap' }}>{user ? c.nav.openApp : c.nav.start}</Button>
+            <Button component={RouterLink} to={startTo} variant="contained" sx={{ whiteSpace: 'nowrap' }}>{signedIn ? c.nav.openApp : c.nav.start}</Button>
           </Container>
         </Box>
 
@@ -246,13 +259,18 @@ export default function Landing() {
           <Box sx={{ bgcolor: C.ink, color: C.ivory, borderRadius: 4, p: { xs: 4, md: 8 }, textAlign: 'center' }}>
             <Typography variant="h2" sx={{ fontSize: { xs: 28, md: 40 }, mb: 1.5 }}>{c.cta.title}</Typography>
             <Typography sx={{ opacity: 0.85, fontSize: 18, mb: 4 }}>{c.cta.body}</Typography>
-            <Button component={RouterLink} to={startTo} size="large" variant="contained" color="secondary">{user ? c.nav.openApp : c.cta.button}</Button>
+            <Button component={RouterLink} to={startTo} size="large" variant="contained" color="secondary">{signedIn ? c.nav.openApp : c.cta.button}</Button>
           </Box>
         </Container>
 
         <Divider />
         <Container maxWidth="lg" component="footer" sx={{ py: 4, display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
-          <Box component="img" src="/brand/lockup-ink.svg" alt="michango" sx={{ height: 22, width: 'auto' }} />
+          <Box component="img" src="/brand/lockup-ink.svg" alt="Michango" sx={{ height: 22, width: 'auto' }} />
+          <Stack direction="row" component="nav" spacing={2.5} aria-label={LEGAL_UI[lang].privacy + ', ' + LEGAL_UI[lang].terms}>
+            {(['privacy', 'terms', 'contact'] as const).map((k) => (
+              <Link key={k} component={RouterLink} to={`/${k}${lang === 'sw' ? '?lang=sw' : ''}`} underline="hover" color="text.secondary" variant="body2">{LEGAL_UI[lang][k]}</Link>
+            ))}
+          </Stack>
           <Typography variant="body2" color="text.secondary">© {YEAR} {c.footer.rights}</Typography>
         </Container>
       </Box>

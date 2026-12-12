@@ -85,13 +85,24 @@ export const eventTools = [
   tool({
     name: 'update_event',
     tier: 'committee',
-    description: 'Changes an event\'s name, type, date or venue. (Status and credits are admin only.)',
+    description: 'Changes an event\'s name, type, date, venue, theme (colours, dress code) or video-call links for meetings. A theme or video settings given here replace the old ones. (Status, plan and credits are admin only.)',
     input: {
       eventId,
       name: z.string().min(2).optional(),
       type: z.enum(EVENT_TYPES).optional(),
       date: isoDate.optional(),
       venue: z.string().optional(),
+      theme: z.object({
+        name: z.string().optional().describe('e.g. "Royal garden".'),
+        colors: z.array(z.object({ name: z.string(), hex: z.string().regex(/^#[0-9a-fA-F]{6}$/) })).max(8).optional(),
+        dressCode: z.string().optional().describe('e.g. "Men: black suit, gold tie. Ladies: emerald kitenge."'),
+        notes: z.string().optional(),
+      }).optional(),
+      videoSettings: z.object({
+        provider: z.enum(['none', 'meet', 'zoom']).optional(),
+        zoomLink: z.string().url().optional(),
+        meetLink: z.string().url().optional(),
+      }).optional(),
     },
     run: async (ctx, { eventId, ...patch }) => {
       await loadOpenEvent(ctx, eventId);

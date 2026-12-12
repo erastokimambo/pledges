@@ -13,7 +13,9 @@ import LogoutOutlined from '@mui/icons-material/LogoutOutlined';
 import DoneAll from '@mui/icons-material/DoneAll';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth, passkeys } from '../auth/AuthContext';
+import { MODE } from '../data';
+import { PasskeysDialog } from './Passkeys';
 import { useCollection } from '../data/hooks';
 import { useEventData } from '../data/event';
 import { planReport, type Risk } from '../domain/plan';
@@ -23,9 +25,10 @@ import { tzs } from '../domain/money';
 import { FormDialog } from './actions';
 import { useFeedback } from './feedback';
 import { prefs } from './nav';
+import { ColorModeSwitch } from './ColorMode';
 
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
-const RISK_DOT: Record<Risk, string> = { high: '#b3261e', medium: '#8a5300', low: '#6b7280' };
+const RISK_DOT: Record<Risk, string> = { high: 'var(--pl-bad)', medium: 'var(--pl-warn)', low: 'var(--pl-muted)' };
 
 /** The bell: this event's "Needs attention" items, newest-unseen counted. Seen ones are remembered on this device. */
 export function NotificationsBell() {
@@ -70,7 +73,7 @@ export function NotificationsBell() {
             {items.map((i) => {
               const isNew = !seen.includes(i.id);
               return (
-                <MenuItem key={i.id} sx={{ whiteSpace: 'normal', alignItems: 'flex-start', gap: 1.25, py: 1.25, bgcolor: isNew ? 'rgba(31,95,158,0.05)' : undefined }}
+                <MenuItem key={i.id} sx={{ whiteSpace: 'normal', alignItems: 'flex-start', gap: 1.25, py: 1.25, bgcolor: isNew ? 'var(--pl-new)' : undefined }}
                   onClick={() => {
                     const ids = [...new Set([...seen, i.id])]; setSeen(ids); prefs.set(`seen-${eventId}`, ids);
                     setAnchor(null);
@@ -99,6 +102,7 @@ export function ProfileMenu({ eventId }: { eventId?: string }) {
   const { user, logout, setName, resetPassword } = useAuth();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [editName, setEditName] = useState<string | null>(null);
+  const [keysOpen, setKeysOpen] = useState(false);
   const members = useCollection('members', eventId ?? undefined).rows;
   const event = useCollection('events', eventId ?? undefined).rows[0];
   if (!user) return null;
@@ -151,14 +155,24 @@ export function ProfileMenu({ eventId }: { eventId?: string }) {
             <ListItemIcon><LockResetOutlined fontSize="small" /></ListItemIcon><ListItemText primary={t('profile.resetPassword')} secondary={t('profile.noPassword')} />
           </MenuItem>
         )}
-        <MenuItem disabled>
-          <ListItemIcon><KeyOutlined fontSize="small" /></ListItemIcon><ListItemText primary={t('profile.passkeys')} secondary={t('profile.passkeysSoon')} />
-        </MenuItem>
+        {passkeys ? (
+          <MenuItem onClick={() => { close(); setKeysOpen(true); }}>
+            <ListItemIcon><KeyOutlined fontSize="small" /></ListItemIcon><ListItemText primary={t('profile.passkeys')} secondary={t('profile.passkeysHint')} />
+          </MenuItem>
+        ) : (
+          <MenuItem disabled>
+            <ListItemIcon><KeyOutlined fontSize="small" /></ListItemIcon>
+            <ListItemText primary={t('profile.passkeys')} secondary={MODE === 'demo' ? t('profile.passkeysDemo') : t('profile.passkeysNoBrowser')} />
+          </MenuItem>
+        )}
+        <Divider />
+        <ColorModeSwitch />
         <Divider />
         <MenuItem onClick={async () => { close(); await logout(); nav('/login'); }}>
           <ListItemIcon><LogoutOutlined fontSize="small" /></ListItemIcon><ListItemText primary={t('common.signOut')} />
         </MenuItem>
       </Menu>
+      {passkeys && <PasskeysDialog open={keysOpen} onClose={() => setKeysOpen(false)} />}
       <FormDialog open={editName !== null} dirty={!!editName && editName.trim() !== user.name} title={t('profile.editName')} onClose={() => setEditName(null)} saveDisabled={!editName?.trim() || editName.trim() === user.name}
         onSave={async () => { await setName(editName!.trim()); setEditName(null); fb.toast({ kind: 'success', text: t('ui.saved') }); }}>
         <TextField autoFocus fullWidth label={t('profile.name')} value={editName ?? ''} onChange={(e) => setEditName(e.target.value)} sx={{ mt: 1 }} />

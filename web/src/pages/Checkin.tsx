@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, List, ListItem, ListItemText,
-  Paper, Stack, Typography,
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, List, ListItem, ListItemButton, ListItemText,
+  Paper, Stack, TextField, Typography,
 } from '@mui/material';
 import QrCodeScanner from '@mui/icons-material/QrCodeScanner';
 import CloudDoneOutlined from '@mui/icons-material/CloudDoneOutlined';
@@ -16,7 +16,10 @@ import { useFeedback } from '../components/feedback';
 import { useEventData } from '../data/event';
 import { store } from '../data';
 import { PageHeader } from '../components/ui';
-import { arrivals, newOpId, parseCardCode, verdict, type DoneScan, type GuestEntry, type PendingScan, type ScanVerdict } from '../domain/checkin';
+import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
+import { bySize, findGuests } from '../domain/guests';
+import { formatPhone } from '../domain/phone';
+import { arrivals, insideCount, newOpId, parseCardCode, verdict, type DoneScan, type GuestEntry, type PendingScan, type ScanVerdict } from '../domain/checkin';
 import { cameraSupported, nativeScanQr, startCameraScanner } from '../checkin/scanner';
 import { flushQueue, loadGuests, loadPending, loadRecent, saveGuests, savePending, saveRecent, toGuest } from '../checkin/offline';
 
@@ -25,7 +28,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-di
 /** Venue check-in: scan a guest card, admit the people on it, keep a live headcount. Works offline. */
 export default function Checkin() {
   const { t } = useTranslation();
-  const { eventId, cards } = useEventData();
+  const { eventId, cards, contactById } = useEventData();
 
   // Guest list: live from the backend when there is signal, else the copy saved on this phone.
   const [cached] = useState(() => loadGuests(eventId));
@@ -36,7 +39,7 @@ export default function Checkin() {
   useEffect(() => { cardsRef.current = cards; }, [cards]);
   const setServerCounts = useCallback((fn: (c: Record<string, number>) => Record<string, number>) =>
     setFresh((f) => ({ cards: cardsRef.current, counts: fn(f.cards === cardsRef.current ? f.counts : {}) })), []);
-  const live = useMemo(() => cards.map(toGuest), [cards]);
+  const live = useMemo(() => cards.map((c) => toGuest(c, contactById.get(c.contactId)?.phone)), [cards, contactById]);
   useEffect(() => { if (live.length) saveGuests(eventId, live); }, [eventId, live]);
   const usingCache = !live.length && cached.length > 0;
   const guestList: GuestEntry[] = useMemo(() => {
@@ -64,6 +67,10 @@ export default function Checkin() {
   const flushing = useRef(false);
 
   const stats = arrivals(guestList, pending);
+  // Guests who forgot their card: find them by name or phone (works offline, from the list on this phone).
+  const [find, setFind] = useState('');
+  const found = useMemo(() => findGuests(guestList, find), [guestList, find]);
+  const sizes = useMemo(() => bySize(guestList.map((g) => ({ ...g, checkedIn: insideCount(g, pending) }))), [guestList, pending]);
 
   const updateRecent = useCallback((fn: (r: DoneScan[]) => DoneScan[]) => {
     setRecent((prev) => { const next = fn(prev); saveRecent(eventId, next); return next; });
@@ -182,6 +189,17 @@ export default function Checkin() {
           <Typography variant="h4" sx={{ fontVariantNumeric: 'tabular-nums' }}>{stats.expected}</Typography>
           <Typography variant="caption" color="text.secondary">{t('checkin.cardsUsed', { used: stats.cardsUsed, cards: stats.cards })}</Typography>
         </Paper>
+        {sizes.length > 0 && (
+          <Paper sx={{ p: 2, flex: '1 1 200px' }}>
+            <Typography variant="overline" color="text.secondary" sx={{ fontSize: 10 }}>{t('checkin.bySize')}</Typography>
+            {sizes.map((z) => (
+              <Stack key={z.size} direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+                <Typography variant="body2">{z.size === 1 ? t('checkin.single') : t('checkin.many', { n: z.size })}</Typography>
+                <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>{t('checkin.sizeIn', { inside: z.inside, seats: z.seats, cards: z.cards })}</Typography>
+              </Stack>
+            ))}
+          </Paper>
+        )}
       </Stack>
 
       <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
@@ -224,6 +242,22 @@ export default function Checkin() {
               if (!guests.has(c) && !cardCodeOk(c)) { setCodeErr(t('checkin.typo')); return; }
               look(c); setCode('');
             }} />
+          <TextField label={t('checkin.findLabel')} placeholder={t('checkin.findHint')} value={find} onChange={(e) => setFind(e.target.value)}
+            disabled={!guestList.length} autoComplete="off"
+            slotProps={{ input: { startAdornment: <InputAdornment position="start"><PersonSearchOutlined /></InputAdornment> }, htmlInput: { enterKeyHint: 'search' } }} />
+          {find.trim().length >= 2 && (found.length ? (
+            <List dense disablePadding sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
+              {found.map((g) => {
+                const inside = insideCount(g, pending);
+                return (
+                  <ListItemButton key={g.code} onClick={() => { look(g.code); setFind(''); }} sx={{ minHeight: 48 }}>
+                    <ListItemText primary={g.guestName || g.code} secondary={`${formatCardCode(g.code)} · ${typeLabel(g)}${g.phone ? ` · ${formatPhone(g.phone)}` : ''}`} />
+                    <Chip size="small" label={t('checkin.inOf', { inside, headcount: g.headcount })} color={inside >= g.headcount ? 'warning' : inside > 0 ? 'success' : 'default'} variant="outlined" />
+                  </ListItemButton>
+                );
+              })}
+            </List>
+          ) : <Typography variant="body2" color="text.secondary">{t('checkin.findNone')}</Typography>)}
         </Stack>
       </Paper>
 
@@ -248,14 +282,14 @@ export default function Checkin() {
       <Dialog open={!!current} onClose={() => setCurrent(null)} fullWidth maxWidth="xs">
         {current?.kind === 'unknown' && (
           <>
-            <DialogTitle sx={{ bgcolor: '#fdecea', color: '#b3261e' }}>{t('checkin.unknown')}</DialogTitle>
+            <DialogTitle sx={{ bgcolor: 'var(--pl-bad-bg)', color: 'var(--pl-bad)' }}>{t('checkin.unknown')}</DialogTitle>
             <DialogContent sx={{ pt: '16px !important' }}><Typography>{t('checkin.unknownBody', { code: formatCardCode(current.code) })}</Typography></DialogContent>
             <DialogActions><Button variant="contained" onClick={() => setCurrent(null)}>{t('common.close')}</Button></DialogActions>
           </>
         )}
         {current && current.kind !== 'unknown' && (
           <>
-            <DialogTitle sx={current.kind === 'ok' ? { bgcolor: '#e6f4ec', color: '#1b7f4b' } : { bgcolor: '#fff4e0', color: '#8a5300' }}>
+            <DialogTitle sx={current.kind === 'ok' ? { bgcolor: 'var(--pl-good-bg)', color: 'var(--pl-good)' } : { bgcolor: 'var(--pl-warn-bg)', color: 'var(--pl-warn)' }}>
               {current.kind === 'ok' ? t('checkin.ok') : t('checkin.full')}
             </DialogTitle>
             <DialogContent sx={{ pt: '16px !important' }}>

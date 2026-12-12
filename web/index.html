@@ -10,6 +10,16 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet" />
     <meta name="description" content="Michango: pledges, mobile-money payments, invitation cards and budgets for wedding and event committees in Tanzania." />
     <title>Michango · Pledges</title>
+    <!-- Light/dark before the first paint, so a dark screen never flashes white. Same keys as MUI (theme.ts). -->
+    <script>
+      (function () {
+        try {
+          var m = localStorage.getItem('mui-mode') || 'system';
+          var dark = m === 'dark' || (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute('data-mui-color-scheme', dark ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

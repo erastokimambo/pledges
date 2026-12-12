@@ -24,7 +24,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function Stat({ label, value, tone }: { label: string; value: number; tone?: 'good' | 'bad' | 'neutral' }) {
-  const color = tone === 'good' ? '#1b7f4b' : tone === 'bad' ? '#b3261e' : 'text.primary';
+  const color = tone === 'good' ? 'var(--pl-good)' : tone === 'bad' ? 'var(--pl-bad)' : 'text.primary';
   return (
     <Paper sx={{ p: 2, flex: '1 1 180px', minWidth: 0 }}>
       <Typography variant="overline" color="text.secondary" sx={{ fontSize: 10 }}>{label}</Typography>
@@ -36,11 +36,11 @@ export function Stat({ label, value, tone }: { label: string; value: number; ton
 /** Status pills: green finished well, amber waiting on someone, red refused or failed, grey nothing happening. */
 export function StatusChip({ status, label }: { status: string; label: string }) {
   const map: Record<string, { bg: string; fg: string }> = {
-    paid: { bg: '#e6f4ec', fg: '#1b7f4b' }, matched: { bg: '#e6f4ec', fg: '#1b7f4b' },
-    part_paid: { bg: '#fff4e0', fg: '#8a5300' }, review: { bg: '#fff4e0', fg: '#8a5300' },
-    pledged: { bg: '#eef2f7', fg: '#334155' }, unmatched: { bg: '#fdecea', fg: '#b3261e' },
+    paid: { bg: 'var(--pl-good-bg)', fg: 'var(--pl-good)' }, matched: { bg: 'var(--pl-good-bg)', fg: 'var(--pl-good)' },
+    part_paid: { bg: 'var(--pl-warn-bg)', fg: 'var(--pl-warn)' }, review: { bg: 'var(--pl-warn-bg)', fg: 'var(--pl-warn)' },
+    pledged: { bg: 'var(--pl-neutral-bg)', fg: 'var(--pl-neutral)' }, unmatched: { bg: 'var(--pl-bad-bg)', fg: 'var(--pl-bad)' },
     // Overpaid needs someone to sort out the extra: amber, like anything waiting on someone.
-    overpaid: { bg: '#fff4e0', fg: '#8a5300' },
+    overpaid: { bg: 'var(--pl-warn-bg)', fg: 'var(--pl-warn)' },
   };
   const c = map[status] ?? map.pledged;
   return <Chip label={label} sx={{ bgcolor: c.bg, color: c.fg, fontWeight: 500, borderRadius: 1 }} />;
@@ -168,7 +168,7 @@ export function DataTable<T extends { id: string }>({
           })}
           {!filtered.length && <Box component="li" sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>{emptyText}</Box>}
           {hasTotals && filtered.length > 1 && (
-            <Box component="li" sx={{ px: 2, py: 1.25, bgcolor: '#f6f8fa', borderTop: '2px solid', borderColor: 'divider', fontVariantNumeric: 'tabular-nums' }}>
+            <Box component="li" sx={{ px: 2, py: 1.25, bgcolor: 'var(--pl-inset)', borderTop: '2px solid', borderColor: 'divider', fontVariantNumeric: 'tabular-nums' }}>
               <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.25 }}>{t('common.total')}</Typography>
               <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.25, fontSize: 13 }}>
                 {columns.filter((c) => c.total).map((c) => <span key={c.key}>{c.label}: <b>{c.total!(filtered)}</b></span>)}
@@ -213,7 +213,7 @@ export function DataTable<T extends { id: string }>({
             )}
           </TableBody>
           {hasTotals && filtered.length > 1 && (
-            <TableFooter sx={{ position: 'sticky', bottom: 0, zIndex: 1, '& td': { bgcolor: '#f6f8fa', fontWeight: 700, color: 'text.primary', fontSize: 'inherit', borderTop: '2px solid', borderColor: 'divider', fontVariantNumeric: 'tabular-nums' } }}>
+            <TableFooter sx={{ position: 'sticky', bottom: 0, zIndex: 1, '& td': { bgcolor: 'var(--pl-inset)', fontWeight: 700, color: 'text.primary', fontSize: 'inherit', borderTop: '2px solid', borderColor: 'divider', fontVariantNumeric: 'tabular-nums' } }}>
               <TableRow>
                 {columns.map((c, i) => <TableCell key={c.key} align={c.align}>{c.total ? c.total(filtered) : i === 0 ? t('common.total') : ''}</TableCell>)}
               </TableRow>

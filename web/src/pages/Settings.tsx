@@ -11,6 +11,7 @@ import { DataTable, PageHeader } from '../components/ui';
 import { ActionButton } from '../components/actions';
 import { useFeedback } from '../components/feedback';
 import { ThemeTab } from '../components/EventTheme';
+import { AutoMessagesSettings } from '../components/AutoMessagesSettings';
 import { videoKind } from '../domain/meetings';
 import type { VideoProvider, VideoSettings } from '../domain/types';
 
@@ -51,7 +52,7 @@ export default function Settings() {
         {menu}
         <Box sx={{ flex: 1, minWidth: 0, width: '100%' }}>
           <Typography variant="h6" sx={{ mb: 1.5 }}>{t(`settings.tabs.${page}`)}</Typography>
-          {page === 'theme' ? <ThemeTab /> : page === 'audit' ? <AuditLog /> : <VideoCalls />}
+          {page === 'theme' ? <ThemeTab /> : page === 'audit' ? <AuditLog /> : page === 'auto' ? <AutoMessagesSettings /> : <VideoCalls />}
         </Box>
       </Stack>
     </>

@@ -153,7 +153,7 @@ export default function ThankYous() {
           <SmsTextField sms={form!.channel === 'sms'} counted={recipients[0]?.body} multiline minRows={3} label={t('thanks.text')} helperText={t('thanks.textHint')} value={form!.body}
             onChange={(e) => set({ body: e.target.value })} />
           {recipients[0] && (
-            <Box sx={{ bgcolor: '#eef2f7', p: 2, borderRadius: 1 }}>
+            <Box sx={{ bgcolor: 'var(--pl-soft)', p: 2, borderRadius: 1 }}>
               <Typography variant="caption" color="text.secondary">{t('thanks.preview', { name: recipients[0].contact.name })}</Typography>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{recipients[0].body}</Typography>
             </Box>

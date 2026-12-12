@@ -26,7 +26,7 @@ export function ContactActions({ phone, name, text, whatsapp = true }: { phone?:
         <Tooltip key={l.key} title={l.label}>
           <IconButton component="a" href={l.href} aria-label={l.label} size="small"
             {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            sx={{ width: 44, height: 44, color: l.key === 'wa' ? '#1DA851' : 'text.secondary' }}>
+            sx={{ width: 44, height: 44, color: l.key === 'wa' ? 'var(--pl-wa)' : 'text.secondary' }}>
             {l.icon}
           </IconButton>
         </Tooltip>
