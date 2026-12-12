@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  AppBar, Box, Button, Chip, Collapse, Dialog, Drawer, IconButton, InputAdornment, List, ListItemButton, ListItemIcon, ListItemText,
+  AppBar, Box, Stack, Button, Chip, Collapse, Dialog, Drawer, IconButton, InputAdornment, List, ListItemButton, ListItemIcon, ListItemText,
   TextField, ToggleButton, ToggleButtonGroup, Toolbar, Tooltip, Typography, useMediaQuery,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -147,15 +147,14 @@ export function Layout({ admin = false }: { admin?: boolean }) {
           ? item('admin', adminPath(ADMIN_SECTIONS[0].id), t('nav.admin'), <AdminPanelSettingsOutlined />, false, false, true)
           : (
             <>
-              <ListItemButton sx={{ borderRadius: 1, minHeight: 44, ...(folded.admin && inAdmin ? activeSx : {}) }} onClick={() => fold('admin')} aria-expanded={!folded.admin}>
-                <ListItemIcon sx={{ minWidth: 34 }}><AdminPanelSettingsOutlined /></ListItemIcon><ListItemText primary={t('nav.admin')} />
-                <ExpandMore fontSize="small" sx={chevron(!folded.admin)} />
-              </ListItemButton>
-              <Collapse in={!folded.admin} {...springy}>
-                <List dense disablePadding>
-                  {ADMIN_SECTIONS.map((s) => item(s.id, adminPath(s.id), t(`admin.${s.labelKey}`), null, false, true, false))}
-                </List>
-              </Collapse>
+              {/* A plain heading, always open: no fold arrow (Era, 12 Dec). */}
+              <Stack direction="row" sx={{ alignItems: 'center', gap: 0, px: 2, minHeight: 44, color: 'text.secondary' }} role="presentation">
+                <ListItemIcon sx={{ minWidth: 34 }}><AdminPanelSettingsOutlined /></ListItemIcon>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('nav.admin')}</Typography>
+              </Stack>
+              <List dense disablePadding aria-label={t('nav.admin')}>
+                {ADMIN_SECTIONS.map((s) => item(s.id, adminPath(s.id), t(`admin.${s.labelKey}`), null, false, true, false))}
+              </List>
             </>
           ))}
       </List>
