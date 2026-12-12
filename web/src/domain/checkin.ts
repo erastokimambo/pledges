@@ -19,6 +19,8 @@ export interface GuestEntry {
   cardId: string;
   code: string;
   guestName: string;
+  /** The guest's phone, so the usher can find them by number. */
+  phone?: string;
   headcount: number;
   checkedIn: number; // as last heard from the backend
 }

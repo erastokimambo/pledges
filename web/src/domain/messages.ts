@@ -14,6 +14,11 @@ export const TEMPLATES: Record<MessageKind, { sw: string; en: string }> = {
   },
   card: { sw: 'Habari {name}, karibu {event}! Hii ni kadi yako ya mwaliko: {link}', en: 'Welcome {name}! Your invitation card for {event}: {link}' },
   thank_you: { sw: 'Asante sana {name} kwa mchango wako wa {paid} kwa {event}. Mungu akubariki!', en: 'Thank you {name} for your contribution of {paid} to {event}.' },
+  acknowledgement: {
+    sw: 'Asante {name}! Tumepokea mchango wako kwa {event}. Umelipa {paid} kati ya {pledged}, salio {balance}.',
+    en: 'Thank you {name}! We received your contribution to {event}. Paid {paid} of {pledged}, balance {balance}.',
+  },
+  summary: { sw: '', en: '' },
   other: { sw: '', en: '' },
 };
 

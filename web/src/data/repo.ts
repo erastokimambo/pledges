@@ -24,8 +24,12 @@ export interface DataStore {
   removeWhere<K extends CollectionName>(coll: K, eventId: ID, field: keyof CollectionMap[K], value: unknown): Promise<number>;
   /** Public lookup for the guest card page (no sign-in). The card's document id is its code. */
   findCardByCode(code: string): Promise<CollectionMap['cards'] | null>;
+  /** The guest card page opening a card: like findCardByCode, but records that the guest opened it. */
+  openCard?(code: string): Promise<CollectionMap['cards'] | null>;
   /** Public RSVP from the guest card page. */
-  rsvp(code: string, answer: 'yes' | 'no'): Promise<void>;
+  rsvp(code: string, answer: 'yes' | 'no' | 'maybe'): Promise<void>;
+  /** Queue a test of the daily summary to the event's chosen phone now. Returns the text. */
+  sendSummaryNow?(eventId: ID): Promise<string>;
   /** Site-wide settings such as public pricing: anyone can read, only super admins can write. */
   getSetting?<T>(key: string): Promise<T | null>;
   setSetting?<T extends object>(key: string, value: T): Promise<void>;

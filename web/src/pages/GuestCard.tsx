@@ -12,7 +12,8 @@ export default function GuestCard() {
   const [card, setCard] = useState<CardDoc | null | undefined>(undefined);
 
   useEffect(() => {
-    store.findCardByCode(code!).then(setCard).catch(() => setCard(null));
+    // Opening the page records that the guest saw their card (the committee sees it on the Cards page).
+    (store.openCard ? store.openCard(code!) : store.findCardByCode(code!)).then(setCard).catch(() => setCard(null));
   }, [code]);
 
   if (card === undefined) return null;
@@ -25,11 +26,11 @@ export default function GuestCard() {
       <Stack spacing={2} sx={{ alignItems: 'center' }}>
         <CardPreview card={card} event={event} guest={card.guestName ?? ''} />
         <Typography variant="body2">Utahudhuria? · Will you attend?</Typography>
-        <Stack direction="row" spacing={1}>
-          {(['yes', 'no'] as const).map((v) => (
+        <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', justifyContent: 'center' }}>
+          {(['yes', 'maybe', 'no'] as const).map((v) => (
             <Button key={v} variant={card.rsvp === v ? 'contained' : 'outlined'}
               onClick={async () => { await store.rsvp(card.code, v); setCard({ ...card, rsvp: v }); }}>
-              {v === 'yes' ? 'Ndiyo · Yes' : 'Hapana · No'}
+              {v === 'yes' ? 'Ndiyo · Yes' : v === 'maybe' ? 'Labda · Maybe' : 'Hapana · No'}
             </Button>
           ))}
         </Stack>

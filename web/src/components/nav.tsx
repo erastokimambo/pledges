@@ -16,6 +16,7 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
+import ScheduleSendOutlined from '@mui/icons-material/ScheduleSendOutlined';
 import VideocamOutlined from '@mui/icons-material/VideocamOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
@@ -36,9 +37,10 @@ export interface NavItem {
 export const SETTINGS_PAGES = [
   { id: 'theme', group: 'event', icon: <PaletteOutlined /> },
   { id: 'video', group: 'event', icon: <VideocamOutlined /> },
+  { id: 'auto', group: 'messages', icon: <ScheduleSendOutlined /> },
   { id: 'audit', group: 'records', icon: <HistoryOutlined /> },
 ] as const;
-export const SETTINGS_GROUPS = ['event', 'records'] as const;
+export const SETTINGS_GROUPS = ['event', 'messages', 'records'] as const;
 export type SettingsPageId = (typeof SETTINGS_PAGES)[number]['id'];
 
 export const NAV_GROUPS: NavGroup[] = ['overview', 'money', 'people', 'eventDay', 'billing', 'settings'];

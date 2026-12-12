@@ -15,8 +15,8 @@ function write(k: string, v: unknown) {
   try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ }
 }
 
-export const toGuest = (c: CardDoc): GuestEntry => ({
-  cardId: c.id, code: c.code, guestName: c.guestName ?? '', headcount: c.headcount, checkedIn: c.checkedIn ?? 0,
+export const toGuest = (c: CardDoc, phone?: string): GuestEntry => ({
+  cardId: c.id, code: c.code, guestName: c.guestName ?? '', headcount: c.headcount, checkedIn: c.checkedIn ?? 0, ...(phone ? { phone } : {}),
 });
 
 export const loadGuests = (eventId: string) => read<GuestEntry[]>(key(eventId, 'guests'), []);
