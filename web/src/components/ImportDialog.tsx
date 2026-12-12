@@ -5,6 +5,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, Chip,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { XLSX_MIME, downloadBytes, parseXlsx, writeXlsx } from '../domain/xlsx';
 import { buildPreview, parseCsvText, parseVcf, suggestMapping, type FieldDef, type ParsedFile, type PreviewRow, toCsv, downloadText } from '../domain/csv';
 
 /** One import flow for every list: upload → match columns → preview → confirm. */
@@ -50,11 +51,14 @@ export function ImportDialog({
 
   async function onFile(f: File) {
     setErr('');
-    const text = await f.text();
     let parsed: ParsedFile;
-    if (/\.vcf$/i.test(f.name)) parsed = parseVcf(text);
-    else if (/\.xlsx?$/i.test(f.name)) { setErr(t('importer.xlsx')); return; }
-    else parsed = parseCsvText(text);
+    if (/\.xls$/i.test(f.name)) { setErr(t('importer.xls')); return; }
+    if (/\.xlsx$/i.test(f.name)) {
+      try { parsed = parseXlsx(new Uint8Array(await f.arrayBuffer())); } catch { setErr(t('importer.xlsxBad')); return; }
+    } else {
+      const text = await f.text();
+      parsed = /\.vcf$/i.test(f.name) ? parseVcf(text) : parseCsvText(text);
+    }
     if (!parsed.rows.length) { setErr(t('importer.noRows')); return; }
     setFile(parsed);
     setMapping(suggestMapping(parsed.headers, fields) as Record<string, string>);
@@ -78,10 +82,14 @@ export function ImportDialog({
               {t('importer.choose')}
               <input hidden type="file" accept=".csv,.vcf,.txt,.xlsx,.xls" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
             </Button>
-            <Typography variant="body2" color="text.secondary">
-              {t('importer.notSure')}{' '}
-              <Button size="small" onClick={() => downloadText(templateName, toCsv([], fields.map((f) => f.label)))}>{t('importer.template')}</Button>
-            </Typography>
+            <Typography variant="body2" color="text.secondary">{t('importer.firstSheet')}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+              <Typography variant="body2" color="text.secondary">{t('importer.notSure')}</Typography>
+              <Button size="small" onClick={() => downloadBytes(templateName.replace(/\.csv$/i, '') + '.xlsx', writeXlsx([{ name: 'Import', rows: [fields.map((f) => f.label)] }]), XLSX_MIME)}>
+                {t('importer.templateXlsx')}
+              </Button>
+              <Button size="small" onClick={() => downloadText(templateName, toCsv([], fields.map((f) => f.label)))}>{t('importer.templateCsv')}</Button>
+            </Stack>
           </Stack>
         )}
 
