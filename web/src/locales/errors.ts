@@ -1,0 +1,71 @@
+// Strings for error tracking (crash screen, Super admin → Errors), in English and Swahili. i18n.ts merges them in.
+
+export const en = {
+  crash: {
+    title: 'This page stopped working',
+    body: "Something broke on our side. We've been told about it. Reload the page to carry on; what you saved is safe.",
+    ref: 'Support reference: {{ref}}', copyRef: 'Copy reference',
+    reload: 'Reload page', tryAgain: 'Try again', home: 'Go to my events',
+  },
+  admin: {
+    errors: {
+      title: 'Errors',
+      intro: 'Errors people saw in the app, newest first: who it was (when known), what they were doing, what they saw and the support reference they were given. The same error from one person within 30 minutes is counted on one row.',
+      notLive: 'Errors are collected once the app runs on Supabase.',
+      loading: 'Loading errors…',
+      show: 'Show', shows: { open: 'Open', handled: 'Handled', all: 'All' },
+      kind: 'Kind of error',
+      kinds: { crash: 'Page broke', failed: 'Failed', signin: 'Sign-in', server: 'Server', answer: 'Refused' },
+      sources: { server: 'Server' },
+      when: 'When', what: 'What happened', who: 'Who', ref: 'Reference', actions: 'Actions',
+      times: '{{count}} times since {{first}}',
+      doing: 'Doing: {{action}}', noteShown: 'Note: {{note}}', unknown: 'Not signed in',
+      none: 'Nothing here.', noneOpen: 'No open errors. Nice.',
+      markHandled: 'Mark handled', reopen: 'Open again', markedHandled: 'Marked handled.', reopened: 'Open again.',
+      addNote: 'Add note', editNote: 'Edit note', noteTitle: 'Note on this error', note: 'Note (only super admins see it)',
+      handleAll: 'Mark all handled', handleAllAsk: 'Mark all {{count}} open errors handled?', handledAll: '{{count}} errors marked handled.',
+      deleteHandled: 'Delete handled', deleteHandledAsk: 'Delete every handled error? This cannot be undone.',
+      deleteOne: 'Delete the error “{{message}}”?',
+      alertsTitle: 'Text me when something breaks',
+      alertsHelp: 'A text when a page breaks, a save fails, a sign-in code doesn’t go out or the server fails. At most one text every 30 minutes (it counts the rest), and none from 22:00 to 07:00: what comes in overnight is sent at 07:00. Sent through the SMS gateway in use.',
+      textMe: 'Send me texts', alertPhone: 'Phone number for the texts', alertPhoneHelp: 'Only super admins can see this number.',
+      needPhone: 'Enter the phone number the texts should go to.', badPhone: 'That phone number doesn’t look right.',
+      lastText: 'Last text sent {{when}}.',
+    },
+  },
+};
+
+export const sw = {
+  crash: {
+    title: 'Ukurasa huu umeacha kufanya kazi',
+    body: 'Kuna hitilafu upande wetu, na tumearifiwa. Pakia ukurasa upya kuendelea; ulichohifadhi kipo salama.',
+    ref: 'Namba ya msaada: {{ref}}', copyRef: 'Nakili namba',
+    reload: 'Pakia upya', tryAgain: 'Jaribu tena', home: 'Nenda kwenye shughuli zangu',
+  },
+  admin: {
+    errors: {
+      title: 'Hitilafu',
+      intro: 'Hitilafu walizoziona watu kwenye programu, za karibuni kwanza: ni nani (kama anajulikana), alikuwa anafanya nini, aliona nini na namba ya msaada aliyopewa. Hitilafu ileile kwa mtu mmoja ndani ya dakika 30 inahesabiwa kwenye mstari mmoja.',
+      notLive: 'Hitilafu zinakusanywa programu ikiendeshwa kwenye Supabase.',
+      loading: 'Inapakia hitilafu…',
+      show: 'Onyesha', shows: { open: 'Zilizo wazi', handled: 'Zilizoshughulikiwa', all: 'Zote' },
+      kind: 'Aina ya hitilafu',
+      kinds: { crash: 'Ukurasa umeharibika', failed: 'Imeshindikana', signin: 'Kuingia', server: 'Seva', answer: 'Imekataliwa' },
+      sources: { server: 'Seva' },
+      when: 'Lini', what: 'Kilichotokea', who: 'Nani', ref: 'Namba', actions: 'Vitendo',
+      times: 'Mara {{count}} tangu {{first}}',
+      doing: 'Alikuwa anafanya: {{action}}', noteShown: 'Maelezo: {{note}}', unknown: 'Hajaingia',
+      none: 'Hakuna kitu hapa.', noneOpen: 'Hakuna hitilafu zilizo wazi. Safi.',
+      markHandled: 'Imeshughulikiwa', reopen: 'Fungua tena', markedHandled: 'Imewekwa kuwa imeshughulikiwa.', reopened: 'Imefunguliwa tena.',
+      addNote: 'Ongeza maelezo', editNote: 'Badili maelezo', noteTitle: 'Maelezo ya hitilafu hii', note: 'Maelezo (wanaona wasimamizi wakuu tu)',
+      handleAll: 'Zote zimeshughulikiwa', handleAllAsk: 'Weka hitilafu zote {{count}} zilizo wazi kuwa zimeshughulikiwa?', handledAll: 'Hitilafu {{count}} zimewekwa kuwa zimeshughulikiwa.',
+      deleteHandled: 'Futa zilizoshughulikiwa', deleteHandledAsk: 'Ufute hitilafu zote zilizoshughulikiwa? Haiwezi kurudishwa.',
+      deleteOne: 'Ufute hitilafu “{{message}}”?',
+      alertsTitle: 'Nitumie SMS kitu kikiharibika',
+      alertsHelp: 'SMS ukurasa ukiharibika, kuhifadhi kukishindikana, namba ya kuingia isipotumwa au seva ikishindwa. Si zaidi ya SMS moja kila dakika 30 (inahesabu zilizobaki), na hakuna kuanzia saa 4:00 usiku hadi saa 1:00 asubuhi: zinazokuja usiku zinatumwa saa 1:00 asubuhi. Inatumwa kupitia njia ya SMS inayotumika.',
+      textMe: 'Nitumie SMS', alertPhone: 'Namba ya simu ya kupokea SMS', alertPhoneHelp: 'Wasimamizi wakuu tu ndio wanaona namba hii.',
+      needPhone: 'Andika namba ya simu SMS zitakapotumwa.', badPhone: 'Namba hiyo ya simu haionekani sawa.',
+      lastText: 'SMS ya mwisho ilitumwa {{when}}.',
+    },
+  },
+};

@@ -9,6 +9,7 @@ import { MODE } from '../data';
 import { setLang } from '../i18n';
 import { formatPhone } from '../domain/phone';
 import { OtpInput } from '../components/OtpInput';
+import { report } from '../domain/errorReport';
 import { PasswordField, PhoneField } from '../components/fields';
 
 /** A refused attempt gives the form a small shake (none under reduced motion: the CSS turns it off). */
@@ -144,6 +145,10 @@ function PhoneSignIn({ onNaming, onHolding }: { onNaming(v: boolean): void; onHo
   }, [wait]);
 
   const say = (x: unknown) => {
+    // Failures that aren't the person's to fix go to Super admin → Errors (a wrong code or a wait don't).
+    if (!(x instanceof OtpError) || x.code === 'send_failed' || x.code === 'server') {
+      report({ kind: 'signin', message: x instanceof OtpError ? (x.code === 'send_failed' ? "The sign-in code text didn't go out" : 'Sign-in code: server error') : String((x as Error)?.message ?? x), action: step === 'number' ? 'Send sign-in code' : 'Check sign-in code' });
+    }
     if (x instanceof OtpError) {
       if (x.code === 'wait' && x.wait) setWait(x.wait);
       setErr(t(`auth.otpErrors.${x.code}`, { s: x.wait ?? RESEND_S, defaultValue: t('auth.otpErrors.server') }));
@@ -254,6 +259,7 @@ function EmailSignIn() {
     } catch (x) {
       const k = emailError(x);
       if (k === 'invalid-credential') setWrong((n) => n + 1);
+      if (k === 'other') report({ kind: 'signin', message: String((x as Error)?.message ?? x), action: `Email ${mode}` });
       setErr(t(`auth.errors.${k}`));
       shake(formRef.current);
     } finally { setBusy(false); }

@@ -20,10 +20,17 @@ export function readError(body: unknown): string | null {
   return null;
 }
 
-/** Reads a failed fetch Response into an Error carrying the server's words. */
+/** Reads a failed fetch Response into an Error carrying the server's words (and its support reference, if any). */
 export async function responseError(res: Response): Promise<Error> {
   const body = await res.json().catch(() => null);
-  return Object.assign(new Error(readError(body) ?? res.statusText ?? `HTTP ${res.status}`), { status: res.status });
+  const ref = refOf(body);
+  return Object.assign(new Error(readError(body) ?? res.statusText ?? `HTTP ${res.status}`), { status: res.status, ...(ref ? { ref } : {}) });
+}
+
+/** The support reference a server answer carried ({ error, ref }), so the person and the error list show the same one. */
+export function refOf(e: unknown): string | null {
+  const r = (e as { ref?: unknown } | null)?.ref;
+  return typeof r === 'string' && /^[A-Z0-9]{4,12}$/i.test(r) ? r.toUpperCase() : null;
 }
 
 export function classifyError(e: unknown): { kind: ErrorKind; text: string } {

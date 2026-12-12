@@ -11,7 +11,8 @@ import CloseIcon from '@mui/icons-material/Close';
 import CloudOffOutlined from '@mui/icons-material/CloudOffOutlined';
 import CloudDoneOutlined from '@mui/icons-material/CloudDoneOutlined';
 import { useTranslation } from 'react-i18next';
-import { classifyError, supportRef } from '../domain/errors';
+import { classifyError, refOf, supportRef } from '../domain/errors';
+import { report } from '../domain/errorReport';
 import { PHONE_QUERY } from '../theme';
 
 export type ToastKind = 'success' | 'info' | 'warning' | 'error';
@@ -20,8 +21,11 @@ interface Toast extends Required<Pick<ToastInput, 'kind' | 'text'>> { id: number
 
 interface FeedbackApi {
   toast(t: ToastInput | string): void;
-  /** Shows a failure as a plain answer with a support reference; the full error goes to the console under that reference. */
-  fail(e: unknown): void;
+  /**
+   * Shows a failure as a plain answer with a support reference; the full error goes to the console and to
+   * Super admin → Errors under that reference. `action`: what the person was doing ("Save pledge").
+   */
+  fail(e: unknown, action?: string): void;
   confirm(o: ConfirmOptions): Promise<boolean>;
   askReason(o: ReasonOptions): Promise<string | null>;
   /** False (and a nudge) when offline: call before any post. */
@@ -64,11 +68,16 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const fail = useCallback((e: unknown) => {
+  const fail = useCallback((e: unknown, action?: string) => {
     const { kind, text } = classifyError(e);
+    const status = (e as { status?: number } | null)?.status ?? null;
+    // The person's own connection and duplicates are not problems to chase. A plain answer from the server, or a
+    // refusal, is listed (not texted): a button shown to a role that can't use it is still worth fixing.
+    if (kind === 'message' || kind === 'denied') report({ kind: 'answer', message: text, action, status, ref: refOf(e) });
     if (kind === 'message') { toast({ kind: 'error', text }); return; }
-    const ref = supportRef();
+    const ref = refOf(e) ?? supportRef();
     console.error(`[pledges] support ref ${ref}`, e);
+    if (kind === 'generic') report({ kind: 'failed', message: text || 'Unknown error', action, status, ref });
     toast({ kind: 'error', text: `${t(`ui.errors.${kind === 'generic' ? 'generic' : kind}`)} ${kind === 'generic' ? t('ui.errorRef', { ref }) : ''}`.trim() });
   }, [t, toast]);
 

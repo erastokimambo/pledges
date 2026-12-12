@@ -17,6 +17,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import PersonOutline from '@mui/icons-material/PersonOutlined';
 import { ADMIN_SECTIONS } from '../pages/adminSections';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import { adminBase, adminPath, appBase } from '../site/host';
 import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
@@ -40,7 +41,7 @@ import { haystack, matches } from '../domain/search';
 const W = 232;
 const RAIL = 68;
 const ADMIN_ICONS: Record<string, ReactNode> = {
-  events: <EventOutlined />, orders: <PaymentsOutlined />, vendors: <StorefrontOutlined />, prices: <LocalOfferOutlined />, setup: <LockOutlined />, keys: <KeyOutlined />,
+  events: <EventOutlined />, orders: <PaymentsOutlined />, vendors: <StorefrontOutlined />, prices: <LocalOfferOutlined />, setup: <LockOutlined />, keys: <KeyOutlined />, errors: <ReportProblemOutlined />,
 };
 /** Menu groups open with a small spring (slight overshoot) and close quickly. None under reduced motion. */
 const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';

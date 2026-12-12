@@ -7,5 +7,6 @@ export const ADMIN_SECTIONS = [
   { id: 'prices', labelKey: 'prices' },
   { id: 'setup', labelKey: 'setup.title' },
   { id: 'keys', labelKey: 'keys' },
+  { id: 'errors', labelKey: 'errors.title' },
 ] as const;
 export type AdminSectionId = (typeof ADMIN_SECTIONS)[number]['id'];
