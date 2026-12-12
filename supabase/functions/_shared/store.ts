@@ -6,12 +6,14 @@ import type { Settings } from './providers.ts';
 export interface Store {
   /** Encrypted fields saved for a provider ({} when none). */
   integration(provider: string): Promise<Record<string, Box>>;
-  saveIntegration(provider: string, fields: Record<string, Box>, by: string): Promise<void>;
+  /** by null = the system (send job, sign-in hook). */
+  saveIntegration(provider: string, fields: Record<string, Box>, by: string | null): Promise<void>;
   allIntegrations(): Promise<Record<string, Record<string, Box>>>;
   totpSecret(userId: string): Promise<string | null>;
   /** First-time authenticator setup. Must not replace an existing secret (resolves false then). */
   addTotpSecret?(userId: string, secret: string): Promise<boolean>;
-  audit(actorId: string, action: string, target: string): Promise<void>;
+  /** actorId null = done by the system (automatic gateway switch). */
+  audit(actorId: string | null, action: string, target: string): Promise<void>;
 }
 
 export async function settingsFor(store: Pick<Store, 'integration'>, key: Uint8Array, provider: string): Promise<Settings> {
@@ -19,13 +21,13 @@ export async function settingsFor(store: Pick<Store, 'integration'>, key: Uint8A
   return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, decrypt(key, v)]));
 }
 
-/** Which SMS gateway sends texts: kept in integrations row "sms_gateway" (field "use"). Beem unless NextSMS was chosen. */
+/** The SMS gateway in use (first in the priority order kept in integrations row "sms_gateway"). Beem by default. */
 export async function smsGateway(store: Pick<Store, 'integration'>, key: Uint8Array): Promise<'beem' | 'nextsms'> {
   const use = (await settingsFor(store, key, 'sms_gateway')).use;
   return use === 'nextsms' ? 'nextsms' : 'beem';
 }
 
-/** Keys for a channel. "sms" gives the chosen gateway's keys plus gateway, so providers.sms sends through it. */
+/** Keys for a channel. "sms" gives the in-use gateway's keys plus gateway (sending itself goes through smsRouter). */
 export async function channelSettings(store: Pick<Store, 'integration'>, key: Uint8Array, channel: string): Promise<Settings> {
   if (channel !== 'sms') return settingsFor(store, key, channel);
   const gateway = await smsGateway(store, key);

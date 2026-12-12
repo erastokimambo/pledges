@@ -202,6 +202,8 @@ export interface MessageDoc {
   credits?: number;
   error?: string;
   sentAt?: string;
+  /** Which gateway sent it ('beem' | 'nextsms'), set by the send job. */
+  providerRef?: string;
   /** Set for messages that must go out only once per event, e.g. 'thank_you:<contactId>'. */
   dedupeKey?: string;
   createdAt: string;

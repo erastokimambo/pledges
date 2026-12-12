@@ -147,7 +147,9 @@ export default function Messages() {
           { key: 'b', label: t('messages.text'), render: (m) => m.body, text: (m) => m.body },
           { key: 's', label: t('common.status'), render: (m) => {
             const s = t(`messages.statuses.${m.status}`, { defaultValue: m.status });
-            return m.status === 'failed' && m.error ? `${s}: ${m.error}` : s;
+            if (m.status === 'failed' && m.error) return `${s}: ${m.error}`;
+            // Which SMS gateway sent it (set by the send job; may differ from the one in use after a failover).
+            return m.status === 'sent' && m.providerRef ? `${s} ${t('messages.via', { name: t(`admin.gateway.${m.providerRef}`, { defaultValue: m.providerRef }) })}` : s;
           } },
         ]}
       />

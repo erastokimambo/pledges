@@ -70,3 +70,27 @@ Deno.test('job secret comparison', () => {
   assertEquals(sameSecret('abc', undefined), false);
   assertEquals(sameSecret('', ''), false);
 });
+
+Deno.test('send job: SMS goes through the gateway router and records which gateway sent it', async () => {
+  const db = fakeDb([msg('m1'), msg('m2')]);
+  const via: Record<string, string | undefined> = {};
+  let flushed = false;
+  const out = await runSendJob({
+    ...db,
+    finish: (id, ok, error, gw) => { via[id] = gw; return db.finish(id, ok, error); },
+    channels: ['sms'], providers: {}, settingsFor: () => Promise.resolve({}),
+    sms: {
+      canSend: () => Promise.resolve(true),
+      send: ({ body }) => body.endsWith('m2') ? Promise.reject(new Error('Beem SMS 401; NextSMS 401')) : Promise.resolve({ gateway: 'nextsms' }),
+      flush: () => { flushed = true; return Promise.resolve(); },
+    },
+  });
+  assertEquals(out, { sent: 1, failed: 1, skipped: [] });
+  assertEquals(via, { m1: 'nextsms', m2: undefined });
+  assertEquals(db.finished.m2, { ok: false, error: 'Beem SMS 401; NextSMS 401' });
+  assertEquals(flushed, true);
+  // No gateway with keys: SMS stays queued.
+  const idle = await runSendJob({ ...fakeDb([msg('m3')]), channels: ['sms'], providers: {}, settingsFor: () => Promise.resolve({}),
+    sms: { canSend: () => Promise.resolve(false), send: () => Promise.reject(new Error('x')), flush: () => Promise.resolve() } });
+  assertEquals(idle, { sent: 0, failed: 0, skipped: ['sms'] });
+});

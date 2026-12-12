@@ -92,7 +92,7 @@ const en = {
     sentTitle: 'Sent and queued', to: 'To', channel: 'Channel',
     kinds: { pledge_request: 'Pledge request', reminder: 'Reminder', card: 'Invitation card', thank_you: 'Thank you', other: 'Custom' },
     audiences: { balance: 'People with a balance', no_pledge: 'People who have not pledged', cards: 'Everyone with a card', rsvp_pending: "Guests who haven't answered", all: 'Everyone' },
-    statuses: { queued: 'Queued', sending: 'Sending', sent: 'Sent', failed: 'Failed' },
+    statuses: { queued: 'Queued', sending: 'Sending', sent: 'Sent', failed: 'Failed' }, via: 'via {{name}}',
   },
   reports: {
     subtitle: 'Download any list as CSV; it opens in Excel.', print: 'Print / save as PDF', audit: 'Audit log',
@@ -179,9 +179,13 @@ const en = {
       nextsmsEndpointHelp: 'Leave empty to use https://messaging-service.co.tz/api/sms/v2/text/single.',
     },
     gateway: {
-      title: 'Send SMS with', help: 'Every SMS (sign-in codes, reminders, bulk messages) goes through this one.',
-      beem: 'Beem Africa', nextsms: 'NextSMS', inUse: 'In use', missingKeys: 'Its required keys are not set yet.',
-      confirmTitle: 'Send all SMS with {{name}}?', confirm: 'Switch', switched: 'SMS now goes through {{name}}.',
+      title: 'Send SMS with', help: 'Every SMS (sign-in codes, reminders, bulk messages) goes through the first one. If it refuses a text, the next one sends it and moves to the top. A provider that passes its Send test takes over from one that isn\'t known to work.',
+      helpManual: 'Every SMS (sign-in codes, reminders, bulk messages) goes through the first one only. Automatic switching is off.',
+      beem: 'Beem Africa', nextsms: 'NextSMS', inUse: 'In use', backup: 'Backup', missingKeys: 'Its required keys are not set yet.',
+      confirmTitle: 'Send all SMS with {{name}} first?', confirm: 'Confirm', switched: 'SMS now goes through {{name}} first.', useFirst: 'Use first',
+      auto: 'Switch automatically', autoOnTitle: 'Turn on automatic switching?', autoOffTitle: 'Turn off automatic switching? Only the first provider will send.',
+      autoOn: 'Automatic switching is on.', autoOff: 'Automatic switching is off.', autoSwitched: '{{name}} now sends all SMS (switched automatically).',
+      noKeys: 'Keys not set', untested: 'Not tested yet', works: 'Working', fails: 'Failing', lastOk: 'Last worked {{when}}',
     },
     secrets: {
       intro: 'Values are encrypted and never shown again after saving.', where: 'Where to find them',
@@ -364,7 +368,7 @@ const sw: typeof en = {
     sentTitle: 'Ujumbe uliotumwa na unaosubiri', to: 'Kwa', channel: 'Njia',
     kinds: { pledge_request: 'Ombi la mchango', reminder: 'Kikumbusho', card: 'Kadi ya mwaliko', thank_you: 'Shukrani', other: 'Ujumbe wako' },
     audiences: { balance: 'Wenye salio la ahadi', no_pledge: 'Ambao hawajaahidi', cards: 'Wote wenye kadi', rsvp_pending: 'Wageni ambao hawajajibu', all: 'Wote' },
-    statuses: { queued: 'Unasubiri', sending: 'Unatumwa', sent: 'Umetumwa', failed: 'Haukutumwa' },
+    statuses: { queued: 'Unasubiri', sending: 'Unatumwa', sent: 'Umetumwa', failed: 'Haukutumwa' }, via: 'kupitia {{name}}',
   },
   reports: {
     subtitle: 'Pakua orodha yoyote kama CSV; inafunguka kwenye Excel.', print: 'Chapisha / hifadhi kama PDF', audit: 'Kumbukumbu za mabadiliko',
@@ -451,9 +455,13 @@ const sw: typeof en = {
       nextsmsEndpointHelp: 'Acha wazi kutumia https://messaging-service.co.tz/api/sms/v2/text/single.',
     },
     gateway: {
-      title: 'Tuma SMS kupitia', help: 'SMS zote (namba za kuingia, vikumbusho, ujumbe wa wengi) zinapita hapa.',
-      beem: 'Beem Africa', nextsms: 'NextSMS', inUse: 'Inatumika', missingKeys: 'Funguo zake za lazima bado hazijawekwa.',
-      confirmTitle: 'Tuma SMS zote kupitia {{name}}?', confirm: 'Badilisha', switched: 'SMS sasa zinapita {{name}}.',
+      title: 'Tuma SMS kupitia', help: 'SMS zote (namba za kuingia, vikumbusho, ujumbe wa wengi) zinapita kwa wa kwanza. Akikataa ujumbe, anayefuata anautuma na kupanda juu. Mtoa huduma anayefaulu jaribio lake anachukua nafasi ya asiyejulikana kufanya kazi.',
+      helpManual: 'SMS zote (namba za kuingia, vikumbusho, ujumbe wa wengi) zinapita kwa wa kwanza tu. Kubadilisha kwa kujiendesha kumezimwa.',
+      beem: 'Beem Africa', nextsms: 'NextSMS', inUse: 'Inatumika', backup: 'Akiba', missingKeys: 'Funguo zake za lazima bado hazijawekwa.',
+      confirmTitle: 'Tuma SMS zote kupitia {{name}} kwanza?', confirm: 'Thibitisha', switched: 'SMS sasa zinapita {{name}} kwanza.', useFirst: 'Tumia kwanza',
+      auto: 'Badilisha kwa kujiendesha', autoOnTitle: 'Washa kubadilisha kwa kujiendesha?', autoOffTitle: 'Zima kubadilisha kwa kujiendesha? Wa kwanza tu ndiye atatuma.',
+      autoOn: 'Kubadilisha kwa kujiendesha kumewashwa.', autoOff: 'Kubadilisha kwa kujiendesha kumezimwa.', autoSwitched: '{{name}} sasa inatuma SMS zote (imebadilishwa yenyewe).',
+      noKeys: 'Funguo hazijawekwa', untested: 'Bado haijajaribiwa', works: 'Inafanya kazi', fails: 'Inashindwa', lastOk: 'Ilifanya kazi {{when}}',
     },
     secrets: {
       intro: 'Thamani zinasimbwa na hazionyeshwi tena baada ya kuhifadhiwa.', where: 'Zinapatikana wapi',
