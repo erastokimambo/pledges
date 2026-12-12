@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, Link as RouterLink } from 'react-router-dom';
 import { Box, Button, CircularProgress, Paper, Stack, TextField, Typography, Alert, Link, Divider, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { useAuth, OtpError, AuthFailure, PHONE_SIGNIN } from '../auth/AuthContext';
+import KeyOutlined from '@mui/icons-material/KeyOutlined';
+import { useAuth, OtpError, AuthFailure, PHONE_SIGNIN, passkeys } from '../auth/AuthContext';
+import { usePasskeyMessage } from '../components/Passkeys';
 import { MODE } from '../data';
 import { setLang } from '../i18n';
 import { formatPhone } from '../domain/phone';
@@ -71,11 +73,35 @@ export default function Login() {
                 </Button>
               </>
             )}
+            {passkeys && !naming && <PasskeySignIn spaced={PHONE_SIGNIN} onHolding={setHolding} />}
           </>
         )}
       </Paper>
       <Link component={RouterLink} to="/home" variant="body2" color="text.secondary" sx={{ mt: 2 }}>← {t('auth.home')}</Link>
     </Box>
+  );
+}
+
+/** "Sign in with a passkey": Face ID, fingerprint or screen lock, for people who added one from their profile. */
+function PasskeySignIn({ spaced, onHolding }: { spaced: boolean; onHolding(v: boolean): void }) {
+  const { t } = useTranslation();
+  const message = usePasskeyMessage();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  async function go() {
+    if (busy) return;
+    setErr(''); setBusy(true); onHolding(true);
+    try { await passkeys!.signIn(); } catch (x) { setErr(message(x)); } finally { setBusy(false); onHolding(false); }
+  }
+  return (
+    <Stack spacing={1.5} sx={{ mt: spaced ? 1.5 : 3 }}>
+      {!spaced && <Divider sx={{ color: 'text.secondary', typography: 'body2' }}>{t('auth.or')}</Divider>}
+      {err && <Alert severity="error">{err}</Alert>}
+      <Button fullWidth variant="outlined" onClick={go} disabled={busy} aria-busy={busy || undefined}
+        startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <KeyOutlined />}>
+        {busy ? t('passkeys.waiting') : t('passkeys.signIn')}
+      </Button>
+    </Stack>
   );
 }
 

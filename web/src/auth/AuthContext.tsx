@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { MODE, store, API_URL } from '../data';
 import { DEMO_USER } from '../data/seed';
-import { backend, AuthFailure, OtpError, type User } from './backends';
+import { backend, AuthFailure, OtpError, PasskeyError, type User, type Passkey, type PasskeyApi } from './backends';
 
-export type { User };
-export { OtpError, AuthFailure };
+export type { User, Passkey };
+export { OtpError, AuthFailure, PasskeyError };
+
+/** Passkey sign-in and management, or null where passkeys can't work (demo, Firebase, Android app, old browser). */
+export const passkeys: PasskeyApi | null = backend?.passkeys ?? null;
 
 /**
  * Sign-in by text code. On Supabase it is built in (codes go out through Beem via the Send SMS hook).

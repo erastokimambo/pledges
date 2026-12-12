@@ -9,10 +9,10 @@ import type { SupabaseClient, User as SbUser } from '@supabase/supabase-js';
 import { auth, supabase, API_URL } from '../data';
 import { isSuperAdminEmail } from './admins';
 import { normalizePhone } from '../domain/phone';
-import { emailCode, otpCode } from './errors';
+import { emailCode, otpCode, passkeyCode, deviceName } from './errors';
 
 export { emailCode, otpCode };
-import { publicOrigin } from '../native/platform';
+import { publicOrigin, isNative } from '../native/platform';
 
 export interface User {
   uid: string;
@@ -39,6 +39,28 @@ export class OtpError extends Error {
   constructor(code: string, wait?: number) { super(code); this.code = code; this.wait = wait; }
 }
 
+/** Thrown by the passkey calls; `code` is a key under passkeys.errors in i18n. */
+export class PasskeyError extends Error {
+  code: string;
+  constructor(code: string) { super(code); this.code = code; }
+}
+
+export interface Passkey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
+/** Passkeys (Face ID, fingerprint, screen lock): Supabase only, in a browser that has WebAuthn. */
+export interface PasskeyApi {
+  signIn(): Promise<void>;
+  add(): Promise<void>;
+  list(): Promise<Passkey[]>;
+  rename(id: string, name: string): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
 export interface AuthBackend {
   /** Calls back with the signed-in user (or null) now and on every change. */
   watch(cb: (u: User | null) => void): () => void;
@@ -53,6 +75,8 @@ export interface AuthBackend {
   logout(): Promise<void>;
   /** Access token for calls to our own API (admin keys). */
   idToken(): Promise<string>;
+  /** Missing where passkeys can't work (Firebase, the Android app, old browsers). */
+  passkeys?: PasskeyApi;
 }
 
 // Email links must open the website, also when sent from the Android app (origin https://localhost there).
@@ -78,8 +102,47 @@ function fromSupabase(u: SbUser): User {
   };
 }
 
+// The Android app runs from https://localhost, which can't own a passkey for the website's domain.
+const webAuthnReady = () => !isNative && typeof window !== 'undefined' && !!window.PublicKeyCredential && window.isSecureContext;
+
+const pk = (e: unknown) => new PasskeyError(passkeyCode(e as Parameters<typeof passkeyCode>[0]));
+
+function supabasePasskeys(sb: SupabaseClient): PasskeyApi {
+  return {
+    async signIn() {
+      let res;
+      try { res = await sb.auth.signInWithPasskey(); } catch (e) { throw pk(e); }
+      if (res.error) throw pk(res.error);
+    },
+    async add() {
+      let res;
+      try { res = await sb.auth.registerPasskey(); } catch (e) { throw pk(e); }
+      if (res.error) throw pk(res.error);
+      // Name it after this device when the passkey provider gave no name, so the list tells them apart.
+      const name = deviceName(navigator.userAgent);
+      if (res.data && !res.data.friendly_name && name) {
+        await sb.auth.passkey.update({ passkeyId: res.data.id, friendlyName: name }).catch(() => undefined);
+      }
+    },
+    async list() {
+      const { data, error } = await sb.auth.passkey.list();
+      if (error) throw pk(error);
+      return (data ?? []).map((p) => ({ id: p.id, name: p.friendly_name ?? '', createdAt: p.created_at, lastUsedAt: p.last_used_at ?? '' }));
+    },
+    async rename(id, name) {
+      const { error } = await sb.auth.passkey.update({ passkeyId: id, friendlyName: name.trim().slice(0, 120) });
+      if (error) throw pk(error);
+    },
+    async remove(id) {
+      const { error } = await sb.auth.passkey.delete({ passkeyId: id });
+      if (error) throw pk(error);
+    },
+  };
+}
+
 export function supabaseBackend(sb: SupabaseClient): AuthBackend {
   return {
+    passkeys: webAuthnReady() ? supabasePasskeys(sb) : undefined,
     watch(cb) {
       void sb.auth.getSession().then(({ data }) => cb(data.session ? fromSupabase(data.session.user) : null));
       const { data } = sb.auth.onAuthStateChange((_ev, session) => {
