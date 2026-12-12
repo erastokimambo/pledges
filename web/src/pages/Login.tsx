@@ -12,6 +12,7 @@ import { SIGNUP_STEPS, type SignupStep } from '../domain/names';
 import { OtpInput } from '../components/OtpInput';
 import { report } from '../domain/errorReport';
 import { PasswordField, PhoneField } from '../components/fields';
+import { LEGAL_UI } from '../site/legal';
 
 /** A refused attempt gives the form a small shake (none under reduced motion: the CSS turns it off). */
 function shake(el: HTMLElement | null) {
@@ -82,8 +83,25 @@ export default function Login() {
           </>
         )}
       </Paper>
+      {MODE !== 'demo' && <Agree />}
       <Link component={RouterLink} to="/home" variant="body2" color="text.secondary" sx={{ mt: 2 }}>← {t('auth.home')}</Link>
     </Box>
+  );
+}
+
+/** Signing in or up means accepting the terms; both pages open in the chosen language. */
+function Agree() {
+  const { i18n } = useTranslation();
+  const lang = i18n.language.startsWith('sw') ? 'sw' : 'en';
+  const ui = LEGAL_UI[lang];
+  const q = lang === 'sw' ? '?lang=sw' : '';
+  return (
+    <Typography variant="body2" color="text.secondary" sx={{ mt: 2, maxWidth: 420, textAlign: 'center' }}>
+      {ui.agree}{' '}
+      <Link component={RouterLink} to={`/terms${q}`}>{ui.agreeTerms}</Link>
+      {` ${ui.and} `}
+      <Link component={RouterLink} to={`/privacy${q}`}>{ui.agreePrivacy}</Link>.
+    </Typography>
   );
 }
 

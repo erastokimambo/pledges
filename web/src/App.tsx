@@ -26,6 +26,7 @@ import Admin from './pages/Admin';
 import GuestCard from './pages/GuestCard';
 import VerifyEmail from './pages/VerifyEmail';
 import Landing from './site/Landing';
+import Legal from './site/Legal';
 import { isNative } from './native/platform';
 import { IS_ADMIN_HOST, adminBase } from './site/host';
 import { isStaff } from './pages/adminSections';
@@ -104,6 +105,9 @@ export default function App() {
             <Route path="/home" element={<Landing />} />
             <Route path="/pricing" element={<Landing />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/privacy" element={<Legal page="privacy" />} />
+            <Route path="/terms" element={<Legal page="terms" />} />
+            <Route path="/contact" element={<Legal page="contact" />} />
             <Route path="/c/:code" element={<GuestCard />} />
             <Route element={<Private><Layout /></Private>}>
               <Route path="/events" element={<Events />} />
