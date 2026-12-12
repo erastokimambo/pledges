@@ -184,6 +184,7 @@ const en = {
       removeRequired: 'This one is required: messages stop sending until a new value is saved.',
       removed: '{{name}} removed.', savedOne: '{{name}} saved and encrypted.', testNeeds: 'Set the required secrets first.',
       loadFailed: 'Could not load saved secrets: {{error}}',
+      codeTitle: '6-digit authenticator code', codeHint: 'Open Google Authenticator or Authy and type the code shown for Pledges.',
     },
     setup: {
       title: 'Account and email setup',
@@ -443,6 +444,7 @@ const sw: typeof en = {
       removeRequired: 'Hii ni ya lazima: ujumbe utaacha kutumwa hadi thamani mpya ihifadhiwe.',
       removed: '{{name}} imeondolewa.', savedOne: '{{name}} imehifadhiwa na kusimbwa.', testNeeds: 'Weka siri za lazima kwanza.',
       loadFailed: 'Imeshindwa kupakia siri zilizohifadhiwa: {{error}}',
+      codeTitle: 'Namba 6 za Authenticator', codeHint: 'Fungua Google Authenticator au Authy na uandike namba inayoonyeshwa kwa Pledges.',
     },
     setup: {
       title: 'Mipangilio ya akaunti na barua pepe',

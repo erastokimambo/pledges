@@ -203,9 +203,11 @@ function SecretDialog({ spec, saved, open, onClose, onChange }: {
   }
 
   const codeBox = (
-    <Box sx={{ mt: 2 }}>
+    <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('admin.secrets.codeTitle')}</Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>{t('admin.secrets.codeHint')}</Typography>
       <OtpInput label={t('admin.otp')} value={code} onChange={(v) => { setCode(v); setErr((x) => ({ ...x, code: undefined })); }} autoSubmit={false} error={!!err.code} />
-      <Typography variant="caption" color={err.code ? 'error' : 'text.secondary'} sx={{ display: 'block', mt: 0.5 }}>{err.code ?? t('admin.otpHelp')}</Typography>
+      <Typography variant="caption" color={err.code ? 'error' : 'text.secondary'} sx={{ display: 'block', mt: 0.5 }}>{err.code ?? ''}</Typography>
     </Box>
   );
 
