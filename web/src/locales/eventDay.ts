@@ -2,7 +2,7 @@
 // Kept apart from i18n.ts so they can grow without clashing with other work there; i18n.ts merges them in.
 
 export const en = {
-  nav: { checkin: 'Check-in', meetings: 'Meetings', thanks: 'Thank-yous' },
+  nav: { checkin: 'Check-in', meetings: 'Meetings', thanks: 'Thank-yous', settings: 'Settings', billing: 'Billing' },
   checkin: {
     title: 'Check-in',
     subtitle: 'Scan each guest card at the door. Works without signal and syncs when it returns.',
@@ -10,7 +10,9 @@ export const en = {
     startCamera: 'Scan a card', stopCamera: 'Stop camera', cameraHint: 'Point the camera at the QR code on the card.',
     cameraError: "Couldn't open the camera. Allow camera access for this site, or type the code below.",
     noCamera: "This browser can't use the camera. Type the code printed under the QR instead.",
-    codeLabel: 'Card code', find: 'Find',
+    codeLabel: 'Or type the card code', find: 'Find', openCards: 'Go to Cards',
+    codeHint: '8 characters, printed under the QR code', noConfusables: 'Codes never use 0, O, 1 or I. Type the letter or number you see next to them.',
+    typo: "That code has a typo: one character doesn't match. Check it against the card and fix it.",
     unknown: 'Not a card for this event', unknownBody: 'Code {{code}} is not on this guest list. Check the event, or ask the committee.',
     ok: 'Welcome', okBody: '{{type}} · {{inside}} of {{headcount}} already in',
     full: 'Card already used', fullBody: '{{inside}} of {{headcount}} people on this card are already in.',
@@ -35,6 +37,15 @@ export const en = {
     actions: 'Action items', actionText: 'What needs doing', owner: 'Who', due: 'By', addAction: 'Add an action item', nobody: 'Not assigned',
     share: 'Share on WhatsApp', calendar: 'Add to calendar', delete: 'Delete meeting', saved: 'Saved.',
     when: 'When', where: 'Where', agenda: 'Agenda', defaultTitle: 'Committee meeting',
+    list: 'List', month: 'Calendar', today: 'Today', prevMonth: 'Previous month', nextMonth: 'Next month',
+    eventDay: 'Event day', todo: 'To do', newOn: 'New meeting on {{date}}', more: '+{{n}} more',
+    fVideo: 'Video call link', fVideoHint: 'Start the call in Google Meet or Zoom, then paste its link here.', badLink: 'Paste the full link, starting with https://',
+    newMeet: 'New Google Meet', newZoom: 'New Zoom', useMine: 'Use my {{what}} link', join: 'Join', joinOn: 'Join on {{what}}',
+    providers: { meet: 'Google Meet', zoom: 'Zoom', teams: 'Teams', other: 'video call', none: 'None' },
+    settings: 'Video call settings', settingsIntro: 'Your own room links, so each new meeting gets one in a tap.',
+    defaultProvider: 'Add to new meetings', zoomLink: 'Your Zoom meeting link', zoomHint: 'Zoom > Meetings > Personal Room > Copy invitation link',
+    meetLink: 'Your Google Meet link', meetHint: 'A Meet link you reuse, e.g. from a repeating Google Calendar event',
+    autoLater: 'Making Zoom or Meet calls for you automatically (by connecting your account) can come later.',
   },
   thanks: {
     title: 'Thank-yous',
@@ -62,7 +73,7 @@ export const en = {
 };
 
 export const sw: typeof en = {
-  nav: { checkin: 'Mapokezi', meetings: 'Vikao', thanks: 'Shukrani' },
+  nav: { checkin: 'Mapokezi', meetings: 'Vikao', thanks: 'Shukrani', settings: 'Mipangilio', billing: 'Malipo ya huduma' },
   checkin: {
     title: 'Mapokezi ya wageni',
     subtitle: 'Skani kadi ya kila mgeni mlangoni. Inafanya kazi bila mtandao na inasawazisha mtandao ukirudi.',
@@ -70,7 +81,9 @@ export const sw: typeof en = {
     startCamera: 'Skani kadi', stopCamera: 'Zima kamera', cameraHint: 'Elekeza kamera kwenye QR iliyo kwenye kadi.',
     cameraError: 'Imeshindwa kufungua kamera. Ruhusu kamera kwa tovuti hii, au andika namba ya kadi hapa chini.',
     noCamera: 'Kivinjari hiki hakiwezi kutumia kamera. Andika namba iliyo chini ya QR badala yake.',
-    codeLabel: 'Namba ya kadi', find: 'Tafuta',
+    codeLabel: 'Au andika namba ya kadi', find: 'Tafuta', openCards: 'Nenda kwenye Kadi',
+    codeHint: 'Herufi 8, zimeandikwa chini ya QR', noConfusables: 'Namba za kadi hazina 0, O, 1 wala I. Andika herufi au namba unayoiona.',
+    typo: 'Namba hiyo ina kosa: herufi moja hailingani. Ilinganishe na kadi kisha urekebishe.',
     unknown: 'Si kadi ya shughuli hii', unknownBody: 'Namba {{code}} haipo kwenye orodha ya wageni. Hakikisha shughuli, au uliza kamati.',
     ok: 'Karibu', okBody: '{{type}} · {{inside}} kati ya {{headcount}} wameshaingia',
     full: 'Kadi imeshatumika', fullBody: 'Watu {{inside}} kati ya {{headcount}} wa kadi hii wameshaingia.',
@@ -95,6 +108,15 @@ export const sw: typeof en = {
     actions: 'Kazi za kufanya', actionText: 'Kazi gani', owner: 'Nani', due: 'Kabla ya', addAction: 'Ongeza kazi', nobody: 'Hajapangiwa',
     share: 'Tuma WhatsApp', calendar: 'Weka kwenye kalenda', delete: 'Futa kikao', saved: 'Imehifadhiwa.',
     when: 'Lini', where: 'Wapi', agenda: 'Ajenda', defaultTitle: 'Kikao cha kamati',
+    list: 'Orodha', month: 'Kalenda', today: 'Leo', prevMonth: 'Mwezi uliopita', nextMonth: 'Mwezi ujao',
+    eventDay: 'Siku ya shughuli', todo: 'Kazi', newOn: 'Kikao kipya tarehe {{date}}', more: '+{{n}} zaidi',
+    fVideo: 'Kiungo cha simu ya video', fVideoHint: 'Anzisha simu kwenye Google Meet au Zoom, kisha bandika kiungo chake hapa.', badLink: 'Bandika kiungo kizima, kinachoanza na https://',
+    newMeet: 'Google Meet mpya', newZoom: 'Zoom mpya', useMine: 'Tumia kiungo changu cha {{what}}', join: 'Jiunge', joinOn: 'Jiunge kwa {{what}}',
+    providers: { meet: 'Google Meet', zoom: 'Zoom', teams: 'Teams', other: 'simu ya video', none: 'Hakuna' },
+    settings: 'Mipangilio ya simu za video', settingsIntro: 'Viungo vya vyumba vyako, ili kila kikao kipya kipate kimoja kwa kubofya mara moja.',
+    defaultProvider: 'Weka kwenye vikao vipya', zoomLink: 'Kiungo chako cha Zoom', zoomHint: 'Zoom > Meetings > Personal Room > Copy invitation link',
+    meetLink: 'Kiungo chako cha Google Meet', meetHint: 'Kiungo cha Meet unachotumia tena, mfano kutoka tukio linalojirudia la Google Calendar',
+    autoLater: 'Kutengeneza simu za Zoom au Meet moja kwa moja (kwa kuunganisha akaunti yako) kunaweza kuja baadaye.',
   },
   thanks: {
     title: 'Shukrani',

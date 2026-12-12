@@ -8,11 +8,11 @@ export const committeeTools = [
     name: 'list_committee',
     tier: 'committee',
     readOnly: true,
-    description: 'Lists the event committee with roles. "joined" is false until the invited person signs in with that email.',
+    description: 'Lists the event committee with roles. "joined" is false until the invited person signs in with that phone number or email.',
     input: { eventId },
     run: async (ctx, { eventId }) => {
       await loadEvent(ctx, eventId);
-      return (await list(ctx, 'members', eventId)).map((m) => ({ email: m.email, name: m.name, role: m.role, joined: !!m.userId }));
+      return (await list(ctx, 'members', eventId)).map((m) => ({ phone: m.phone || undefined, email: m.email || undefined, name: m.name, role: m.role, roles: m.roles?.length ? m.roles : [m.role], joined: !!m.userId }));
     },
   }),
 

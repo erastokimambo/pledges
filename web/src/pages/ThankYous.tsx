@@ -4,13 +4,16 @@ import {
   Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useFeedback } from '../components/feedback';
+import { ActionButton } from '../components/actions';
+import { DateField } from '../components/fields';
 import { useEventData } from '../data/event';
 import { useCollection } from '../data/hooks';
 import { store } from '../data';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { TEMPLATES, messageCredits } from '../domain/messages';
 import { tzs } from '../domain/money';
-import { thankYouDay, thankYouDue, thankYouKey, thankYouRecipients } from '../domain/thankYou';
+import { thankYouDue, thankYouKey, thankYouRecipients } from '../domain/thankYou';
 import type { Channel, ThankYouPlanDoc } from '../domain/types';
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 6); // 06:00 to 21:00
@@ -28,7 +31,8 @@ export default function ThankYous() {
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const [note, setNote] = useState<{ severity: 'success' | 'info' | 'warning' | 'error'; text: string } | null>(null);
+  const fb = useFeedback();
+  const setNote = (n: { severity: 'success' | 'info' | 'warning' | 'error'; text: string }) => fb.toast({ kind: n.severity, text: n.text });
   const [busy, setBusy] = useState(false);
 
   // What is on screen: unsaved edits, else the saved plan.
@@ -73,7 +77,7 @@ export default function ThankYous() {
       setDraft(null);
       setNote({ severity: 'success', text: t('thanks.saved') });
     } catch (e) {
-      setNote({ severity: 'error', text: (e as Error).message });
+      fb.fail(e);
     } finally { setBusy(false); }
   }
 
@@ -86,7 +90,7 @@ export default function ThankYous() {
       if (r.status === 'no_credits') setNote({ severity: 'warning', text: t('thanks.noCredits', { n: fresh.length, credits, left, channel: channelName }) });
       else setNote({ severity: 'success', text: r.queued ? t('thanks.sentNow', { n: r.queued }) : t('thanks.nothingNew') });
     } catch (e) {
-      setNote({ severity: 'error', text: (e as Error).message });
+      fb.fail(e);
     } finally { setBusy(false); }
   }
 
@@ -115,7 +119,6 @@ export default function ThankYous() {
     <>
       <PageHeader title={t('thanks.title')} subtitle={t('thanks.subtitle')}
         actions={<Button variant="outlined" disabled={busy || !fresh.length || !store.sendThankYousNow} onClick={() => setConfirm(true)}>{t('thanks.sendNow')}</Button>} />
-      {note && <Alert severity={note.severity} onClose={() => setNote(null)} sx={{ mb: 2 }}>{note.text}</Alert>}
       <Alert severity={status.severity} sx={{ mb: 2 }}>{status.text}</Alert>
 
       <Paper sx={{ p: 3, mb: 3 }}>
@@ -130,9 +133,8 @@ export default function ThankYous() {
                 <ToggleButton value="whatsapp">WhatsApp</ToggleButton>
               </ToggleButtonGroup>
             </Box>
-            <TextField type="date" label={t('thanks.day')} helperText={t('thanks.dayHint')} value={form!.sendOn ?? ''}
-              placeholder={thankYouDay({}, event?.date)} onChange={(e) => set({ sendOn: e.target.value || undefined })}
-              slotProps={{ inputLabel: { shrink: true } }} sx={{ minWidth: 180 }} />
+            <DateField label={t('thanks.day')} helperText={t('thanks.dayHint')} value={form!.sendOn}
+              onChange={(v) => set({ sendOn: v })} sx={{ minWidth: 200 }} />
             <TextField select label={t('thanks.hour')} value={form!.sendHour} onChange={(e) => set({ sendHour: Number(e.target.value) })} sx={{ minWidth: 140 }}>
               {HOURS.map((h) => <MenuItem key={h} value={h}>{String(h).padStart(2, '0')}:00</MenuItem>)}
             </TextField>
@@ -157,7 +159,7 @@ export default function ThankYous() {
           )}
 
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <Button variant="contained" disabled={!draft || busy || !form!.body.trim()} onClick={save}>{t('thanks.save')}</Button>
+            <ActionButton kind="save" variant="contained" disabled={!draft || busy || !form!.body.trim()} run={save}>{t('thanks.save')}</ActionButton>
             {draft && <Button onClick={() => setDraft(null)}>{t('common.cancel')}</Button>}
             {plan.lastRunAt && (
               <Typography variant="caption" color="text.secondary">{t('thanks.lastRun', { when: when(new Date(plan.lastRunAt)) })}</Typography>
@@ -185,7 +187,7 @@ export default function ThankYous() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirm(false)}>{t('common.cancel')}</Button>
-          <Button variant="contained" onClick={sendNow}>{t('thanks.confirm')}</Button>
+          <Button autoFocus variant="contained" onClick={sendNow}>{t('thanks.confirm')}</Button>
         </DialogActions>
       </Dialog>
     </>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, List, ListItem, ListItemText,
-  Paper, Stack, TextField, Typography,
+  Paper, Stack, Typography,
 } from '@mui/material';
 import QrCodeScanner from '@mui/icons-material/QrCodeScanner';
 import CloudDoneOutlined from '@mui/icons-material/CloudDoneOutlined';
@@ -9,6 +9,10 @@ import CloudQueueOutlined from '@mui/icons-material/CloudQueueOutlined';
 import Remove from '@mui/icons-material/Remove';
 import Add from '@mui/icons-material/Add';
 import { useTranslation } from 'react-i18next';
+import { Link as RouterLink } from 'react-router-dom';
+import { CardCodeInput } from '../components/CardCodeInput';
+import { cardCodeOk, formatCardCode } from '../domain/cardCode';
+import { useFeedback } from '../components/feedback';
 import { useEventData } from '../data/event';
 import { store } from '../data';
 import { PageHeader } from '../components/ui';
@@ -45,10 +49,14 @@ export default function Checkin() {
   const [pending, setPending] = useState<PendingScan[]>(() => loadPending(eventId));
   const [recent, setRecent] = useState<DoneScan[]>(() => loadRecent(eventId));
   const [online, setOnline] = useState(() => navigator.onLine);
-  const [note, setNote] = useState<{ severity: 'info' | 'warning' | 'error'; text: string } | null>(null);
+  const fb = useFeedback();
+  const toastRef = useRef(fb.toast);
+  toastRef.current = fb.toast;
+  const setNote = useCallback((n: { severity: 'info' | 'warning' | 'error'; text: string }) => toastRef.current({ kind: n.severity, text: n.text }), []);
   const [current, setCurrent] = useState<ScanVerdict | null>(null);
   const [people, setPeople] = useState(1);
   const [code, setCode] = useState('');
+  const [codeErr, setCodeErr] = useState('');
   const [scanning, setScanning] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const video = useRef<HTMLVideoElement>(null);
@@ -75,7 +83,7 @@ export default function Checkin() {
       flushing.current = false;
       setPending(loadPending(eventId));
     }
-  }, [eventId, t, updateRecent, setServerCounts]);
+  }, [eventId, t, updateRecent, setServerCounts, setNote]);
 
   // Send queued scans now, whenever the signal comes back, and every 20 s just in case.
   useEffect(() => {
@@ -183,8 +191,12 @@ export default function Checkin() {
         {usingCache && <Typography variant="caption" color="text.secondary">{t('checkin.cachedNote')}</Typography>}
       </Stack>
 
-      {note && <Alert severity={note.severity} onClose={() => setNote(null)} sx={{ mb: 2 }}>{note.text}</Alert>}
-      {!guestList.length && <Alert severity="info" sx={{ mb: 2 }}>{t('checkin.noGuests')}</Alert>}
+      {!guestList.length && (
+        <Alert severity="info" sx={{ mb: 2 }}
+          action={<Button color="inherit" size="small" component={RouterLink} to={`/e/${eventId}/cards`}>{t('checkin.openCards')}</Button>}>
+          {t('checkin.noGuests')}
+        </Alert>
+      )}
 
       <Paper sx={{ p: 2, mb: 3 }}>
         <Stack spacing={2}>
@@ -203,11 +215,15 @@ export default function Checkin() {
             </Button>
           )}
           {cameraError && <Alert severity="warning">{cameraError}</Alert>}
-          <Stack direction="row" spacing={1} component="form" onSubmit={(e) => { e.preventDefault(); if (code.trim()) { look(code); setCode(''); } }}>
-            <TextField size="small" fullWidth label={t('checkin.codeLabel')} value={code} onChange={(e) => setCode(e.target.value)}
-              slotProps={{ htmlInput: { autoCapitalize: 'characters', autoComplete: 'off', spellCheck: false, style: { fontFamily: 'monospace' } } }} />
-            <Button type="submit" variant="outlined" disabled={!code.trim()}>{t('checkin.find')}</Button>
-          </Stack>
+          {/* Typed codes: 8 boxes like the sign-in code. The last character is a check character (like a bank card number),
+              so a typo turns the boxes red at once, before any lookup. */}
+          <CardCodeInput label={t('checkin.codeLabel')} value={code} error={codeErr}
+            onChange={(v) => { setCode(v); if (codeErr) setCodeErr(''); }}
+            onComplete={(c) => {
+              // Older codes made before the check character still work if they are on the guest list.
+              if (!guests.has(c) && !cardCodeOk(c)) { setCodeErr(t('checkin.typo')); return; }
+              look(c); setCode('');
+            }} />
         </Stack>
       </Paper>
 
@@ -233,7 +249,7 @@ export default function Checkin() {
         {current?.kind === 'unknown' && (
           <>
             <DialogTitle sx={{ bgcolor: '#fdecea', color: '#b3261e' }}>{t('checkin.unknown')}</DialogTitle>
-            <DialogContent sx={{ pt: '16px !important' }}><Typography>{t('checkin.unknownBody', { code: current.code })}</Typography></DialogContent>
+            <DialogContent sx={{ pt: '16px !important' }}><Typography>{t('checkin.unknownBody', { code: formatCardCode(current.code) })}</Typography></DialogContent>
             <DialogActions><Button variant="contained" onClick={() => setCurrent(null)}>{t('common.close')}</Button></DialogActions>
           </>
         )}

@@ -108,6 +108,10 @@ export const BUDGET_FIELDS: FieldDef[] = [
   { key: 'category', label: 'Category', required: true, aliases: ['item', 'kipengele'] },
   { key: 'description', label: 'Description', aliases: ['maelezo', 'details'] },
   { key: 'vendor', label: 'Vendor', aliases: ['supplier', 'mtoa huduma'] },
+  { key: 'vendorContact', label: 'Contact person', aliases: ['contact', 'mhusika'] },
+  { key: 'vendorPhone', label: 'Vendor phone', aliases: ['phone', 'simu', 'namba'] },
+  { key: 'vendorLocation', label: 'Location', aliases: ['area', 'mahali', 'eneo'] },
   { key: 'agreedAmount', label: 'Agreed amount', required: true, kind: 'number', aliases: ['amount', 'cost', 'gharama'] },
   { key: 'paidAmount', label: 'Paid', kind: 'number', aliases: ['deposit', 'advance', 'paid'] },
+  { key: 'hostPaid', label: 'Paid by hosts', kind: 'number', aliases: ['by hosts', 'host paid', 'family paid', 'wenye shughuli'] },
 ];

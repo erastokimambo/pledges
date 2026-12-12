@@ -93,6 +93,8 @@ export interface Pricing {
   smsBundles: SmsBundle[];
   /** Show "prices are being finalised" under the pricing. */
   draftNote: boolean;
+  /** TZS per WhatsApp message (business-initiated). SMS rate comes from the first SMS bundle. */
+  whatsappRate?: number;
   /** Payment details shown in the app's Upgrade and Buy SMS screens. */
   payTo?: PayTo[];
 }
@@ -103,6 +105,15 @@ export const DEFAULT_PRICING: Pricing = {
   draftNote: false,
   payTo: [],
 };
+
+/** What one SMS credit and one WhatsApp message cost, in TZS. */
+export function messageRates(pricing: Pricing): { sms: number; whatsapp: number } {
+  const b = pricing.smsBundles[0] ?? SMS_BUNDLES[0];
+  return { sms: Math.round(b.price / b.sms), whatsapp: pricing.whatsappRate ?? DEFAULT_WHATSAPP_RATE };
+}
+
+/** Until Beem's WhatsApp prices are in: a placeholder super admins can change in the saved pricing. */
+export const DEFAULT_WHATSAPP_RATE = 50;
 
 /** Limits for one of the app's plans, from the pricing (saved or default). */
 export function planLimits(pricing: Pricing, plan: PlanId): PlanLimits {

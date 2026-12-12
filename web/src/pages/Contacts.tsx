@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TextField, Menu } from '@mui/material';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Button, IconButton, MenuItem, Stack, TextField, Menu } from '@mui/material';
 import DeleteOutline from '@mui/icons-material/DeleteOutlined';
 import { useTranslation } from 'react-i18next';
 import { useEventData, audit } from '../data/event';
@@ -16,6 +16,10 @@ import { CONTACT_GROUPS, type ContactDoc, type ContactGroup } from '../domain/ty
 import { formatPhone, normalizePhone } from '../domain/phone';
 import { phoneContactsMode, readPhoneContacts } from '../native';
 import type { ParsedFile } from '../domain/csv';
+import { FormDialog, NewButton, useDirty, useNewParam } from '../components/actions';
+import { PhoneField } from '../components/fields';
+import { ContactActions } from '../components/ContactActions';
+import { useFeedback } from '../components/feedback';
 
 
 function toGroup(v: unknown): ContactGroup {
@@ -52,7 +56,11 @@ export default function Contacts() {
   const [edit, setEdit] = useState<Partial<ContactDoc> | null>(null);
   const [lastBatch, setLastBatch] = useState<string | null>(null);
   const [exportEl, setExportEl] = useState<HTMLElement | null>(null);
-  const [msg, setMsg] = useState('');
+  const fb = useFeedback();
+  const setMsg = (text: string) => fb.toast({ kind: 'info', text });
+  const [phoneErr, setPhoneErr] = useState('');
+  const dirty = useDirty(edit, !!edit);
+  useNewParam(() => fits(1) && setEdit({ group: 'family' }));
   const pledgeTotal = useMemo(() => {
     const m = new Map<string, number>();
     pledges.forEach((p) => m.set(p.contactId, (m.get(p.contactId) ?? 0) + p.amount));
@@ -65,11 +73,13 @@ export default function Contacts() {
     if (!edit?.name || !phone) return;
     if (edit.id) await store.update('contacts', edit.id, { name: edit.name, phone, group: edit.group ?? 'other' });
     else {
-      if (phones.has(phone)) { setMsg(t('contacts.exists')); return; }
+      // A field mistake stays under the field.
+      if (phones.has(phone)) { setPhoneErr(t('contacts.exists')); document.getElementById('contact-phone')?.focus(); return; }
       if (!fits(1)) { setEdit(null); return; }
       if (!await guarded(() => store.create('contacts', { eventId, name: edit.name!, phone, group: edit.group ?? 'other' }))) { setEdit(null); return; }
     }
     setEdit(null);
+    fb.toast({ kind: 'success', text: t('ui.saved') });
   }
 
   // Phone contacts go through the normal import preview: duplicates skipped, one-tap undo.
@@ -82,13 +92,15 @@ export default function Contacts() {
     setImportOpen(true);
   }
 
+  const undoRef = useRef<() => void>(undefined);
+  useEffect(() => { undoRef.current = () => { void undoImport(); }; });
   async function undoImport() {
     if (!lastBatch) return;
     await store.removeWhere('pledges', eventId, 'importBatchId', lastBatch);
     const n = await store.removeWhere('contacts', eventId, 'importBatchId', lastBatch);
     await audit(eventId, user!.uid, 'undo_import', `${n} contacts`);
     setLastBatch(null);
-    setMsg(t('contacts.undone', { count: n }));
+    fb.toast({ kind: 'success', text: t('contacts.undone', { count: n }) });
   }
 
   function exportAs(kind: 'csv' | 'vcf') {
@@ -108,7 +120,7 @@ export default function Contacts() {
           <Button variant="outlined" onClick={fromPhone}>{t('contacts.fromPhone')}</Button>
           <Button variant="outlined" onClick={() => setImportOpen(true)}>{t('common.import')}</Button>
           <Button variant="outlined" onClick={(e) => (limits.export ? setExportEl(e.currentTarget) : up.upgrade('export'))}>{t('common.export')}</Button>
-          <Button variant="contained" onClick={() => fits(1) && setEdit({ group: 'family' })}>{t('common.add')}</Button>
+          <NewButton what="contact" onClick={() => fits(1) && setEdit({ group: 'family' })} />
         </>}
       />
       <Menu anchorEl={exportEl} open={!!exportEl} onClose={() => setExportEl(null)}>
@@ -122,7 +134,6 @@ export default function Contacts() {
         </Alert>
       )}
       {up.dialog}
-      {msg && <Alert severity="info" onClose={() => setMsg('')} sx={{ mb: 2 }} action={lastBatch ? <Button size="small" onClick={undoImport}>{t('contacts.undoImport')}</Button> : undefined}>{msg}</Alert>}
       <DataTable
         rows={contacts}
         onRowClick={(c) => setEdit(c)}
@@ -130,11 +141,16 @@ export default function Contacts() {
         columns={[
           { key: 'name', label: t('common.name'), render: (c) => c.name, text: (c) => c.name },
           { key: 'phone', label: t('common.phone'), render: (c) => formatPhone(c.phone), text: (c) => c.phone + ' ' + formatPhone(c.phone) },
+          { key: 'reach', label: t('contactActions.column'), noSort: true, render: (c) => <ContactActions phone={c.phone} name={c.name} /> },
           { key: 'group', label: t('more.group'), render: (c) => t(`groups.${c.group}`), text: (c) => t(`groups.${c.group}`) },
-          { key: 'pledged', label: t('totals.pledged'), align: 'right', render: (c) => (pledgeTotal.get(c.id) ? money(pledgeTotal.get(c.id)!) : '—') },
+          { key: 'pledged', label: t('totals.pledged'), align: 'right', render: (c) => (pledgeTotal.get(c.id) ? money(pledgeTotal.get(c.id)!) : '—'), sort: (c) => pledgeTotal.get(c.id) ?? 0 },
           {
             key: 'x', label: '', width: 48, render: (c) => (
-              <IconButton size="small" aria-label={t('common.delete')} onClick={async (e) => { e.stopPropagation(); if (confirm(t('contacts.confirmRemove', { name: c.name }))) { await store.remove('contacts', c.id); await audit(eventId, user!.uid, 'delete_contact', c.name); } }}>
+              <IconButton size="small" aria-label={`${t('common.delete')} ${c.name}`} onClick={async (e) => {
+                e.stopPropagation();
+                if (!await fb.confirm({ title: t('ui.deleteContact', { name: c.name }), body: t('contacts.confirmRemove', { name: c.name }), confirmLabel: t('common.delete'), destructive: true })) return;
+                try { await store.remove('contacts', c.id); await audit(eventId, user!.uid, 'delete_contact', c.name); fb.toast({ kind: 'success', text: t('ui.deleted') }); } catch (err) { fb.fail(err); }
+              }}>
                 <DeleteOutline fontSize="small" />
               </IconButton>
             ),
@@ -142,23 +158,19 @@ export default function Contacts() {
         ]}
       />
 
-      <Dialog open={!!edit} onClose={() => setEdit(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{edit?.id ? t('contacts.edit') : t('contacts.add')}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField label={t('common.name')} value={edit?.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} autoFocus />
-            <TextField label={t('common.phone')} value={edit?.phone ?? ''} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} placeholder="0714 876 756"
-              error={!!edit?.phone && !normalizePhone(edit.phone)} helperText={edit?.phone && !normalizePhone(edit.phone) ? t('contacts.phoneInvalid') : ' '} />
-            <TextField select label={t('more.group')} value={edit?.group ?? 'other'} onChange={(e) => setEdit({ ...edit, group: e.target.value as ContactGroup })}>
-              {CONTACT_GROUPS.map((g) => <MenuItem key={g} value={g}>{t(`groups.${g}`)}</MenuItem>)}
-            </TextField>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEdit(null)}>{t('common.cancel')}</Button>
-          <Button variant="contained" onClick={save} disabled={!edit?.name || !normalizePhone(edit?.phone)}>{t('common.save')}</Button>
-        </DialogActions>
-      </Dialog>
+      <FormDialog open={!!edit} dirty={dirty} onClose={() => { setEdit(null); setPhoneErr(''); }} onSave={save}
+        title={edit?.id ? t('contacts.edit') : t('contacts.add')} saveDisabled={!edit?.name || !normalizePhone(edit?.phone)}>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          <TextField label={t('common.name')} value={edit?.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} autoFocus autoComplete="off" />
+          <PhoneField id="contact-phone" label={t('common.phone')} value={edit?.phone ?? ''} onChange={(v) => { setEdit({ ...edit, phone: v }); setPhoneErr(''); }}
+            error={!!phoneErr || (!!edit?.phone && !normalizePhone(edit.phone))}
+            helperText={phoneErr || (edit?.phone && !normalizePhone(edit.phone) ? t('contacts.phoneInvalid') : ' ')}
+            slotProps={{ htmlInput: { 'aria-invalid': !!phoneErr || (!!edit?.phone && !normalizePhone(edit.phone)) || undefined } }} />
+          <TextField select label={t('more.group')} value={edit?.group ?? 'other'} onChange={(e) => setEdit({ ...edit, group: e.target.value as ContactGroup })}>
+            {CONTACT_GROUPS.map((g) => <MenuItem key={g} value={g}>{t(`groups.${g}`)}</MenuItem>)}
+          </TextField>
+        </Stack>
+      </FormDialog>
 
       <ImportDialog
         open={importOpen}
@@ -183,7 +195,8 @@ export default function Contacts() {
           if (pledgeDocs.length) await store.createMany('pledges', pledgeDocs);
           await audit(eventId, user!.uid, 'import_contacts', `${contactDocs.length} contacts, ${pledgeDocs.length} pledges`);
           setLastBatch(batch);
-          setMsg(t('contacts.imported', { contacts: contactDocs.length, pledges: pledgeDocs.length }));
+          // The undo sits on the outcome toast, which stays until closed because it has a button.
+          fb.toast({ kind: 'success', text: t('contacts.imported', { contacts: contactDocs.length, pledges: pledgeDocs.length }), action: { label: t('contacts.undoImport'), onClick: () => { undoRef.current?.(); } } });
           return contactDocs.length;
         }}
       />

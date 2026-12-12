@@ -4,11 +4,13 @@ import QRCode from 'qrcode';
 import { useTranslation } from 'react-i18next';
 import { useEventData, audit } from '../data/event';
 import { store } from '../data';
-import { shortCode } from '../data/repo';
+import { formatCardCode, makeCardCode } from '../domain/cardCode';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { downloadText, toCsv } from '../domain/csv';
 import type { CardDoc, CardType, EventDoc } from '../domain/types';
+import { useFeedback } from '../components/feedback';
+import { copyKeys } from '../components/actions';
 import { cardCodeFrom, nativeScanner, publicOrigin, scanQr, shareLink } from '../native';
 
 export const cardUrl = (code: string) => `${publicOrigin()}/c/${code}`;
@@ -24,7 +26,8 @@ export default function Cards() {
   const [bulk, setBulk] = useState<{ type: CardType; headcount: number; side: 'ours' | 'in_laws' } | null>(null);
   const [view, setView] = useState<CardDoc | null>(null);
   const [edit, setEdit] = useState<CardDoc | null>(null);
-  const [note, setNote] = useState('');
+  const fb = useFeedback();
+  const setNote = (text: string) => fb.toast({ kind: 'info', text });
   const { limits } = usePlan(event);
   const up = useUpgrade(event);
 
@@ -33,7 +36,7 @@ export default function Cards() {
 
   async function createBulk() {
     await store.createMany('cards', without.map((c) => {
-      const code = shortCode();
+      const code = makeCardCode();
       return {
         id: code, code, eventId, contactId: c.id, type: bulk!.type, headcount: bulk!.headcount,
         side: c.group === 'in_laws' ? 'in_laws' as const : bulk!.side, rsvp: 'pending' as const, checkedIn: 0,
@@ -56,7 +59,8 @@ export default function Cards() {
 
   async function share(c: CardDoc) {
     const how = await shareLink({ title: 'Kadi ya mwaliko', text: 'Karibu! Kadi yako ya mwaliko:', url: cardUrl(c.code) });
-    if (how === 'copied') setNote(t('cards.linkCopied'));
+    if (how === 'copied') fb.toast({ kind: 'success', text: t('cards.linkCopied') });
+    if (how === 'failed') fb.toast({ kind: 'warning', text: t('ui.copyFailed', { keys: copyKeys() }) });
   }
 
   return (
@@ -70,7 +74,6 @@ export default function Cards() {
           <Button variant="contained" disabled={!without.length || !limits.cards} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>{t('cards.create', { count: without.length })}</Button>
         </>}
       />
-      {note && <Alert severity="info" onClose={() => setNote('')} sx={{ mb: 2 }}>{note}</Alert>}
       {!limits.cards && <Locked gate="cards" onUpgrade={() => up.upgrade('cards')} />}
       {up.dialog}
       <DataTable
@@ -83,7 +86,7 @@ export default function Cards() {
           { key: 'side', label: t('cards.side'), render: (c) => t(`cards.sides.${c.side === 'in_laws' ? 'in_laws' : 'ours'}`) },
           { key: 'rsvp', label: t('cards.rsvp'), render: (c) => t(`cards.rsvps.${c.rsvp ?? 'pending'}`) },
           { key: 'in', label: t('reports.checkedIn'), align: 'right', render: (c) => (c.checkedIn ? `${c.checkedIn} / ${c.headcount}` : '—') },
-          { key: 'code', label: t('cards.code'), render: (c) => <Box component="span" sx={{ fontFamily: 'monospace' }}>{c.code}</Box>, text: (c) => c.code },
+          { key: 'code', label: t('cards.code'), render: (c) => <Box component="span" sx={{ fontFamily: 'monospace' }}>{formatCardCode(c.code)}</Box>, text: (c) => c.code + ' ' + formatCardCode(c.code) },
           { key: 'edit', label: '', render: (c) => <Button size="small" onClick={(e) => { e.stopPropagation(); setEdit(c); }}>{t('common.edit')}</Button> },
         ]}
       />
@@ -145,7 +148,7 @@ export function CardPreview({ card, event, guest }: { card: CardDoc; event: Even
       <Typography variant="h6" sx={{ mt: 3 }}>{guest}</Typography>
       <Typography variant="body2">{card.type === 'single' ? 'Mtu 1 · 1 person' : `Watu ${card.headcount} · ${card.headcount} people`}</Typography>
       {qr && <Box component="img" src={qr} alt="QR code" sx={{ width: 180, height: 180, mt: 2, bgcolor: '#fff', p: 1 }} />}
-      <Typography variant="caption" sx={{ display: 'block', fontFamily: 'monospace', mt: 1 }}>{card.code}</Typography>
+      <Typography variant="caption" sx={{ display: 'block', fontFamily: 'monospace', mt: 1, letterSpacing: '0.1em' }}>{formatCardCode(card.code)}</Typography>
       {card.checkedIn > 0 && <Alert severity="info" sx={{ mt: 2 }}>Wameingia {card.checkedIn} kati ya {card.headcount} · {card.checkedIn} of {card.headcount} checked in</Alert>}
     </Paper>
   );

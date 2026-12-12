@@ -98,6 +98,7 @@ export function createFirestoreStore(fs: Firestore, auth: Auth): DataStore {
       return null;
     },
     async claimInvites(uid, email) {
+      if (!email) return 0; // phone invites are Supabase only
       const snap = await getDocs(query(collection(fs, 'members'), where('email', '==', email.toLowerCase()), limit(50)));
       let n = 0;
       for (const m of snap.docs) {

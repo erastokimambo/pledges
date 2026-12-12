@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import * as eventDay from './locales/eventDay';
+import * as ui from './locales/ui';
 
 // English is the default while building; switch DEFAULT_LANG to 'sw' at launch.
 // Swahili wording should be reviewed by the client before launch.
@@ -10,12 +11,13 @@ const en = {
   app: 'Pledges',
   nav: { dashboard: 'Dashboard', contacts: 'Contacts', pledges: 'Pledges', payments: 'Payments', budget: 'Budget', cards: 'Cards', messages: 'Messages', reports: 'Reports', committee: 'Committee', events: 'My events', admin: 'Super admin' },
   common: { add: 'Add', save: 'Save', cancel: 'Cancel', delete: 'Delete', edit: 'Edit', import: 'Import', export: 'Export', search: 'Search', name: 'Name', phone: 'Phone', amount: 'Amount', status: 'Status', date: 'Date', total: 'Total', signOut: 'Sign out', confirm: 'Confirm', close: 'Close', undo: 'Undo' },
-  totals: { pledged: 'Pledged', collected: 'Collected', outstanding: 'Outstanding', budget: 'Budget', spent: 'Paid to vendors', gap: 'Collected vs budget', unallocated: 'Not yet matched' },
+  totals: { pledged: 'Pledged', collected: 'Collected', outstanding: 'Outstanding', budget: 'Budget', spent: 'Paid to vendors', gap: 'Money in vs budget', unallocated: 'Not yet matched' },
   status: { pledged: 'Pledged', part_paid: 'Part paid', paid: 'Paid', overpaid: 'Overpaid', matched: 'Matched', review: 'Review', unmatched: 'Unmatched' },
   groups: { family: 'Family', friends: 'Friends', colleagues: 'Colleagues', church: 'Church', in_laws: "In-laws' side", other: 'Other' },
   more: { create: 'Create', download: 'Download', remove: 'Remove', invite: 'Invite', all: 'All', email: 'Email', role: 'Role', group: 'Group', type: 'Type', event: 'Event', venue: 'Venue', paid: 'Paid', balance: 'Balance', due: 'Due', dueOn: 'Due on', reference: 'Reference', contact: 'Contact', amountTzs: 'Amount (TZS)', preview: 'Preview', description: 'Description', vendor: 'Vendor', item: 'Item', copyLink: 'Copy link', share: 'Share', sms: 'SMS', whatsapp: 'WhatsApp' },
-  table: { search: 'Search', empty: 'Nothing here yet.' },
+  table: { search: 'Search', filtered: 'Showing “{{q}}”', empty: 'Nothing here yet.' },
   layout: { event: 'Event', demo: 'Demo data', openMenu: 'Open menu' },
+  adminHost: { badge: 'Admin', openApp: 'Open the app', notAdmin: 'This address is for Michango super admins only. Sign out and use the app instead.' },
   dashboard: { collectedSoFar: 'Collected so far', pctOfPledges: '{{pct}}% of pledges', toReview: 'Payments to review', vendorTitle: 'Vendor balances coming up', noVendor: 'No open vendor balances.', dueBy: '{{amount}} by {{date}}' },
   events: {
     subtitle: 'Each event runs for about six months, then becomes read-only.', new: 'New event', empty: 'No events yet. Create your first one.',
@@ -29,12 +31,13 @@ const en = {
     noPhoneNumbers: 'No contacts with a phone number found.',
     addedFromPhone: '{{count}} contacts added from the phone.', undone: 'Import undone: {{count}} contacts removed.', undoImport: 'Undo import',
     empty: 'No contacts yet. Add them one by one, import a file, or pick from the phone.', confirmRemove: 'Remove {{name}}?',
-    edit: 'Edit contact', add: 'Add contact', phoneInvalid: 'Use a Tanzanian mobile number',
+    edit: 'Edit contact', add: 'Add contact', phoneInvalid: 'Use a mobile number like 0754 123 456, or pick the country first',
     upgrade: 'Upgrade', roomLeft: '{{count}} more contributors fit on this plan.', atLimit: "This event has reached its plan's contributor limit.",
     noRoom: 'Your plan has room for {{room}} more contributors, and this file has {{rows}}. Upgrade, or import fewer rows.', limitHit: "Your plan's contributor limit was reached. Nothing more was imported.",
     importTitle: 'Import contacts (and pledges)', imported: '{{contacts}} contacts and {{pledges}} pledges imported.',
   },
-  pledges: { subtitle: 'Sorted by the largest balance still owed.', edit: 'Edit pledge', add: 'Record a pledge', dueDate: 'Promised payment date' },
+  pledges: { sumPledged_one: 'Pledged · {{count}} person', sumPledged_other: 'Pledged · {{count}} people', sumPaid: 'Paid · {{pct}}%', sumBalance_one: 'Still to come · {{count}} person', sumBalance_other: 'Still to come · {{count}} people', sumAverage: 'Average pledge',
+    subtitle: 'Sorted by the largest balance still owed.', edit: 'Edit pledge', add: 'Record a pledge', dueDate: 'Promised payment date' },
   payments: {
     subtitle: 'Money goes straight to your own numbers and accounts. Here you record it and match it to pledges.',
     pasteSms: 'Paste SMS', record: 'Record payment', allCount: 'All ({{count}})', reviewCount: 'To review ({{count}})',
@@ -53,8 +56,8 @@ const en = {
   },
   budget: {
     subtitle: 'Itemised costs, deposits paid and balances due to each vendor.', balanceToVendors: 'Balance to vendors', agreed: 'Agreed',
-    edit: 'Edit budget item', add: 'Add budget item', agreedTzs: 'Agreed amount (TZS)', paidTzs: 'Paid so far (TZS)', dueOn: 'Balance due on', importTitle: 'Import budget',
-    categories: { venue: 'Venue', catering: 'Catering', decoration: 'Decoration', transport: 'Transport', mc: 'MC', sound: 'Sound', photography: 'Photography', dress: 'Dress', cake: 'Cake', other: 'Other' },
+    edit: 'Edit budget item', add: 'Add budget item', agreedTzs: 'Agreed amount (TZS)', paidTzs: 'Paid so far (TZS)', hostPaidTzs: 'Of which paid by the hosts (TZS)', addItem: '+ Add item', newItemName: 'New item', newItemHint: 'e.g. Tent, Bridal car, Security', pickFromList: 'Pick from list', hostPaidHint: 'Money the groom, bride or family paid the vendor themselves, not from pledges', hostPaidTooMuch: 'Can’t be more than the amount paid', fromHost: 'By hosts', paidByHost: 'Paid by hosts', ofWhichHost: '{{amount}} by the hosts', totalsRow: 'Total', dueOn: 'Balance due on', importTitle: 'Import budget',
+    categories: { venue: 'Venue', catering: 'Catering', drinks: 'Drinks', decoration: 'Decoration', transport: 'Transport', mc: 'MC', sound: 'Sound', photography: 'Photography', dress: 'Dress', cake: 'Cake', other: 'Other' },
   },
   cards: {
     subtitle: '{{cards}} cards · {{seats}} seats in total', exportGuests: 'Export guest list', scan: 'Scan card', scanPreparing: 'The scanner is getting ready on this phone. Try again in a moment.', scanNotFound: 'No card with code {{code}} in this event.', linkCopied: 'Link copied.', create: 'Create cards ({{count}})',
@@ -67,7 +70,8 @@ const en = {
     edit: 'Edit card', allowed: 'People allowed', sendWhatsapp: 'Send on WhatsApp',
   },
   committee: {
-    subtitle: 'Invite the kamati and give each person a role.', can: 'Can', note: 'Invited people get access when they sign in with the same email.',
+    subtitle: 'Invite the kamati and give each person a role.', can: 'Can', note: 'Invited people get access when they sign in with the same phone number (or email).',
+    phoneOrEmail: 'Phone or email', phone: 'Mobile number', phoneHelp: 'They join when they sign in with this number.', emailHelp: 'They join when they sign in with this email.', useEmail: 'Invite by email instead', usePhone: 'Invite by phone number instead', already: 'Already on the committee.',
     onPlan: '{{count}} of {{max}} on your plan.',
     inviteTitle: 'Invite to the committee',
     roles: {
@@ -83,11 +87,11 @@ const en = {
     notEnough: 'Not enough {{channel}} credits: {{needed}} needed, {{left}} left.',
     queued: '{{count}} messages queued ({{spent}} credits). They go out within a minute or two once the {{channel}} provider keys are set in Super admin.',
     buySms: 'Buy SMS', uses: 'Uses {{needed}} of {{count}} {{channel}} credits', longNote: ' (long messages count as several SMS)',
-    message: 'Message', sendTo: 'Send to', text: 'Text', fills: 'Fills in: {name} {event} {date} {pledged} {paid} {balance} {link}',
+    message: 'Message', sendTo: 'Send to', text: 'Text', fills: 'Add:', addFill: 'Add {{what}} to the text', fillNames: { name: 'Name', event: 'Event', date: 'Date', pledged: 'Pledged', paid: 'Paid', balance: 'Balance', link: 'Card link' },
     previewFor: 'Preview for {{name}}', send: 'Send to {{count}}', creditsLeft: '{{count}} {{channel}} credits left',
     sentTitle: 'Sent and queued', to: 'To', channel: 'Channel',
     kinds: { pledge_request: 'Pledge request', reminder: 'Reminder', card: 'Invitation card', thank_you: 'Thank you', other: 'Custom' },
-    audiences: { balance: 'People with a balance', no_pledge: 'People who have not pledged', cards: 'Everyone with a card', all: 'Everyone' },
+    audiences: { balance: 'People with a balance', no_pledge: 'People who have not pledged', cards: 'Everyone with a card', rsvp_pending: "Guests who haven't answered", all: 'Everyone' },
     statuses: { queued: 'Queued', sending: 'Sending', sent: 'Sent', failed: 'Failed' },
   },
   reports: {
@@ -117,9 +121,10 @@ const en = {
     ready: '{{count}} ready', dups: '{{count}} duplicates (skipped)', withErrors: '{{count}} with errors (skipped)',
     check: 'Check', dupPhone: 'Duplicate phone', ok: 'OK', finished: 'Import finished. You can undo the whole import from the list page.',
     importRows: 'Import {{count}} rows', missing: '{{field}} missing', badPhone: 'Invalid phone "{{value}}"', badNumber: 'Invalid number "{{value}}"',
-    fields: { name: 'Name', phone: 'Phone', group: 'Group', amount: 'Pledge amount', category: 'Category', description: 'Description', vendor: 'Vendor', agreedAmount: 'Agreed amount', paidAmount: 'Paid' },
+    fields: { name: 'Name', phone: 'Phone', group: 'Group', amount: 'Pledge amount', category: 'Category', description: 'Description', vendor: 'Vendor', vendorContact: 'Contact person', vendorPhone: 'Vendor phone', vendorLocation: 'Location', agreedAmount: 'Agreed amount', paidAmount: 'Paid', hostPaid: 'Paid by hosts' },
   },
   upgrade: {
+    chipTip: 'Plan and SMS credits', chipSms: '{{n}} SMS',
     gates: {
       contributors: 'You have reached the number of contributors your plan allows.',
       committee: 'You have reached the number of committee members your plan allows.',
@@ -156,7 +161,7 @@ const en = {
     notLive: 'Keys can be saved once the app runs on Supabase (VITE_DATA_MODE=supabase) with the admin-integrations function deployed.',
     otp: 'Authenticator code (2FA)', otpHelp: 'Needed every time a key is saved, changed or tested.',
     testPhone: 'Test phone number', testPhoneHelp: 'Where test messages go.', connected: 'Connected', notSet: 'Not set', sendTest: 'Send test',
-    allEvents: 'All events', smsCredits: 'SMS credits', waCredits: 'WhatsApp credits', close: 'Close', reopen: 'Reopen',
+    allEvents: 'All events', vendors: 'Vendors', smsCredits: 'SMS credits', waCredits: 'WhatsApp credits', close: 'Close', reopen: 'Reopen',
     orders: 'Customer payments', plan: 'Plan', planConfirm: 'Put {{event}} on {{plan}} without a payment?', planSet: '{{event}} is now on {{plan}}.',
     resetDemo: 'Reset demo data', confirmReset: 'Reset all demo data?',
     providers: { sms: 'Beem Africa SMS', whatsapp: 'WhatsApp Business API', payments: 'Payment aggregator (later)' },
@@ -190,6 +195,15 @@ const en = {
       payTitle: 'Where customers pay', payNote: 'Shown in the app when someone upgrades or buys SMS. They pay here, enter the transaction reference, and you confirm it under Customer payments.',
       network: 'Network', payNumber: 'Lipa / till / phone number', accountName: 'Account name', remove: 'Remove', addPayNumber: 'Add payment number',
       draftNote: 'Show "prices are being finalised" note', save: 'Save prices',
+      plansTitle: 'Plans', plansHelp: 'How each plan appears on the pricing page, and the limits the app enforces.',
+      hidden: 'Hidden', free: 'Free', perEvent: 'per event', untitled: 'Untitled plan', summary: '{{shown}} of {{total}} shown on the site',
+      limitContributors: 'Contributors', limitCommittee: 'Committee', limitSms: 'SMS included', moreFeatures: '+{{n}} more', noFeatures: 'No features listed', shownOnSite: 'Shown on site',
+      editPlan: 'Edit plan', done: 'Done', unsaved: 'Unsaved changes', savedState: 'All changes saved', saving: 'Saving…', discard: 'Discard changes',
+      nameNeeded: 'Every plan needs a name in English and Swahili.', required: 'Required',
+      basics: 'Name and price', limitsTitle: 'What this plan allows', featuresTitle: 'Features', featuresHelp: 'One per line. Keep English and Swahili in the same order.',
+      bundlesHelp: 'Extra SMS that customers can buy for an event.', noBundles: 'No SMS bundles yet. Add one so customers can top up.',
+      noPay: 'No payment numbers yet. Customers will not see where to pay.', colSms: 'SMS', colPer: 'Per SMS', numberNeeded: 'Add a number or this row is not saved.',
+      draftNoteHelp: 'Tells visitors that prices may still change.',
     },
   },
   auth: {
@@ -200,7 +214,7 @@ const en = {
     sendReset: 'Send reset link', resetSent: 'If that email has an account, a reset link is on its way.',
     forgot: 'Forgot password?', back: 'Back to sign in',
     demoNote: 'Firebase is not set up here, so this runs on sample data kept in your browser.', openDemo: 'Open the demo',
-    phone: 'Mobile number', phoneHint: 'Like 0754 123 456', sendCode: 'Text me a code',
+    phone: 'Mobile number', phoneHint: 'Like 0754 123 456. Abroad? Tap +255 to pick your country.', sendCode: 'Text me a code',
     phoneTitle: 'Sign in or create an account',
     phoneNote: 'Enter your mobile number. We text you a 6-digit code, no password needed. New here? This creates your account.',
     or: 'or', useEmail: 'Use email instead', usePhone: 'Use mobile number instead',
@@ -216,7 +230,7 @@ const en = {
       other: 'Something went wrong. Please try again.',
     },
     otpErrors: {
-      bad_phone: "That mobile number doesn't look right. Type it like 0754 123 456.",
+      bad_phone: "That mobile number doesn't look right. Type it like 0754 123 456, or pick the country first.",
       wait: 'Please wait {{s}} seconds before asking for another code.',
       too_many_sends: "That's a lot of codes for one number. Try again in an hour, or use your email.",
       send_failed: "The text didn't go out. Check the number, or use your email instead.",
@@ -240,12 +254,13 @@ const sw: typeof en = {
   app: 'Michango',
   nav: { dashboard: 'Muhtasari', contacts: 'Wachangiaji', pledges: 'Ahadi', payments: 'Malipo', budget: 'Bajeti', cards: 'Kadi', messages: 'Ujumbe', reports: 'Ripoti', committee: 'Kamati', events: 'Shughuli zangu', admin: 'Msimamizi mkuu' },
   common: { add: 'Ongeza', save: 'Hifadhi', cancel: 'Ghairi', delete: 'Futa', edit: 'Badilisha', import: 'Ingiza', export: 'Pakua', search: 'Tafuta', name: 'Jina', phone: 'Namba ya simu', amount: 'Kiasi', status: 'Hali', date: 'Tarehe', total: 'Jumla', signOut: 'Ondoka', confirm: 'Thibitisha', close: 'Funga', undo: 'Rudisha' },
-  totals: { pledged: 'Ahadi', collected: 'Makusanyo', outstanding: 'Salio la ahadi', budget: 'Bajeti', spent: 'Malipo kwa watoa huduma', gap: 'Makusanyo dhidi ya bajeti', unallocated: 'Bado hazijatambuliwa' },
+  totals: { pledged: 'Ahadi', collected: 'Makusanyo', outstanding: 'Salio la ahadi', budget: 'Bajeti', spent: 'Malipo kwa watoa huduma', gap: 'Fedha zilizopo dhidi ya bajeti', unallocated: 'Bado hazijatambuliwa' },
   status: { pledged: 'Ameahidi', part_paid: 'Amelipa sehemu', paid: 'Amelipa', overpaid: 'Amelipa zaidi', matched: 'Imetambuliwa', review: 'Inahitaji uhakiki', unmatched: 'Haijatambuliwa' },
   groups: { family: 'Familia', friends: 'Marafiki', colleagues: 'Wafanyakazi wenza', church: 'Kanisa', in_laws: 'Upande wa wakwe', other: 'Wengine' },
   more: { create: 'Tengeneza', download: 'Pakua', remove: 'Ondoa', invite: 'Alika', all: 'Zote', email: 'Barua pepe', role: 'Jukumu', group: 'Kundi', type: 'Aina', event: 'Shughuli', venue: 'Mahali', paid: 'Kilicholipwa', balance: 'Salio', due: 'Tarehe ya mwisho', dueOn: 'Tarehe ya mwisho', reference: 'Namba ya muamala', contact: 'Mchangiaji', amountTzs: 'Kiasi (TZS)', preview: 'Hakiki', description: 'Maelezo', vendor: 'Mtoa huduma', item: 'Kipengele', copyLink: 'Nakili kiungo', share: 'Shiriki', sms: 'SMS', whatsapp: 'WhatsApp' },
-  table: { search: 'Tafuta', empty: 'Bado hakuna kitu hapa.' },
+  table: { search: 'Tafuta', filtered: 'Inaonyesha “{{q}}”', empty: 'Bado hakuna kitu hapa.' },
   layout: { event: 'Shughuli', demo: 'Data ya mfano', openMenu: 'Fungua menyu' },
+  adminHost: { badge: 'Admin', openApp: 'Fungua programu', notAdmin: 'Anwani hii ni ya wasimamizi wakuu wa Michango pekee. Toka na utumie programu badala yake.' },
   dashboard: { collectedSoFar: 'Makusanyo hadi sasa', pctOfPledges: '{{pct}}% ya ahadi', toReview: 'Malipo ya kuhakiki', vendorTitle: 'Salio za watoa huduma zinazokaribia', noVendor: 'Hakuna salio za watoa huduma.', dueBy: '{{amount}} kabla ya {{date}}' },
   events: {
     subtitle: 'Kila shughuli inadumu takriban miezi sita, kisha inabaki ya kusoma tu.', new: 'Shughuli mpya', empty: 'Bado hakuna shughuli. Anzisha ya kwanza.',
@@ -259,12 +274,13 @@ const sw: typeof en = {
     noPhoneNumbers: 'Hakuna mawasiliano yenye namba ya simu.',
     addedFromPhone: 'Wachangiaji {{count}} wameongezwa kutoka simu.', undone: 'Uingizaji umerudishwa: wachangiaji {{count}} wameondolewa.', undoImport: 'Rudisha uingizaji',
     empty: 'Bado hakuna wachangiaji. Waongeze mmoja mmoja, ingiza faili, au chagua kutoka simu.', confirmRemove: 'Umwondoe {{name}}?',
-    edit: 'Badilisha mchangiaji', add: 'Ongeza mchangiaji', phoneInvalid: 'Tumia namba ya simu ya Tanzania',
+    edit: 'Badilisha mchangiaji', add: 'Ongeza mchangiaji', phoneInvalid: 'Tumia namba ya simu kama 0754 123 456, au chagua nchi kwanza',
     upgrade: 'Pandisha', roomLeft: 'Wachangiaji {{count}} zaidi wanatosha kwenye kifurushi hiki.', atLimit: 'Shughuli hii imefikia kikomo cha wachangiaji cha kifurushi chake.',
     noRoom: 'Kifurushi chako kina nafasi ya wachangiaji {{room}} zaidi, na faili hili lina {{rows}}. Pandisha kifurushi, au ingiza mistari michache.', limitHit: 'Kikomo cha wachangiaji cha kifurushi kimefikiwa. Hakuna zaidi kilichoingizwa.',
     importTitle: 'Ingiza wachangiaji (na ahadi)', imported: 'Wachangiaji {{contacts}} na ahadi {{pledges}} zimeingizwa.',
   },
-  pledges: { subtitle: 'Zimepangwa kuanzia salio kubwa zaidi.', edit: 'Badilisha ahadi', add: 'Andika ahadi', dueDate: 'Tarehe aliyoahidi kulipa' },
+  pledges: { sumPledged_one: 'Ahadi · mtu {{count}}', sumPledged_other: 'Ahadi · watu {{count}}', sumPaid: 'Zimelipwa · {{pct}}%', sumBalance_one: 'Bado kuja · mtu {{count}}', sumBalance_other: 'Bado kuja · watu {{count}}', sumAverage: 'Wastani wa ahadi',
+    subtitle: 'Zimepangwa kuanzia salio kubwa zaidi.', edit: 'Badilisha ahadi', add: 'Andika ahadi', dueDate: 'Tarehe aliyoahidi kulipa' },
   payments: {
     subtitle: 'Pesa zinaingia moja kwa moja kwenye namba na akaunti zenu. Hapa unaziandika na kuzitambua dhidi ya ahadi.',
     pasteSms: 'Bandika SMS', record: 'Andika malipo', allCount: 'Yote ({{count}})', reviewCount: 'Ya kuhakiki ({{count}})',
@@ -283,8 +299,8 @@ const sw: typeof en = {
   },
   budget: {
     subtitle: 'Gharama kwa kila kipengele, malipo ya awali na salio kwa kila mtoa huduma.', balanceToVendors: 'Salio kwa watoa huduma', agreed: 'Makubaliano',
-    edit: 'Badilisha kipengele cha bajeti', add: 'Ongeza kipengele cha bajeti', agreedTzs: 'Kiasi cha makubaliano (TZS)', paidTzs: 'Kilicholipwa hadi sasa (TZS)', dueOn: 'Tarehe ya kumaliza salio', importTitle: 'Ingiza bajeti',
-    categories: { venue: 'Ukumbi', catering: 'Chakula', decoration: 'Mapambo', transport: 'Usafiri', mc: 'MC', sound: 'Muziki na sauti', photography: 'Picha na video', dress: 'Mavazi', cake: 'Keki', other: 'Nyingine' },
+    edit: 'Badilisha kipengele cha bajeti', add: 'Ongeza kipengele cha bajeti', agreedTzs: 'Kiasi cha makubaliano (TZS)', paidTzs: 'Kilicholipwa hadi sasa (TZS)', hostPaidTzs: 'Kati yake, kilicholipwa na wenye shughuli (TZS)', addItem: '+ Ongeza kipengele', newItemName: 'Kipengele kipya', newItemHint: 'mf. Hema, Gari la maharusi, Ulinzi', pickFromList: 'Chagua kwenye orodha', hostPaidHint: 'Fedha ambazo bwana harusi, bibi harusi au familia walimlipa mtoa huduma wenyewe, si kutoka michango', hostPaidTooMuch: 'Haiwezi kuzidi kilicholipwa', fromHost: 'Wenye shughuli', paidByHost: 'Kilicholipwa na wenye shughuli', ofWhichHost: '{{amount}} na wenye shughuli', totalsRow: 'Jumla', dueOn: 'Tarehe ya kumaliza salio', importTitle: 'Ingiza bajeti',
+    categories: { venue: 'Ukumbi', catering: 'Chakula', drinks: 'Vinywaji', decoration: 'Mapambo', transport: 'Usafiri', mc: 'MC', sound: 'Muziki na sauti', photography: 'Picha na video', dress: 'Mavazi', cake: 'Keki', other: 'Nyingine' },
   },
   cards: {
     subtitle: 'Kadi {{cards}} · wageni {{seats}} kwa jumla', exportGuests: 'Pakua orodha ya wageni', scan: 'Changanua kadi', scanPreparing: 'Kichanganuzi kinaandaliwa kwenye simu hii. Jaribu tena baada ya muda mfupi.', scanNotFound: 'Hakuna kadi yenye namba {{code}} kwenye shughuli hii.', linkCopied: 'Kiungo kimenakiliwa.', create: 'Tengeneza kadi ({{count}})',
@@ -297,7 +313,8 @@ const sw: typeof en = {
     edit: 'Badilisha kadi', allowed: 'Watu wanaoruhusiwa', sendWhatsapp: 'Tuma kwa WhatsApp',
   },
   committee: {
-    subtitle: 'Alika kamati na mpe kila mtu jukumu.', can: 'Anaweza', note: 'Walioalikwa wanapata ruhusa wakiingia kwa barua pepe ileile.',
+    subtitle: 'Alika kamati na mpe kila mtu jukumu.', can: 'Anaweza', note: 'Walioalikwa wanapata ruhusa wakiingia kwa namba ya simu ileile (au barua pepe).',
+    phoneOrEmail: 'Simu au barua pepe', phone: 'Namba ya simu', phoneHelp: 'Ataungana akiingia kwa namba hii.', emailHelp: 'Ataungana akiingia kwa barua pepe hii.', useEmail: 'Alika kwa barua pepe badala yake', usePhone: 'Alika kwa namba ya simu badala yake', already: 'Tayari yupo kwenye kamati.',
     onPlan: '{{count}} kati ya {{max}} kwenye kifurushi chako.',
     inviteTitle: 'Alika kwenye kamati',
     roles: {
@@ -313,11 +330,11 @@ const sw: typeof en = {
     notEnough: 'Uniti za {{channel}} hazitoshi: zinahitajika {{needed}}, zimebaki {{left}}.',
     queued: 'Ujumbe {{count}} umepangwa kutumwa (uniti {{spent}}). Utatoka ndani ya dakika moja au mbili mara funguo za mtoa huduma wa {{channel}} zitakapowekwa kwa Msimamizi mkuu.',
     buySms: 'Nunua SMS', uses: 'Inatumia uniti {{needed}} kati ya {{count}} za {{channel}}', longNote: ' (ujumbe mrefu unahesabiwa kama SMS kadhaa)',
-    message: 'Ujumbe', sendTo: 'Tuma kwa', text: 'Maandishi', fills: 'Inajaza: {name} {event} {date} {pledged} {paid} {balance} {link}',
+    message: 'Ujumbe', sendTo: 'Tuma kwa', text: 'Maandishi', fills: 'Ongeza:', addFill: 'Ongeza {{what}} kwenye maandishi', fillNames: { name: 'Jina', event: 'Shughuli', date: 'Tarehe', pledged: 'Ahadi', paid: 'Aliyolipa', balance: 'Salio', link: 'Kiungo cha kadi' },
     previewFor: 'Mfano kwa {{name}}', send: 'Tuma kwa {{count}}', creditsLeft: 'Uniti {{count}} za {{channel}} zimebaki',
     sentTitle: 'Ujumbe uliotumwa na unaosubiri', to: 'Kwa', channel: 'Njia',
     kinds: { pledge_request: 'Ombi la mchango', reminder: 'Kikumbusho', card: 'Kadi ya mwaliko', thank_you: 'Shukrani', other: 'Ujumbe wako' },
-    audiences: { balance: 'Wenye salio la ahadi', no_pledge: 'Ambao hawajaahidi', cards: 'Wote wenye kadi', all: 'Wote' },
+    audiences: { balance: 'Wenye salio la ahadi', no_pledge: 'Ambao hawajaahidi', cards: 'Wote wenye kadi', rsvp_pending: 'Wageni ambao hawajajibu', all: 'Wote' },
     statuses: { queued: 'Unasubiri', sending: 'Unatumwa', sent: 'Umetumwa', failed: 'Haukutumwa' },
   },
   reports: {
@@ -347,9 +364,10 @@ const sw: typeof en = {
     ready: '{{count}} tayari', dups: 'Zilizojirudia {{count}} (zimerukwa)', withErrors: 'Zenye makosa {{count}} (zimerukwa)',
     check: 'Ukaguzi', dupPhone: 'Namba ya simu imejirudia', ok: 'Sawa', finished: 'Uingizaji umekamilika. Unaweza kurudisha uingizaji wote kutoka ukurasa wa orodha.',
     importRows: 'Ingiza mistari {{count}}', missing: '{{field}} haipo', badPhone: 'Namba ya simu si sahihi "{{value}}"', badNumber: 'Namba si sahihi "{{value}}"',
-    fields: { name: 'Jina', phone: 'Namba ya simu', group: 'Kundi', amount: 'Kiasi cha ahadi', category: 'Kipengele', description: 'Maelezo', vendor: 'Mtoa huduma', agreedAmount: 'Kiasi cha makubaliano', paidAmount: 'Kilicholipwa' },
+    fields: { name: 'Jina', phone: 'Namba ya simu', group: 'Kundi', amount: 'Kiasi cha ahadi', category: 'Kipengele', description: 'Maelezo', vendor: 'Mtoa huduma', vendorContact: 'Mhusika', vendorPhone: 'Simu ya mtoa huduma', vendorLocation: 'Mahali', agreedAmount: 'Kiasi cha makubaliano', paidAmount: 'Kilicholipwa', hostPaid: 'Kilicholipwa na wenye shughuli' },
   },
   upgrade: {
+    chipTip: 'Kifurushi na salio la SMS', chipSms: 'SMS {{n}}',
     gates: {
       contributors: 'Umefikia idadi ya wachangiaji inayoruhusiwa na kifurushi chako.',
       committee: 'Umefikia idadi ya wajumbe wa kamati inayoruhusiwa na kifurushi chako.',
@@ -386,7 +404,7 @@ const sw: typeof en = {
     notLive: 'Funguo zinaweza kuhifadhiwa mara programu itakapotumia Supabase (VITE_DATA_MODE=supabase) na function ya admin-integrations ikiwa imewekwa.',
     otp: 'Namba ya Authenticator (2FA)', otpHelp: 'Inahitajika kila mara ufunguo unapohifadhiwa, kubadilishwa au kujaribiwa.',
     testPhone: 'Namba ya simu ya majaribio', testPhoneHelp: 'Ujumbe wa majaribio unatumwa hapa.', connected: 'Imeunganishwa', notSet: 'Haijawekwa', sendTest: 'Tuma jaribio',
-    allEvents: 'Shughuli zote', smsCredits: 'Uniti za SMS', waCredits: 'Uniti za WhatsApp', close: 'Funga', reopen: 'Fungua tena',
+    allEvents: 'Shughuli zote', vendors: 'Watoa huduma', smsCredits: 'Uniti za SMS', waCredits: 'Uniti za WhatsApp', close: 'Funga', reopen: 'Fungua tena',
     orders: 'Malipo ya wateja', plan: 'Kifurushi', planConfirm: 'Weka {{event}} kwenye {{plan}} bila malipo?', planSet: '{{event}} sasa iko kwenye {{plan}}.',
     resetDemo: 'Anza upya data ya mfano', confirmReset: 'Futa data yote ya mfano na kuanza upya?',
     providers: { sms: 'Beem Africa SMS', whatsapp: 'WhatsApp Business API', payments: 'Mkusanyaji wa malipo (baadaye)' },
@@ -420,6 +438,15 @@ const sw: typeof en = {
       payTitle: 'Wateja wanalipa wapi', payNote: 'Inaonyeshwa kwenye programu mtu anapopandisha kifurushi au kununua SMS. Wanalipa hapa, wanaweka namba ya muamala, na wewe unathibitisha kwenye Malipo ya wateja.',
       network: 'Mtandao', payNumber: 'Lipa namba / till / namba ya simu', accountName: 'Jina la akaunti', remove: 'Ondoa', addPayNumber: 'Ongeza namba ya malipo',
       draftNote: 'Onyesha ujumbe "bei zinakamilishwa"', save: 'Hifadhi bei',
+      plansTitle: 'Vifurushi', plansHelp: 'Jinsi kila kifurushi kinavyoonekana kwenye ukurasa wa bei, na mipaka ambayo programu inasimamia.',
+      hidden: 'Kimefichwa', free: 'Bure', perEvent: 'kwa shughuli', untitled: 'Kifurushi bila jina', summary: '{{shown}} kati ya {{total}} vinaonekana kwenye tovuti',
+      limitContributors: 'Wachangiaji', limitCommittee: 'Kamati', limitSms: 'SMS zilizomo', moreFeatures: '+{{n}} zaidi', noFeatures: 'Hakuna vipengele', shownOnSite: 'Kinaonekana kwenye tovuti',
+      editPlan: 'Hariri kifurushi', done: 'Sawa', unsaved: 'Kuna mabadiliko hayajahifadhiwa', savedState: 'Mabadiliko yote yamehifadhiwa', saving: 'Inahifadhi…', discard: 'Tupa mabadiliko',
+      nameNeeded: 'Kila kifurushi kinahitaji jina kwa Kiingereza na Kiswahili.', required: 'Inahitajika',
+      basics: 'Jina na bei', limitsTitle: 'Kifurushi hiki kinaruhusu nini', featuresTitle: 'Vipengele', featuresHelp: 'Kimoja kwa kila mstari. Kiingereza na Kiswahili kwa mpangilio uleule.',
+      bundlesHelp: 'SMS za ziada ambazo wateja wanaweza kununua kwa shughuli.', noBundles: 'Bado hakuna vifurushi vya SMS. Ongeza kimoja ili wateja waweze kuongeza SMS.',
+      noPay: 'Bado hakuna namba ya malipo. Wateja hawataona wapi pa kulipa.', colSms: 'SMS', colPer: 'Kwa SMS', numberNeeded: 'Weka namba au safu hii haitahifadhiwa.',
+      draftNoteHelp: 'Wageni wanaambiwa kuwa bei bado zinaweza kubadilika.',
     },
   },
   auth: {
@@ -430,7 +457,7 @@ const sw: typeof en = {
     sendReset: 'Tuma kiungo cha kubadilisha', resetSent: 'Kama barua pepe hiyo ina akaunti, kiungo cha kubadilisha kinakuja.',
     forgot: 'Umesahau nenosiri?', back: 'Rudi kuingia',
     demoNote: 'Firebase haijawekwa hapa, kwa hiyo hii inatumia data ya mfano iliyohifadhiwa kwenye kivinjari chako.', openDemo: 'Fungua mfano',
-    phone: 'Namba ya simu', phoneHint: 'Mfano 0754 123 456', sendCode: 'Nitumie namba ya uthibitisho',
+    phone: 'Namba ya simu', phoneHint: 'Mfano 0754 123 456. Uko nje ya nchi? Gusa +255 kuchagua nchi yako.', sendCode: 'Nitumie namba ya uthibitisho',
     phoneTitle: 'Ingia au fungua akaunti',
     phoneNote: 'Weka namba yako ya simu. Tutakutumia SMS yenye tarakimu 6, hakuna nenosiri. Mgeni? Hii itakufungulia akaunti.',
     or: 'au', useEmail: 'Tumia barua pepe badala yake', usePhone: 'Tumia namba ya simu badala yake',
@@ -446,7 +473,7 @@ const sw: typeof en = {
       other: 'Kuna tatizo. Tafadhali jaribu tena.',
     },
     otpErrors: {
-      bad_phone: 'Namba hiyo ya simu haionekani sahihi. Iandike kama 0754 123 456.',
+      bad_phone: 'Namba hiyo ya simu haionekani sahihi. Iandike kama 0754 123 456, au chagua nchi kwanza.',
       wait: 'Tafadhali subiri sekunde {{s}} kabla ya kuomba namba nyingine.',
       too_many_sends: 'Namba nyingi mno kwa simu moja. Jaribu tena baada ya saa moja, au tumia barua pepe.',
       send_failed: 'SMS haikutumwa. Hakikisha namba, au tumia barua pepe.',
@@ -479,6 +506,9 @@ i18n.use(initReactI18next).init({
 // Event-day pages keep their strings in their own file.
 i18n.addResourceBundle('en', 'translation', eventDay.en, true, false);
 i18n.addResourceBundle('sw', 'translation', eventDay.sw, true, false);
+// Shared behaviour pieces (toasts, dialogs, fields, menu) keep theirs in locales/ui.ts.
+i18n.addResourceBundle('en', 'translation', ui.en, true, false);
+i18n.addResourceBundle('sw', 'translation', ui.sw, true, false);
 
 export function setLang(l: 'en' | 'sw') {
   i18n.changeLanguage(l);

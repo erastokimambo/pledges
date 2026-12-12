@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { CssBaseline, ThemeProvider } from '@mui/material';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Box, Button, CssBaseline, Stack, ThemeProvider, Typography } from '@mui/material';
 import { theme } from './theme';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Layout } from './components/Layout';
+import { FeedbackProvider } from './components/feedback';
 import Login from './pages/Login';
 import Events from './pages/Events';
-import Dashboard from './pages/Dashboard';
 import Contacts from './pages/Contacts';
 import Pledges from './pages/Pledges';
 import Payments from './pages/Payments';
@@ -16,21 +17,47 @@ import Checkin from './pages/Checkin';
 import ThankYous from './pages/ThankYous';
 import Messages from './pages/Messages';
 import Reports from './pages/Reports';
+import Billing from './pages/Billing';
 import Committee from './pages/Committee';
 import Meetings from './pages/Meetings';
+import Settings from './pages/Settings';
 import Admin from './pages/Admin';
 import GuestCard from './pages/GuestCard';
 import VerifyEmail from './pages/VerifyEmail';
 import Landing from './site/Landing';
 import { isNative } from './native/platform';
+import { IS_ADMIN_HOST, adminBase } from './site/host';
 
 function Private({ children, admin }: { children: ReactNode; admin?: boolean }) {
   const { user, ready } = useAuth();
   if (!ready) return null;
   if (!user) return <Navigate to="/login" replace />;
   if (!user.verified) return <VerifyEmail />;
-  if (admin && !user.superAdmin) return <Navigate to="/events" replace />;
+  if (admin && !user.superAdmin) return IS_ADMIN_HOST ? <NotAdmin /> : <Navigate to="/events" replace />;
   return children;
+}
+
+// Signed in on the admin address without super admin rights.
+function NotAdmin() {
+  const { t } = useTranslation();
+  const { logout } = useAuth();
+  return (
+    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3 }}>
+      <Stack spacing={2} sx={{ maxWidth: 420, textAlign: 'center', alignItems: 'center' }}>
+        <Typography variant="h6">{t('adminHost.notAdmin')}</Typography>
+        <Button variant="outlined" onClick={() => logout()}>{t('common.signOut')}</Button>
+      </Stack>
+    </Box>
+  );
+}
+
+// On the customer address, /admin sends super admins to the separate admin address when there is one.
+function ToAdmin() {
+  const base = adminBase();
+  const { pathname, search } = useLocation();
+  if (!base) return <Private admin><Admin /></Private>;
+  window.location.replace(base + pathname.replace(/^\/admin/, '') + search);
+  return null;
 }
 
 // Public site at /. Signed-in users who open / go straight to their events;
@@ -48,9 +75,20 @@ export default function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <FeedbackProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
+          {IS_ADMIN_HOST ? (
+            // Admin address: only the super admin area, at /<section>.
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route element={<Private admin><Layout admin /></Private>}>
+                <Route path="/:section" element={<Admin />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/events" replace />} />
+            </Routes>
+          ) : (
+            <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/home" element={<Landing />} />
             <Route path="/pricing" element={<Landing />} />
@@ -58,10 +96,10 @@ export default function App() {
             <Route path="/c/:code" element={<GuestCard />} />
             <Route element={<Private><Layout /></Private>}>
               <Route path="/events" element={<Events />} />
-              <Route path="/admin" element={<Private admin><Admin /></Private>} />
-              <Route path="/admin/:section" element={<Private admin><Admin /></Private>} />
+              <Route path="/admin" element={<ToAdmin />} />
+              <Route path="/admin/:section" element={<ToAdmin />} />
               <Route path="/e/:eventId">
-                <Route index element={<Dashboard />} />
+                <Route index element={<Reports />} />
                 <Route path="contacts" element={<Contacts />} />
                 <Route path="pledges" element={<Pledges />} />
                 <Route path="payments" element={<Payments />} />
@@ -70,15 +108,21 @@ export default function App() {
                 <Route path="checkin" element={<Checkin />} />
                 <Route path="messages" element={<Messages />} />
                 <Route path="thanks" element={<ThankYous />} />
-                <Route path="reports" element={<Reports />} />
+                {/* Reports is now the Dashboard; old links still land there. */}
+                <Route path="reports" element={<Navigate to=".." relative="path" replace />} />
                 <Route path="committee" element={<Committee />} />
                 <Route path="meetings" element={<Meetings />} />
+                <Route path="billing" element={<Billing />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="settings/:section" element={<Settings />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/events" replace />} />
           </Routes>
+          )}
         </BrowserRouter>
       </AuthProvider>
+      </FeedbackProvider>
     </ThemeProvider>
   );
 }

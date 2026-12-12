@@ -1,10 +1,11 @@
 import { isNative } from './platform';
+import { copyText } from '../components/actions';
 
 /**
  * Open the phone's share sheet (WhatsApp, SMS, Telegram...). Falls back to copying the link.
- * Returns 'shared' or 'copied'.
+ * Returns 'shared', 'copied', or 'failed' when even copying was blocked (never claim a copy that didn't happen).
  */
-export async function shareLink(opts: { title: string; text: string; url: string }): Promise<'shared' | 'copied'> {
+export async function shareLink(opts: { title: string; text: string; url: string }): Promise<'shared' | 'copied' | 'failed'> {
   try {
     if (isNative) {
       const { Share } = await import('@capacitor/share');
@@ -15,6 +16,5 @@ export async function shareLink(opts: { title: string; text: string; url: string
   } catch {
     // Cancelled by the person: fall through to copying.
   }
-  await navigator.clipboard?.writeText(`${opts.text} ${opts.url}`.trim());
-  return 'copied';
+  return (await copyText(`${opts.text} ${opts.url}`.trim())) ? 'copied' : 'failed';
 }

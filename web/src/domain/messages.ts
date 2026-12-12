@@ -17,6 +17,12 @@ export const TEMPLATES: Record<MessageKind, { sw: string; en: string }> = {
   other: { sw: '', en: '' },
 };
 
+/** Sent as a 'card' message to guests who have not answered their invitation yet. */
+export const RSVP_REMINDER = {
+  sw: 'Habari {name}, tafadhali tujulishe kama utahudhuria {event} tarehe {date}. Kadi yako: {link}',
+  en: 'Hello {name}, please let us know if you will attend {event} on {date}. Your card: {link}',
+};
+
 export interface FillValues {
   name: string; // full contact name; only the first name is used
   event: string;

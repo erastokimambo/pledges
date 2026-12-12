@@ -73,7 +73,8 @@ export interface OrderRequest {
 }
 
 /** Committee member documents are keyed by event and email, so an invite can be found and claimed. */
-export const memberId = (eventId: string, email: string) => `${eventId}_${email.toLowerCase()}`;
+/** Member row id: "<eventId>_<email>" for an email invite, "<eventId>_<+phone>" for a phone one (the database checks this). */
+export const memberId = (eventId: string, emailOrPhone: string) => `${eventId}_${emailOrPhone.toLowerCase()}`;
 
 export const newId = () =>
   (crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '').slice(0, 20);

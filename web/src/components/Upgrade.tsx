@@ -4,16 +4,20 @@
 import { useState, type ReactNode } from 'react';
 import {
   Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack,
-  TextField, ToggleButton, ToggleButtonGroup, Typography,
+  TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
+import { useNavigate } from 'react-router-dom';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { useTranslation } from 'react-i18next';
+import { CopyButton } from './actions';
+import { PhoneField } from './fields';
+import { normalizePhone } from '../domain/phone';
 import { store } from '../data';
 import { useCollection } from '../data/hooks';
 import { planOf, planRank, planThatAllows, upgradeCost, validReference, type Gate } from '../domain/plans';
 import type { EventDoc, PaymentMethod, PlanId } from '../domain/types';
 import { planPrice, tzs, usePlan } from '../site/pricing';
-import { date } from './ui';
 
 // Labels and texts come from upgrade.* and payments.methods.* in i18n.ts.
 const METHODS: PaymentMethod[] = ['mpesa', 'mixx', 'airtel', 'halopesa', 'bank', 'other'];
@@ -98,7 +102,7 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
     try {
       await store.requestOrder!({
         eventId: event.id, kind, plan: kind === 'plan' ? plan : undefined, sms: kind === 'sms' ? sms : undefined,
-        method, payerPhone: phone.trim(), reference,
+        method, payerPhone: normalizePhone(phone) ?? phone.trim(), reference,
       });
       setDone(true);
     } catch (e) {
@@ -158,9 +162,13 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
                 <Box>
                   <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{t('upgrade.payTo', { amount: tzs(amount) })}</Typography>
                   {payTo.map((p, i) => (
-                    <Typography key={i} variant="body2">
-                      {t(`payments.methods.${p.method}`, { defaultValue: p.method })}: <b>{p.number}</b>{p.name ? ` (${p.name})` : ''}
-                    </Typography>
+                    <Stack key={i} direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
+                      <Typography variant="body2">
+                        {t(`payments.methods.${p.method}`, { defaultValue: p.method })}: <b id={`payto-${i}`}>{p.number}</b>{p.name ? ` (${p.name})` : ''}
+                      </Typography>
+                      {/* Lipa numbers are pasted into the money app: one-click copy. */}
+                      <CopyButton value={p.number.replace(/\s/g, '')} selectEl={() => document.getElementById(`payto-${i}`)} />
+                    </Stack>
                   ))}
                 </Box>
                 <Box>
@@ -169,7 +177,7 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
                     <TextField select label={t('upgrade.paidWith')} value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} sx={{ minWidth: 160 }}>
                       {METHODS.map((v) => <MenuItem key={v} value={v}>{t(`payments.methods.${v}`)}</MenuItem>)}
                     </TextField>
-                    <TextField label={t('upgrade.phoneThatPaid')} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
+                    <PhoneField label={t('upgrade.phoneThatPaid')} value={phone} onChange={setPhone} />
                   </Stack>
                   <TextField label={t('payments.txRef')} value={reference} onChange={(e) => setReference(e.target.value)}
                     helperText={t('upgrade.refHelp')} fullWidth sx={{ mt: 1.5 }} />
@@ -190,24 +198,22 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
   );
 }
 
-/** Plan, usage and payments for one event (Dashboard). */
+/** Plan, usage and payments for one event (Billing page). */
 export function PlanPanel({ event, contributors, committee }: { event: EventDoc; contributors: number; committee: number }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('sw') ? 'sw' : 'en';
   const { pricing, plan, limits } = usePlan(event);
   const up = useUpgrade(event);
-  const orders = useCollection('orders', CAN_PAY ? event.id : undefined).rows;
   const name = pricing.plans.find((x) => x.id === plan)?.name[lang] ?? plan;
   const usage = (used: number, limit: number | null) => (limit == null ? `${used}` : t('upgrade.usage', { used, limit }));
   const near = (used: number, limit: number | null) => limit != null && used >= limit * 0.9;
 
   return (
-    <Paper sx={{ p: 3, mb: 3 }}>
+    <Paper sx={{ p: 3 }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
         <Typography variant="subtitle2">{t('upgrade.plan')}</Typography>
         <Chip size="small" label={name} color={plan === 'free' ? 'default' : 'primary'} />
         <Box sx={{ flex: 1 }} />
-        <Button size="small" onClick={() => up.buySms()}>{t('upgrade.buySms')}</Button>
         {plan !== 'plus' && <Button size="small" variant="contained" onClick={() => up.upgrade()}>{t('upgrade.upgrade')}</Button>}
       </Stack>
       <Stack direction="row" sx={{ gap: 3, flexWrap: 'wrap' }}>
@@ -219,26 +225,31 @@ export function PlanPanel({ event, contributors, committee }: { event: EventDoc;
           <Typography variant="h6" color={near(committee, limits.committee) ? 'warning.main' : undefined}>{usage(committee, limits.committee)}</Typography>
           <Typography variant="caption" color="text.secondary">{t('upgrade.committee')}</Typography>
         </Box>
-        <Box>
-          <Typography variant="h6">{event.smsCredits.toLocaleString('en-US')}</Typography>
-          <Typography variant="caption" color="text.secondary">{t('upgrade.smsLeft')}</Typography>
-        </Box>
       </Stack>
-      {orders.length > 0 && (
-        <Box sx={{ mt: 2 }}>
-          {[...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5).map((o) => (
-            <Stack key={o.id} direction="row" sx={{ py: 0.75, borderTop: '1px solid', borderColor: 'divider', gap: 2, justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <Typography variant="body2">
-                {o.kind === 'plan' ? t('upgrade.upgradeTo', { plan: pricing.plans.find((x) => x.id === o.plan)?.name[lang] ?? o.plan }) : t('upgrade.smsCount', { sms: (o.sms ?? 0).toLocaleString('en-US') })}
-                {' · '}{tzs(o.amount)} · {o.reference} · {date(o.createdAt)}
-              </Typography>
-              <Chip size="small" label={t(`upgrade.orderStatus.${o.status}`, { defaultValue: o.status })}
-                color={o.status === 'paid' ? 'success' : o.status === 'rejected' ? 'error' : 'warning'} variant="outlined" />
-            </Stack>
-          ))}
-        </Box>
-      )}
       {up.dialog}
     </Paper>
+  );
+}
+
+/** Top bar: a quiet "Plan · SMS left" chip that opens Billing. Turns amber near a limit or low on SMS. */
+export function PlanChip({ event }: { event: EventDoc }) {
+  const { t, i18n } = useTranslation();
+  const nav = useNavigate();
+  const lang = i18n.language.startsWith('sw') ? 'sw' : 'en';
+  const { pricing, plan, limits } = usePlan(event);
+  const contributors = useCollection('contacts', event.id).rows.length;
+  const committee = useCollection('members', event.id).rows.filter((m) => m.role !== 'owner').length;
+  const near = (used: number, limit: number | null) => limit != null && used >= limit * 0.9;
+  const lowSms = event.smsCredits < 50;
+  const warn = near(contributors, limits.contributors) || near(committee, limits.committee) || lowSms;
+  const name = pricing.plans.find((x) => x.id === plan)?.name[lang] ?? plan;
+  return (
+    <Tooltip title={t('upgrade.chipTip')}>
+      <Chip size="small" variant="outlined" clickable icon={<WorkspacePremiumOutlined />}
+        label={`${name} · ${t('upgrade.chipSms', { n: event.smsCredits.toLocaleString('en-US') })}`}
+        color={warn ? 'warning' : 'default'}
+        onClick={() => nav(`/e/${event.id}/billing`)}
+        sx={{ display: warn ? 'inline-flex' : { xs: 'none', sm: 'inline-flex' }, color: warn ? undefined : 'text.secondary', borderColor: warn ? undefined : 'divider', fontVariantNumeric: 'tabular-nums' }} />
+    </Tooltip>
   );
 }

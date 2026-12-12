@@ -20,8 +20,9 @@ export function useEventData() {
   const cards = useCollection('cards', eventId).rows;
   const contactById = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   const paid = useMemo(() => paidByPledge(payments), [payments]);
-  const totals = useMemo(() => eventTotals(pledges, payments, budget), [pledges, payments, budget]);
-  return { eventId, event, contacts, pledges, payments, budget, cards, contactById, paid, totals };
+  const moneyIn = useCollection('moneyIn', eventId).rows;
+  const totals = useMemo(() => eventTotals(pledges, payments, budget, moneyIn), [pledges, payments, budget, moneyIn]);
+  return { eventId, event, contacts, pledges, payments, budget, cards, moneyIn, contactById, paid, totals };
 }
 
 export async function audit(eventId: string, actorId: string, action: string, target: string) {
