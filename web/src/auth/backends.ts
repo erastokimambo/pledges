@@ -3,12 +3,13 @@
 
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification,
-  sendPasswordResetEmail, updateProfile, signOut, signInWithCustomToken, getIdToken, type User as FbUser,
+  sendPasswordResetEmail, updateProfile, verifyBeforeUpdateEmail, signOut, signInWithCustomToken, getIdToken, type User as FbUser,
 } from 'firebase/auth';
 import type { SupabaseClient, User as SbUser } from '@supabase/supabase-js';
 import { auth, supabase, API_URL } from '../data';
 import { isSuperAdminEmail } from './admins';
 import { normalizePhone } from '../domain/phone';
+import { nameFields, splitName } from '../domain/names';
 import { emailCode, otpCode, passkeyCode, deviceName } from './errors';
 
 export { emailCode, otpCode };
@@ -17,7 +18,12 @@ import { publicOrigin, isNative } from '../native/platform';
 export interface User {
   uid: string;
   email: string;
+  /** Full name, shown everywhere. Falls back to the email or number until one is given. */
   name: string;
+  firstName?: string;
+  lastName?: string;
+  /** False until the person has given a name (a new account by mobile number). */
+  named?: boolean;
   emailVerified: boolean;
   /** +255… when the account signs in by text code. */
   phone: string;
@@ -66,12 +72,15 @@ export interface AuthBackend {
   watch(cb: (u: User | null) => void): () => void;
   signInEmail(email: string, password: string): Promise<void>;
   /** Resolves with the new, not yet confirmed user to show the "check your email" page. */
-  signUp(name: string, email: string, password: string): Promise<User | null>;
+  signUp(first: string, last: string, email: string, password: string): Promise<User | null>;
   resetPassword(email: string): Promise<void>;
   resendVerification(email: string): Promise<void>;
   sendPhoneCode(phone: string): Promise<string>;
   verifyPhoneCode(phone: string, code: string): Promise<boolean>;
-  setName(name: string): Promise<User | null>;
+  /** Saves first and last name; a single full name is split at the first space. */
+  setName(first: string, last?: string): Promise<User | null>;
+  /** Adds an email to an account; a link is sent to confirm it, the account works meanwhile. */
+  setEmail(email: string): Promise<void>;
   logout(): Promise<void>;
   /** Access token for calls to our own API (admin keys). */
   idToken(): Promise<string>;
@@ -90,10 +99,14 @@ function fromSupabase(u: SbUser): User {
   const emailVerified = !!u.email_confirmed_at;
   const phoneVerified = !!u.phone && !!u.phone_confirmed_at;
   const name = String(u.user_metadata?.name ?? '').trim();
+  const split = splitName(name);
   return {
     uid: u.id,
     email,
     name: name || email || phone,
+    firstName: String(u.user_metadata?.first_name ?? '').trim() || split.first,
+    lastName: String(u.user_metadata?.last_name ?? '').trim() || split.last,
+    named: !!name,
     emailVerified,
     phone,
     verified: emailVerified || phoneVerified,
@@ -155,10 +168,10 @@ export function supabaseBackend(sb: SupabaseClient): AuthBackend {
       const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
       if (error) throw new AuthFailure(emailCode(error));
     },
-    async signUp(name, email, password) {
+    async signUp(first, last, email, password) {
       const { data, error } = await sb.auth.signUp({
         email: email.trim(), password,
-        options: { data: { name: name.trim() }, emailRedirectTo: redirect() },
+        options: { data: nameFields(first, last), emailRedirectTo: redirect() },
       });
       if (error) throw new AuthFailure(emailCode(error));
       return data.user ? fromSupabase(data.user) : null;
@@ -188,11 +201,15 @@ export function supabaseBackend(sb: SupabaseClient): AuthBackend {
       // A number with no name yet is a new account: Login asks for the name next.
       return !String(data.user.user_metadata?.name ?? '').trim();
     },
-    async setName(name) {
-      if (!name.trim()) return null;
-      const { data, error } = await sb.auth.updateUser({ data: { name: name.trim() } });
+    async setName(first, last = '') {
+      if (!first.trim()) return null;
+      const { data, error } = await sb.auth.updateUser({ data: nameFields(first, last) });
       if (error) throw error;
       return data.user ? fromSupabase(data.user) : null;
+    },
+    async setEmail(email) {
+      const { error } = await sb.auth.updateUser({ email: email.trim() }, { emailRedirectTo: redirect() });
+      if (error) throw new AuthFailure(emailCode(error));
     },
     async logout() {
       await sb.auth.signOut();
@@ -213,6 +230,9 @@ function fromFirebase(u: FbUser): User {
     uid: u.uid,
     email,
     name: u.displayName || email || phone,
+    firstName: splitName(u.displayName ?? '').first,
+    lastName: splitName(u.displayName ?? '').last,
+    named: !!u.displayName,
     emailVerified: u.emailVerified,
     phone,
     verified: u.emailVerified || !!phone,
@@ -240,10 +260,10 @@ export function firebaseBackend(a: NonNullable<typeof auth>): AuthBackend {
     async signInEmail(email, password) {
       try { await signInWithEmailAndPassword(a, email.trim(), password); } catch (e) { throw fbCode(e); }
     },
-    async signUp(name, email, password) {
+    async signUp(first, last, email, password) {
       try {
         const cred = await createUserWithEmailAndPassword(a, email.trim(), password);
-        await updateProfile(cred.user, { displayName: name.trim() });
+        await updateProfile(cred.user, { displayName: nameFields(first, last).name });
         await sendEmailVerification(cred.user, { url: redirect() });
         return fromFirebase(cred.user);
       } catch (e) { throw fbCode(e); }
@@ -263,11 +283,16 @@ export function firebaseBackend(a: NonNullable<typeof auth>): AuthBackend {
       await signInWithCustomToken(a, r.customToken);
       return r.isNew;
     },
-    async setName(name) {
+    async setName(first, last = '') {
       const u = a.currentUser;
-      if (!u || !name.trim()) return null;
-      await updateProfile(u, { displayName: name.trim() });
+      if (!u || !first.trim()) return null;
+      await updateProfile(u, { displayName: nameFields(first, last).name });
       return fromFirebase(u);
+    },
+    async setEmail(email) {
+      const u = a.currentUser;
+      if (!u) return;
+      try { await verifyBeforeUpdateEmail(u, email.trim(), { url: redirect() }); } catch (e) { throw fbCode(e); }
     },
     async logout() {
       await signOut(a);

@@ -22,14 +22,17 @@ interface AuthState {
   user: User | null;
   ready: boolean;
   signInEmail(email: string, password: string): Promise<void>;
-  signUp(name: string, email: string, password: string): Promise<void>;
+  signUp(first: string, last: string, email: string, password: string): Promise<void>;
   resetPassword(email: string): Promise<void>;
   resendVerification(): Promise<void>;
   /** Texts a sign-in code; resolves with the number in +255 form. */
   sendPhoneCode(phone: string): Promise<string>;
   /** Checks the code and signs in; resolves true for a number that had no account until now. */
   verifyPhoneCode(phone: string, code: string): Promise<boolean>;
-  setName(name: string): Promise<void>;
+  /** First and last name; a single full name is split at the first space. */
+  setName(first: string, last?: string): Promise<void>;
+  /** Adds an email; a confirmation link goes to it and nothing waits on it. */
+  setEmail(email: string): Promise<void>;
   signInDemo(): void;
   logout(): Promise<void>;
 }
@@ -99,9 +102,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw e;
       }
     },
-    async signUp(name, email, password) {
+    async signUp(first, last, email, password) {
       if (!backend) return;
-      const u = await backend.signUp(name, email, password);
+      const u = await backend.signUp(first, last, email, password);
       if (u && !u.emailVerified) setPending(u);
       if (u) setUser(u);
     },
@@ -119,9 +122,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!backend) return false;
       return backend.verifyPhoneCode(phone, code);
     },
-    async setName(name) {
-      const u = await backend?.setName(name);
+    async setName(first, last) {
+      const u = await backend?.setName(first, last);
       if (u) setUser(u);
+    },
+    async setEmail(email) {
+      await backend?.setEmail(email);
     },
     signInDemo() {
       try { localStorage.setItem(DEMO_KEY, '1'); } catch { /* ignore */ }
