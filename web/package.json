@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build --ssr src/site/prerender.tsx --outDir dist-ssr && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
@@ -37,6 +37,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",
+    "@emotion/server": "^11.11.0",
     "@types/node": "^26.6.6",
     "@types/papaparse": "^5.5.2",
     "@types/qrcode": "^1.5.6",
