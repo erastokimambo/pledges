@@ -1,8 +1,8 @@
 // Runs at the end of `vite build` (plugin in vite.config.ts), before the offline worker is generated,
 // after `vite build --ssr src/site/prerender.tsx` made dist-ssr/. Writes the public pages as ready-made HTML, plus robots.txt and sitemap.xml.
-//   dist/index.html  English page at /      (the app also boots from it)
+//   dist/index.html  English page at /  (every other app address is also served this file, see public/_redirects;
+//                    public/_headers marks those noindex, and GUARD below clears the page before the app starts)
 //   dist/sw.html     Swahili page at /sw
-//   dist/app.html    the empty app shell every other address gets (marked noindex), see public/_redirects
 // The site address comes from VITE_PUBLIC_URL (set it to the custom domain once there is one).
 import { readFile, writeFile, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -90,8 +90,8 @@ export async function prerender(siteUrl) {
   }
 
   // Runs before the app's script. The ready-made page is only for the public addresses: on any other
-  // address (offline fallback, the Android app) clear it at once so it never flashes before the app.
-  const GUARD = `<script>(function(){var p=location.pathname.replace(/\\/$/,'')||'/';if(window.Capacitor||(p!=='/'&&p!=='/sw'))document.getElementById('root').innerHTML='';})();</script>`;
+  // address (app pages, the admin address, the Android app) clear it at once so it never flashes before the app.
+  const GUARD = `<script>(function(){var p=location.pathname.replace(/\\/$/,'')||'/';if(window.Capacitor||/^admin\\./.test(location.hostname)||(p!=='/'&&p!=='/sw'))document.getElementById('root').innerHTML='';})();</script>`;
 
   function page(lang, path) {
     const c = COPY[lang];
@@ -108,8 +108,6 @@ export async function prerender(siteUrl) {
     return out;
   }
 
-  // Every non-public address gets the plain shell, kept out of search results.
-  await writeFile(resolve(dist, 'app.html'), shell.replace('</head>', '    <meta name="robots" content="noindex" />\n  </head>'));
   for (const p of PAGES) await writeFile(resolve(dist, p.file), page(p.lang, p.path));
 
   await writeFile(resolve(dist, 'robots.txt'), [

@@ -56,8 +56,7 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // The plain app shell, not the ready-made public page.
-        navigateFallback: '/app.html',
+        navigateFallback: '/index.html',
         // Guest card pages and the Supabase API always go to the network.
         navigateFallbackDenylist: [/^\/functions\//, /^\/rest\//, /^\/auth\//],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

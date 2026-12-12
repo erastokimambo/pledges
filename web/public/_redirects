@@ -1,3 +1,3 @@
-# The public pages (/ and /sw) are ready-made files from scripts/prerender.mjs.
-# Every other address is the app: the plain shell, marked noindex.
-/*    /app.html   200
+# Single-page app: every address without its own file gets index.html (files such as /sw.html,
+# /robots.txt and /assets/* are served as they are).
+/*    /index.html   200
