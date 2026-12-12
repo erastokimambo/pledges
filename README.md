@@ -4,6 +4,7 @@ Pledges, payments, invitation cards and budgets for weddings and events in Tanza
 
 - `web/` React + Material UI app (Vite, TypeScript)
 - `server/` API for Google Cloud Run: encrypted integration keys behind 2FA, guest card links, committee invites, message sending job
+- `web/android/` Android app: the same web app packaged with Capacitor, see `web/ANDROID.md`
 - `mcp/` MCP server so AI assistants can manage events as the signed-in user (local or hosted on Cloud Run), see `mcp/README.md`
 - `firestore.rules` security rules: each event's data is visible only to its committee
 

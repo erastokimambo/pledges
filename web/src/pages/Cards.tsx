@@ -9,8 +9,9 @@ import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { downloadText, toCsv } from '../domain/csv';
 import type { CardDoc, CardType, EventDoc } from '../domain/types';
+import { cardCodeFrom, nativeScanner, publicOrigin, scanQr, shareLink } from '../native';
 
-export const cardUrl = (code: string) => `${location.origin}/c/${code}`;
+export const cardUrl = (code: string) => `${publicOrigin()}/c/${code}`;
 const TYPES: [CardType, number][] = [['single', 1], ['double', 2], ['family', 4]];
 
 import { Locked, useUpgrade } from '../components/Upgrade';
@@ -23,6 +24,7 @@ export default function Cards() {
   const [bulk, setBulk] = useState<{ type: CardType; headcount: number; side: 'ours' | 'in_laws' } | null>(null);
   const [view, setView] = useState<CardDoc | null>(null);
   const [edit, setEdit] = useState<CardDoc | null>(null);
+  const [note, setNote] = useState('');
   const { limits } = usePlan(event);
   const up = useUpgrade(event);
 
@@ -42,16 +44,33 @@ export default function Cards() {
     setBulk(null);
   }
 
+  // Android app: scan a guest's card QR to open it.
+  async function scan() {
+    const r = await scanQr();
+    if (r.status === 'unsupported') { setNote(t('cards.scanPreparing')); return; }
+    if (r.status !== 'ok') return;
+    const code = cardCodeFrom(r.value);
+    const card = cards.find((c) => c.code === code);
+    if (card) setView(card); else setNote(t('cards.scanNotFound', { code }));
+  }
+
+  async function share(c: CardDoc) {
+    const how = await shareLink({ title: 'Kadi ya mwaliko', text: 'Karibu! Kadi yako ya mwaliko:', url: cardUrl(c.code) });
+    if (how === 'copied') setNote(t('cards.linkCopied'));
+  }
+
   return (
     <>
       <PageHeader
         title={t('nav.cards')}
         subtitle={t('cards.subtitle', { cards: cards.length, seats })}
         actions={<>
+          {nativeScanner && <Button variant="outlined" onClick={scan}>{t('cards.scan')}</Button>}
           <Button variant="outlined" onClick={() => downloadText('guest-list.csv', toCsv(cards.map((c) => ({ [t('common.name')]: contactById.get(c.contactId)?.name, [t('more.type')]: t(`cards.types.${c.type}`), [t('cards.headcount')]: c.headcount, [t('cards.side')]: t(`cards.sides.${c.side ?? 'ours'}`), [t('cards.rsvp')]: t(`cards.rsvps.${c.rsvp ?? 'pending'}`), Link: cardUrl(c.code) }))))}>{t('cards.exportGuests')}</Button>
           <Button variant="contained" disabled={!without.length || !limits.cards} onClick={() => setBulk({ type: 'double', headcount: 2, side: 'ours' })}>{t('cards.create', { count: without.length })}</Button>
         </>}
       />
+      {note && <Alert severity="info" onClose={() => setNote('')} sx={{ mb: 2 }}>{note}</Alert>}
       {!limits.cards && <Locked gate="cards" onUpgrade={() => up.upgrade('cards')} />}
       {up.dialog}
       <DataTable
@@ -106,7 +125,7 @@ export default function Cards() {
       <Dialog open={!!view} onClose={() => setView(null)} maxWidth="sm">
         <DialogContent>{view && event && <CardPreview card={view} event={event} guest={contactById.get(view.contactId)?.name ?? ''} />}</DialogContent>
         <DialogActions>
-          <Button onClick={() => navigator.clipboard?.writeText(cardUrl(view!.code))}>{t('more.copyLink')}</Button>
+          <Button onClick={() => share(view!)}>{t('more.share')}</Button>
           <Button onClick={() => window.open(`https://wa.me/${contactById.get(view!.contactId)?.phone.replace('+', '')}?text=${encodeURIComponent(`Karibu! Kadi yako ya mwaliko: ${cardUrl(view!.code)}`)}`, '_blank')}>{t('cards.sendWhatsapp')}</Button>
           <Button variant="contained" onClick={() => setView(null)}>{t('common.close')}</Button>
         </DialogActions>

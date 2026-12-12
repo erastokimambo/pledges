@@ -22,6 +22,7 @@ import Admin from './pages/Admin';
 import GuestCard from './pages/GuestCard';
 import VerifyEmail from './pages/VerifyEmail';
 import Landing from './site/Landing';
+import { isNative } from './native/platform';
 
 function Private({ children, admin }: { children: ReactNode; admin?: boolean }) {
   const { user, ready } = useAuth();
@@ -38,6 +39,8 @@ function Home() {
   const { user, ready } = useAuth();
   if (!ready) return null;
   if (user) return <Navigate to="/events" replace />;
+  // The Android app opens straight on sign-in; the marketing page is for the website.
+  if (isNative) return <Navigate to="/login" replace />;
   return <Landing />;
 }
 
