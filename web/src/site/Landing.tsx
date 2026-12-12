@@ -17,13 +17,14 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import { useAuth } from '../auth/AuthContext';
 import { setLang } from '../i18n';
 import { COPY } from './copy';
+import { LEGAL_UI } from './legal';
 import { tzs, usePricing, type Lang, type Pricing } from './pricing';
 
 // Brand: "Progress" (Dec 2026). Gold is a fill colour only; on ivory it is too faint for text.
-const C = { emerald: '#0B4F3E', gold: '#D4AF37', ivory: '#FAF8F5', ink: '#132620', mist: '#EAF1EC', muted: '#4A5D56', line: '#E2E8E4' };
-const HEAD = "'Space Grotesk', 'Inter', system-ui, sans-serif";
+export const C = { emerald: '#0B4F3E', gold: '#D4AF37', ivory: '#FAF8F5', ink: '#132620', mist: '#EAF1EC', muted: '#4A5D56', line: '#E2E8E4' };
+export const HEAD = "'Space Grotesk', 'Inter', system-ui, sans-serif";
 
-const siteTheme = createTheme({
+export const siteTheme = createTheme({
   palette: {
     primary: { main: C.emerald, contrastText: C.ivory },
     secondary: { main: C.gold, contrastText: C.ink },
@@ -265,6 +266,11 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
         <Divider />
         <Container maxWidth="lg" component="footer" sx={{ py: 4, display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
           <Box component="img" src="/brand/lockup-ink.svg" alt="Michango" sx={{ height: 22, width: 'auto' }} />
+          <Stack direction="row" component="nav" spacing={2.5} aria-label={LEGAL_UI[lang].privacy + ', ' + LEGAL_UI[lang].terms}>
+            {(['privacy', 'terms', 'contact'] as const).map((k) => (
+              <Link key={k} component={RouterLink} to={`/${k}${lang === 'sw' ? '?lang=sw' : ''}`} underline="hover" color="text.secondary" variant="body2">{LEGAL_UI[lang][k]}</Link>
+            ))}
+          </Stack>
           <Typography variant="body2" color="text.secondary">© {YEAR} {c.footer.rights}</Typography>
         </Container>
       </Box>
