@@ -21,8 +21,6 @@ export interface PageModel {
 
 const CSS = `
 :root{--em:#0B4F3E;--gold:#D4AF37;--ivory:#FAF8F5;--ink:#132620;--muted:#55665f;--line:#e3e0d8;--err:#b3261e}
-@media (prefers-color-scheme:dark){:root{--ivory:#0c1512;--ink:#FAF8F5;--muted:#a9b8b1;--line:#24352f;--err:#ff8a80}
-.card{background:#132620!important}.btn{background:var(--gold)!important;color:#132620!important}.logo-light{display:none}.logo-dark{display:block!important}}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ivory);color:var(--ink);
 font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px}
 .card{width:100%;max-width:420px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-shadow:0 8px 30px rgba(19,38,32,.08)}
@@ -46,6 +44,8 @@ input[aria-invalid=true]{border-color:var(--err)}
 .err{color:var(--err);font-size:14px;margin:-8px 0 14px}
 .ok{color:var(--em);font-size:14px;margin:0 0 14px}
 .foot{margin-top:18px;font-size:13px;color:var(--muted)}
+@media (prefers-color-scheme:dark){:root{--ivory:#0c1512;--ink:#FAF8F5;--muted:#a9b8b1;--line:#24352f;--err:#ff8a80}
+.card{background:#132620!important}.btn{background:var(--gold)!important;color:#132620!important}.logo-light{display:none!important}.logo-dark{display:block!important}}
 @media (prefers-reduced-motion:no-preference){.card{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 `;
 
