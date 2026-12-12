@@ -35,13 +35,15 @@ export interface VideoSettings { provider?: VideoProvider; zoomLink?: string; me
 
 export type PlanId = 'free' | 'event' | 'plus';
 
-/** A payment to the platform for a plan upgrade or an SMS bundle, confirmed by a super admin. */
+/** A payment to the platform for a plan upgrade, an SMS bundle or a card design, confirmed by a super admin. */
 export interface OrderDoc {
   id: ID;
   eventId: ID;
-  kind: 'plan' | 'sms';
+  kind: 'plan' | 'sms' | 'design';
   plan?: 'event' | 'plus';
   sms?: number;
+  /** What the committee wants on its card (card design orders only). */
+  brief?: string;
   /** TZS, worked out by the database from the saved pricing. */
   amount: number;
   method: PaymentMethod;

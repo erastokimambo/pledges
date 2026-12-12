@@ -97,6 +97,8 @@ export interface Pricing {
   whatsappRate?: number;
   /** Payment details shown in the app's Upgrade and Buy SMS screens. */
   payTo?: PayTo[];
+  /** TZS for our designer to make an event's invitation card (asked for on the Cards page). */
+  cardDesign?: number;
 }
 
 export const DEFAULT_PRICING: Pricing = {
@@ -114,6 +116,13 @@ export function messageRates(pricing: Pricing): { sms: number; whatsapp: number 
 
 /** Until Beem's WhatsApp prices are in: a placeholder super admins can change in the saved pricing. */
 export const DEFAULT_WHATSAPP_RATE = 50;
+
+/** Fee for a custom card design, in TZS. The database uses the same default. */
+export const DEFAULT_CARD_DESIGN_PRICE = 50_000;
+
+export function cardDesignPrice(pricing: Pricing): number {
+  return typeof pricing.cardDesign === 'number' ? pricing.cardDesign : DEFAULT_CARD_DESIGN_PRICE;
+}
 
 /** Limits for one of the app's plans, from the pricing (saved or default). */
 export function planLimits(pricing: Pricing, plan: PlanId): PlanLimits {

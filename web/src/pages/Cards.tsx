@@ -3,6 +3,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import SmsOutlined from '@mui/icons-material/SmsOutlined';
 import WhatsApp from '@mui/icons-material/WhatsApp';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import { useSearchParams } from 'react-router-dom';
 import { useCollection } from '../data/hooks';
 import { MODE } from '../data';
@@ -27,8 +28,8 @@ export const cardUrl = (code: string) => `${publicOrigin()}/c/${code}`;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const TYPES: [CardType, number][] = [['single', 1], ['double', 2], ['family', 4]];
 
-import { Locked, useUpgrade } from '../components/Upgrade';
-import { usePlan } from '../site/pricing';
+import { CAN_PAY, Locked, useUpgrade } from '../components/Upgrade';
+import { cardDesignPrice, tzs, usePlan } from '../site/pricing';
 
 export default function Cards() {
   const { t, i18n } = useTranslation();
@@ -39,8 +40,11 @@ export default function Cards() {
   const [edit, setEdit] = useState<CardDoc | null>(null);
   const fb = useFeedback();
   const setNote = (text: string) => fb.toast({ kind: 'info', text });
-  const { limits } = usePlan(event);
+  const { limits, pricing } = usePlan(event);
   const up = useUpgrade(event);
+  // The latest card design order, so the offer turns into its status once asked for.
+  const orders = useCollection('orders', CAN_PAY ? eventId : undefined).rows;
+  const design = orders.filter((o) => o.kind === 'design').sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 
   const without = useMemo(() => contacts.filter((c) => !cards.some((k) => k.contactId === c.id)), [contacts, cards]);
   const seats = cards.reduce((s, c) => s + c.headcount, 0);
@@ -146,6 +150,7 @@ export default function Cards() {
         </>}
       />
       {!limits.cards && <Locked gate="cards" onUpgrade={() => up.upgrade('cards')} />}
+      {limits.cards && CAN_PAY && <DesignOffer status={design?.status} reference={design?.reference} price={tzs(cardDesignPrice(pricing))} onAsk={up.designCard} />}
       {up.dialog}
       {cards.length > 0 && (
         <Stack direction="row" sx={{ gap: 1, mb: 1.5, flexWrap: 'wrap', alignItems: 'center', '& .MuiTextField-root': { width: { xs: 'calc(50% - 4px)', sm: 180 } } }}>
@@ -244,6 +249,26 @@ export default function Cards() {
         </DialogActions>
       </Dialog>
     </>
+  );
+}
+
+/** Card design for a fee: the offer, or where the committee's request has got to. */
+function DesignOffer({ status, reference, price, onAsk }: { status?: 'pending' | 'paid' | 'rejected'; reference?: string; price: string; onAsk: () => void }) {
+  const { t } = useTranslation();
+  const asked = status === 'pending' || status === 'paid';
+  return (
+    <Paper variant="outlined" sx={{ p: 2, mb: 3, display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Box sx={{ width: 40, height: 40, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, bgcolor: 'var(--pl-gold-bg)', color: 'var(--pl-gold)' }}>
+        <PaletteOutlined fontSize="small" />
+      </Box>
+      <Box sx={{ flex: '1 1 260px', minWidth: 0 }}>
+        <Typography variant="subtitle2">{status === 'paid' ? t('design.paidTitle') : status === 'pending' ? t('design.pendingTitle') : t('design.offerTitle')}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ textWrap: 'pretty' }}>
+          {status === 'paid' ? t('design.paidBody') : status === 'pending' ? t('design.pendingBody', { reference }) : t('design.offerBody', { price })}
+        </Typography>
+      </Box>
+      {!asked && <Button variant="outlined" onClick={onAsk}>{t('design.ask')}</Button>}
+    </Paper>
   );
 }
 
