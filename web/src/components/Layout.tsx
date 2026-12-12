@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
-import { AppBar, Box, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography, ToggleButton, ToggleButtonGroup, Button, Chip } from '@mui/material';
+import { NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { AppBar, Box, Collapse, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Toolbar, Typography, ToggleButton, ToggleButtonGroup, Button, Chip } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import SpaceDashboardOutlined from '@mui/icons-material/SpaceDashboardOutlined';
 import PeopleOutline from '@mui/icons-material/PeopleOutlined';
@@ -16,6 +16,9 @@ import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
+import ExpandLess from '@mui/icons-material/ExpandLess';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import { ADMIN_SECTIONS } from '../pages/adminSections';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthContext';
 import { setLang } from '../i18n';
@@ -30,6 +33,8 @@ export function Layout() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
+  const inAdmin = useLocation().pathname.startsWith('/admin');
+  const [adminOpen, setAdminOpen] = useState(inAdmin);
   const { rows: events } = useCollection('events', eventId ?? undefined);
   const event = events[0];
 
@@ -76,9 +81,22 @@ export function Layout() {
           <ListItemIcon sx={{ minWidth: 34 }}><EventOutlined /></ListItemIcon><ListItemText primary={t('nav.events')} />
         </ListItemButton>
         {user?.superAdmin && (
-          <ListItemButton component={NavLink} to="/admin" sx={{ borderRadius: 1 }} onClick={() => setOpen(false)}>
-            <ListItemIcon sx={{ minWidth: 34 }}><AdminPanelSettingsOutlined /></ListItemIcon><ListItemText primary={t('nav.admin')} />
-          </ListItemButton>
+          <>
+            <ListItemButton sx={{ borderRadius: 1 }} onClick={() => setAdminOpen(!(adminOpen || inAdmin))} aria-expanded={adminOpen || inAdmin}>
+              <ListItemIcon sx={{ minWidth: 34 }}><AdminPanelSettingsOutlined /></ListItemIcon><ListItemText primary={t('nav.admin')} />
+              {adminOpen || inAdmin ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
+            </ListItemButton>
+            <Collapse in={adminOpen || inAdmin} unmountOnExit>
+              <List dense disablePadding>
+                {ADMIN_SECTIONS.map((s) => (
+                  <ListItemButton key={s.id} component={NavLink} to={`/admin/${s.id}`} onClick={() => setOpen(false)}
+                    sx={{ borderRadius: 1, pl: 6.25, mb: 0.25, '&.active': { bgcolor: '#eef2f7', '& .MuiTypography-root': { color: 'primary.main', fontWeight: 600 } } }}>
+                    <ListItemText primary={t(`admin.${s.labelKey}`)} />
+                  </ListItemButton>
+                ))}
+              </List>
+            </Collapse>
+          </>
         )}
       </List>
     </Box>
