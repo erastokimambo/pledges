@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert, Box, Button, Chip, IconButton, Link, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow,
   TextField, Tooltip, Typography,
@@ -166,6 +166,7 @@ function SecretDialog({ spec, saved, open, onClose, onChange }: {
   const [code, setCode] = useState('');
   const [err, setErr] = useState<{ name?: string; value?: string; code?: string; phone?: string }>({});
   const isOpen = !!open;
+  const codeRef = useRef<HTMLDivElement>(null);
   const dirty = useDirty({ name, value, phone }, isOpen);
 
   // Fresh boxes every time the dialog opens (the code is never kept: each change needs a new one).
@@ -203,10 +204,14 @@ function SecretDialog({ spec, saved, open, onClose, onChange }: {
   }
 
   const codeBox = (
-    <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+    <Box ref={codeRef} sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: 'divider' }}>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('admin.secrets.codeTitle')}</Typography>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>{t('admin.secrets.codeHint')}</Typography>
-      <OtpInput label={t('admin.otp')} value={code} onChange={(v) => { setCode(v); setErr((x) => ({ ...x, code: undefined })); }} autoSubmit={false} error={!!err.code} />
+      <OtpInput label={t('admin.otp')} value={code} onChange={(v) => { setCode(v); setErr((x) => ({ ...x, code: undefined })); }} error={!!err.code}
+        onComplete={() => {
+          // Sends as soon as the 6th digit is in, through the dialog's own Save button (busy state, no double post).
+          setTimeout(() => (codeRef.current?.closest('form')?.querySelector('[data-save]') as HTMLButtonElement | null)?.click(), 0);
+        }} />
       <Typography variant="caption" color={err.code ? 'error' : 'text.secondary'} sx={{ display: 'block', mt: 0.5 }}>{err.code ?? ''}</Typography>
     </Box>
   );
