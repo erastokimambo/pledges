@@ -88,6 +88,15 @@ export interface AuthBackend {
   idToken(): Promise<string>;
   /** Missing where passkeys can't work (Firebase, the Android app, old browsers). */
   passkeys?: PasskeyApi;
+  /** "Confirm it's you" with a fresh 6-digit code (deleting an account or an event). Supabase only. */
+  confirmCode?: ConfirmCodeApi;
+}
+
+export interface ConfirmCodeApi {
+  /** Texts the code to the account's phone, or emails it when there is no confirmed phone. */
+  send(): Promise<{ via: 'sms' | 'email'; to: string }>;
+  /** Checks the code; the session then counts as just confirmed for ten minutes. */
+  verify(code: string): Promise<void>;
 }
 
 // Email links must open the website, also when sent from the Android app (origin https://localhost there).
@@ -155,9 +164,40 @@ function supabasePasskeys(sb: SupabaseClient): PasskeyApi {
   };
 }
 
+/** Re-confirms the signed-in person with a one-time code (Supabase records it in the session's amr claim). */
+function supabaseConfirmCode(sb: SupabaseClient): ConfirmCodeApi {
+  let target: { phone: string } | { email: string } | null = null;
+  return {
+    async send() {
+      const { data } = await sb.auth.getUser();
+      const u = data.user;
+      if (!u) throw new OtpError('server');
+      const phone = u.phone && u.phone_confirmed_at ? '+' + u.phone.replace(/^\+/, '') : '';
+      const email = u.email && u.email_confirmed_at ? u.email : '';
+      if (!phone && !email) throw new OtpError('server');
+      target = phone ? { phone } : { email };
+      const { error } = await sb.auth.signInWithOtp({ ...target, options: { shouldCreateUser: false } });
+      if (error) {
+        const code = otpCode(error);
+        throw new OtpError(code, code === 'wait' ? 60 : undefined);
+      }
+      return phone ? { via: 'sms', to: phone } : { via: 'email', to: email };
+    },
+    async verify(code) {
+      if (!target) throw new OtpError('expired');
+      if (!/^\d{6}$/.test(code)) throw new OtpError('bad_code');
+      const res = 'phone' in target
+        ? await sb.auth.verifyOtp({ phone: target.phone, token: code, type: 'sms' })
+        : await sb.auth.verifyOtp({ email: target.email, token: code, type: 'email' });
+      if (res.error || !res.data.user) throw new OtpError(otpCode(res.error));
+    },
+  };
+}
+
 export function supabaseBackend(sb: SupabaseClient): AuthBackend {
   return {
     passkeys: webAuthnReady() ? supabasePasskeys(sb) : undefined,
+    confirmCode: supabaseConfirmCode(sb),
     watch(cb) {
       // Platform roles come from the database (Super admin → Users), so a role given there shows the admin area.
       const withRoles = async (u: SbUser | undefined | null) => {

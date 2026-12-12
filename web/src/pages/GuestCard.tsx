@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, Paper, Stack, Typography } from '@mui/material';
 import { store } from '../data';
 import type { CardDoc, EventDoc } from '../domain/types';
 import { CardPreview } from './Cards';
@@ -10,6 +10,7 @@ import { CardPreview } from './Cards';
 export default function GuestCard() {
   const { code } = useParams();
   const [card, setCard] = useState<CardDoc | null | undefined>(undefined);
+  const [forget, setForget] = useState<'no' | 'ask' | 'busy' | 'done' | 'failed'>('no');
 
   useEffect(() => {
     // Opening the page records that the guest saw their card (the committee sees it on the Cards page).
@@ -17,6 +18,17 @@ export default function GuestCard() {
   }, [code]);
 
   if (card === undefined) return null;
+  if (forget === 'done') return (
+    <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3 }}>
+      <Stack spacing={1} sx={{ maxWidth: 420, textAlign: 'center' }}>
+        <Typography variant="h6">Taarifa zako zimeondolewa · Your details were removed</Typography>
+        <Typography variant="body2" color="text.secondary">
+          Jina na namba yako vimeondolewa kwenye shughuli hii, na hutapokea ujumbe zaidi kutoka kwake.
+          {' · '}Your name and number were removed from this event, and you will get no more messages from it.
+        </Typography>
+      </Stack>
+    </Box>
+  );
   if (!card) return <Box sx={{ p: 4, textAlign: 'center' }}><Typography>Kadi haikupatikana · Card not found.</Typography></Box>;
 
   const event = { id: card.eventId, name: card.eventName ?? '', date: card.eventDate ?? '', venue: card.venue ?? '' } as EventDoc;
@@ -34,6 +46,31 @@ export default function GuestCard() {
             </Button>
           ))}
         </Stack>
+        {/* PDPA: a guest can have their details removed from this event, from their own private link. */}
+        {store.forgetGuest && (forget === 'no' ? (
+          <Link component="button" type="button" variant="caption" color="text.secondary" sx={{ pt: 2 }} onClick={() => setForget('ask')}>
+            Ondoa taarifa zangu · Remove my details
+          </Link>
+        ) : (
+          <Paper variant="outlined" sx={{ p: 2, maxWidth: 420 }}>
+            <Stack spacing={1.5}>
+              <Typography variant="body2">
+                Jina lako, namba ya simu na ujumbe wako vitaondolewa kwenye shughuli hii, na hutapokea ujumbe zaidi. Kiasi ulichoahidi au kulipa kitabaki bila jina lako.
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Your name, phone number and messages will be removed from this event, and you will get no more messages. Any amount you pledged or paid stays, without your name.
+              </Typography>
+              {forget === 'failed' && <Alert severity="error">Imeshindikana, jaribu tena · That didn’t work, please try again.</Alert>}
+              <Stack direction="row" sx={{ gap: 1, justifyContent: 'flex-end' }}>
+                <Button onClick={() => setForget('no')} disabled={forget === 'busy'}>Ghairi · Cancel</Button>
+                <Button color="error" variant="contained" disabled={forget === 'busy'} onClick={async () => {
+                  setForget('busy');
+                  try { setForget((await store.forgetGuest!(card.code)) ? 'done' : 'failed'); } catch { setForget('failed'); }
+                }}>Ondoa · Remove</Button>
+              </Stack>
+            </Stack>
+          </Paper>
+        ))}
       </Stack>
     </Box>
   );

@@ -80,7 +80,7 @@ const privacy: Record<Lang, () => LegalDoc> = {
         h: 'How long we keep it',
         list: [
           'Event records stay while the event owner keeps the event. The owner can export and delete an event at any time.',
-          'When you delete your account, it is closed straight away and permanently erased after a 30-day grace period, during which you can sign in to cancel. Events you own are deleted with it unless you hand them over first.',
+          'When you delete your account, it is closed straight away and permanently erased after a 30-day grace period, during which you can sign in to cancel. Events you own are deleted with it, for everyone on their committee.',
           'Error reports are kept for up to 12 months; sign-in codes expire after 10 minutes.',
         ],
       },
@@ -89,7 +89,7 @@ const privacy: Record<Lang, () => LegalDoc> = {
         p: ['Under the PDPA you may ask to see the data held about you, correct it, delete it, object to its use, or take a copy. In the app:'],
         list: [
           'Profile menu → Your data: download everything linked to your account (Excel or CSV), or delete your account. Deletion is confirmed with a 6-digit code.',
-          'Event owners: Settings → Data: download a full copy of the event (Excel, CSV zip or PDF) or delete the event.',
+          'Event owners: Settings → Data and deletion: download a full copy of the event (Excel, CSV zip or PDF) or delete the event.',
           'Guests: open your invitation card link and choose "Remove my details" to have your name and number removed from that event.',
           'Contributors and vendors without an account: ask the event committee, or contact us below.',
         ],
@@ -159,7 +159,7 @@ const privacy: Record<Lang, () => LegalDoc> = {
         h: 'Tunazihifadhi kwa muda gani',
         list: [
           'Kumbukumbu za shughuli zinabaki muda wote mwenye shughuli anaiweka. Mwenye shughuli anaweza kupakua nakala na kufuta shughuli wakati wowote.',
-          'Ukifuta akaunti yako, inafungwa papo hapo na kufutwa kabisa baada ya siku 30, ambapo unaweza kuingia kusitisha ufutaji. Shughuli unazomiliki zinafutwa pamoja nayo isipokuwa uzikabidhi kwanza.',
+          'Ukifuta akaunti yako, inafungwa papo hapo na kufutwa kabisa baada ya siku 30, ambapo unaweza kuingia kusitisha ufutaji. Shughuli unazomiliki zinafutwa pamoja nayo, kwa kila mtu kwenye kamati zake.',
           'Ripoti za hitilafu zinahifadhiwa hadi miezi 12; namba za kuingia zinaisha baada ya dakika 10.',
         ],
       },
@@ -168,7 +168,7 @@ const privacy: Record<Lang, () => LegalDoc> = {
         p: ['Chini ya PDPA unaweza kuomba kuona taarifa zako, kuzirekebisha, kuzifuta, kupinga matumizi yake, au kupata nakala. Ndani ya programu:'],
         list: [
           'Menyu ya wasifu → Taarifa zako: pakua kila kitu kinachohusiana na akaunti yako (Excel au CSV), au futa akaunti yako. Ufutaji unathibitishwa kwa namba ya tarakimu 6.',
-          'Wenye shughuli: Mipangilio → Taarifa: pakua nakala kamili ya shughuli (Excel, CSV zip au PDF) au futa shughuli.',
+          'Wenye shughuli: Mipangilio → Taarifa na kufuta: pakua nakala kamili ya shughuli (Excel, CSV zip au PDF) au futa shughuli.',
           'Wageni: fungua kiungo cha kadi yako ya mwaliko na uchague "Ondoa taarifa zangu" ili jina na namba yako viondolewe kwenye shughuli hiyo.',
           'Wachangiaji na watoa huduma wasio na akaunti: iombe kamati ya shughuli, au wasiliana nasi hapa chini.',
         ],

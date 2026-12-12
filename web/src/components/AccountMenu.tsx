@@ -16,6 +16,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth, passkeys } from '../auth/AuthContext';
 import { MODE } from '../data';
 import { PasskeysDialog } from './Passkeys';
+import { YourDataDialog } from './DataRights';
+import FolderSharedOutlined from '@mui/icons-material/FolderSharedOutlined';
 import { useCollection } from '../data/hooks';
 import { useEventData } from '../data/event';
 import { planReport, type Risk } from '../domain/plan';
@@ -103,6 +105,7 @@ export function ProfileMenu({ eventId }: { eventId?: string }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [editName, setEditName] = useState<string | null>(null);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
   const members = useCollection('members', eventId ?? undefined).rows;
   const event = useCollection('events', eventId ?? undefined).rows[0];
   if (!user) return null;
@@ -165,6 +168,9 @@ export function ProfileMenu({ eventId }: { eventId?: string }) {
             <ListItemText primary={t('profile.passkeys')} secondary={MODE === 'demo' ? t('profile.passkeysDemo') : t('profile.passkeysNoBrowser')} />
           </MenuItem>
         )}
+        <MenuItem onClick={() => { close(); setDataOpen(true); }}>
+          <ListItemIcon><FolderSharedOutlined fontSize="small" /></ListItemIcon><ListItemText primary={t('rights.menu')} secondary={t('rights.menuHint')} />
+        </MenuItem>
         <Divider />
         <ColorModeSwitch />
         <Divider />
@@ -173,6 +179,7 @@ export function ProfileMenu({ eventId }: { eventId?: string }) {
         </MenuItem>
       </Menu>
       {passkeys && <PasskeysDialog open={keysOpen} onClose={() => setKeysOpen(false)} />}
+      <YourDataDialog open={dataOpen} onClose={() => setDataOpen(false)} />
       <FormDialog open={editName !== null} dirty={!!editName && editName.trim() !== user.name} title={t('profile.editName')} onClose={() => setEditName(null)} saveDisabled={!editName?.trim() || editName.trim() === user.name}
         onSave={async () => { await setName(editName!.trim()); setEditName(null); fb.toast({ kind: 'success', text: t('ui.saved') }); }}>
         <TextField autoFocus fullWidth label={t('profile.name')} value={editName ?? ''} onChange={(e) => setEditName(e.target.value)} sx={{ mt: 1 }} />

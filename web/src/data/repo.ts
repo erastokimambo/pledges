@@ -56,6 +56,16 @@ export interface DataStore {
   decideOrder?(id: ID, decision: 'paid' | 'rejected', note?: string): Promise<void>;
   /** Super admin: put an event on a plan by hand. */
   setEventPlan?(eventId: ID, plan: PlanId): Promise<void>;
+  // ---- Data rights (PDPA). Deleting needs a fresh 6-digit code first (auth confirmCode); the server checks it.
+  /** When my account will be erased, or null when no deletion is pending. */
+  accountDeletion?(): Promise<{ purgeAfter: string; requestedAt: string } | null>;
+  /** Close my account now; erased after 30 days unless cancelled. Returns the erase date. */
+  requestAccountDeletion?(reason: string): Promise<string>;
+  cancelAccountDeletion?(): Promise<void>;
+  /** The owner deletes an event and everything in it, for good. */
+  deleteEvent?(eventId: ID): Promise<void>;
+  /** A guest removes their name, number and messages from one event, from their card link. */
+  forgetGuest?(code: string): Promise<boolean>;
 }
 
 export interface CheckInResult {

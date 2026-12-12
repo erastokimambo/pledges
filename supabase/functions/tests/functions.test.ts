@@ -275,7 +275,7 @@ Deno.test('sign-in emails: every Supabase kind, bilingual, branded, with its lin
     assertMatch(html, /Kiswahili[\s\S]*English/);
     assertMatch(html, /#0B4F3E/);
     assertMatch(html, /\{\{ \.SiteURL \}\}\/brand\/email-logo\.png/);
-    assertMatch(html, k === 'reauthentication' ? /\{\{ \.Token \}\}/ : /href="\{\{ \.ConfirmationURL \}\}"/);
+    assertMatch(html, k === 'reauthentication' || k === 'magic_link' ? /\{\{ \.Token \}\}/ : /href="\{\{ \.ConfirmationURL \}\}"/);
     if (k === 'email_change') assertMatch(html, /\{\{ \.NewEmail \}\}/);
     assertEquals(/supabase/i.test(html), false);
   }
