@@ -34,7 +34,6 @@ export default function Admin() {
   const { t, i18n } = useTranslation();
   const { section } = useParams();
   const { rows: events } = useCollection('events', null);
-  const [otp, setOtp] = useState('');
   const [saved, setSaved] = useState<ProviderId[]>([]);
   const [added, setAdded] = useState<ProviderId[]>([]);
   const [providerMenu, setProviderMenu] = useState<HTMLElement | null>(null);
@@ -63,10 +62,7 @@ export default function Admin() {
   ] as const;
   const shownProviders = PROVIDER_SPECS.map(({ id }) => id).filter((id) => saved.includes(id) || added.includes(id));
   const availableProviders = PROVIDER_SPECS.map(({ id }) => id).filter((id) => !shownProviders.includes(id));
-  const otpField = (
-    <TextField label={t('admin.otp')} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} sx={{ maxWidth: 240, mb: 3 }}
-      helperText={t('admin.otpHelp')} slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code', maxLength: 6 } }} />
-  );
+
 
   return (
     <div className="admin-workspace">
@@ -82,7 +78,7 @@ export default function Admin() {
 
       {is('prices') && <AdminPricing />}
 
-      {is('setup') && (live ? <><Box>{otpField}</Box><AdminSetup otp={otp} onMessage={setMsg} /></>
+      {is('setup') && (live ? <AdminSetup />
         : <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('admin.notLive')}</Alert>)}
 
       {is('keys') && (

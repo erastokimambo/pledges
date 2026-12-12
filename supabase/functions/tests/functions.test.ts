@@ -226,6 +226,15 @@ Deno.test('admin 2FA: first-time setup only, for super admins', async () => {
   assertEquals(await (await h(req('GET', '/admin/2fa', { token: 'a' }))).json(), { enrolled: true });
 });
 
+Deno.test('admin 2FA verify: checks a code, changes nothing', async () => {
+  const { store, audits } = memoryStore();
+  const now = 1_765_000_000_000;
+  const h = handler(store, { a: ADMIN }, undefined, now);
+  assertEquals((await h(req('POST', '/admin/2fa/verify', { token: 'a', otp: '000000' }))).status, 401);
+  assertEquals((await h(req('POST', '/admin/2fa/verify', { token: 'a', otp: totp(SECRET, now) }))).status, 200);
+  assertEquals(audits, []);
+});
+
 Deno.test('admin SMTP: read without the password, save with a fresh code', async () => {
   const { store, audits } = memoryStore();
   const now = 1_765_000_000_000;
