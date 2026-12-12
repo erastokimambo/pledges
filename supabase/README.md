@@ -116,3 +116,11 @@ Cloudflare Pages → `pledges` → Settings → Environment variables (Productio
 `VITE_SUPABASE_ANON_KEY=<anon/publishable key>`, then redeploy. Before that, in Supabase Auth set the
 Site URL to `https://pledges-8xs.pages.dev` (add `http://localhost:5173` and `https://*.pledges-8xs.pages.dev`
 as redirect URLs) and set up custom SMTP so confirmation and reset emails reach real users.
+
+## Sample event (for demos)
+
+`scripts/sample-event.mjs` adds one labelled event, "Sample: Harusi ya Noel & Winnie", owned by the main owner
+account, with contributors, pledges, payments, budget and vendors, committee, meetings, cards in every state and
+message history. Phone numbers are fake (+255 700 000 xxx) and nothing is queued, so no SMS goes out.
+Run it from GitHub: Actions → **Sample event** → Run workflow → `load` (adds or refreshes it) or `remove`.
+`node supabase/scripts/sample-event.mjs sql load` prints the SQL instead, for the Supabase SQL editor.
