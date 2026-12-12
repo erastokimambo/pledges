@@ -22,8 +22,11 @@ import type { CardDoc, CardType, EventDoc } from '../domain/types';
 import { useFeedback } from '../components/feedback';
 import { copyKeys } from '../components/actions';
 import { cardCodeFrom, nativeScanner, publicOrigin, scanQr, shareLink } from '../native';
+import { textCardLink } from '../domain/links';
 
 export const cardUrl = (code: string) => `${publicOrigin()}/c/${code}`;
+/** Card link for SMS/WhatsApp text: the short domain when VITE_SHORT_URL is set (fewer SMS parts). */
+export const cardTextUrl = (code: string) => textCardLink(code, publicOrigin(), import.meta.env.VITE_SHORT_URL);
 /** "8 Dec": the year is clear from the event. */
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const TYPES: [CardType, number][] = [['single', 1], ['double', 2], ['family', 4]];
@@ -74,7 +77,7 @@ export default function Cards() {
 
   // Card messages: the platform's SMS (credits) or WhatsApp from the organiser's own phone.
   const cardText = (c: CardDoc, channel: 'sms' | 'whatsapp') => fillTemplate(TEMPLATES.card[lang], {
-    name: contactById.get(c.contactId)?.name ?? c.guestName ?? '', event: event?.name ?? '', date: date(event?.date), pledged: 0, paid: 0, link: cardUrl(c.code),
+    name: contactById.get(c.contactId)?.name ?? c.guestName ?? '', event: event?.name ?? '', date: date(event?.date), pledged: 0, paid: 0, link: cardTextUrl(c.code),
   }, channel);
   const notBySms = shown.filter((c) => !wasSent(delivery.get(c.contactId)?.sms) && !contactById.get(c.contactId)?.optedOut && contactById.get(c.contactId)?.phone);
   async function sendSms(list: CardDoc[]) {

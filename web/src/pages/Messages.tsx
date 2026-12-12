@@ -11,7 +11,8 @@ import { store } from '../data';
 import { useAuth } from '../auth/AuthContext';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { RSVP_REMINDER, TEMPLATES, fillTemplate, messageCredits } from '../domain/messages';
-import { cardUrl } from './Cards';
+import { SmsTextField } from '../components/SmsTextField';
+import { cardTextUrl } from './Cards';
 import type { Channel, MessageKind } from '../domain/types';
 
 type Audience = 'balance' | 'all' | 'no_pledge' | 'cards' | 'rsvp_pending';
@@ -75,7 +76,7 @@ export default function Messages() {
   const fill = (r: (typeof recipients)[number]) =>
     fillTemplate(body, {
       name: r.c.name, event: event?.name ?? '', date: date(event?.date), pledged: r.s.pledged, paid: r.s.paid,
-      link: r.card ? cardUrl(r.card.code) : '',
+      link: r.card ? cardTextUrl(r.card.code) : '',
     }, channel);
 
   const needed = recipients.reduce((n, r) => n + messageCredits(channel, fill(r)), 0);
@@ -113,7 +114,7 @@ export default function Messages() {
               <ToggleButton value="sms">SMS</ToggleButton>
             </ToggleButtonGroup>
           </Stack>
-          <TextField multiline minRows={3} label={t('messages.text')} value={body} onChange={(e) => setBody(e.target.value)} inputRef={bodyRef} onFocus={() => { touched.current = true; }} />
+          <SmsTextField sms={channel === 'sms'} counted={recipients[0] ? fill(recipients[0]) : undefined} multiline minRows={3} label={t('messages.text')} value={body} onChange={(e) => setBody(e.target.value)} inputRef={bodyRef} onFocus={() => { touched.current = true; }} />
           {/* Each fill-in is a button: it goes in where the cursor is (or at the end), and the cursor lands after it. */}
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center', mt: -1 }}>
             <Typography variant="body2" color="text.secondary">{t('messages.fills')}</Typography>

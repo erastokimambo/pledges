@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { paidByPledge } from '../../../web/src/domain/money';
 import { NotEnoughCredits, TEMPLATES, fillTemplate, messageCredits } from '../../../web/src/domain/messages';
 import type { MessageKind } from '../../../web/src/domain/types';
-import { audit, cardUrl, formatDate, list, loadEvent, loadOpenEvent, ToolError } from '../context';
+import { audit, cardTextUrl, formatDate, list, loadEvent, loadOpenEvent, ToolError } from '../context';
 import { eventId, tool } from './types';
 
 const KINDS = ['pledge_request', 'reminder', 'card', 'thank_you', 'other'] as const satisfies readonly MessageKind[];
@@ -75,7 +75,7 @@ export const messageTools = [
         const card = cards.find((k) => k.contactId === c.id);
         return {
           eventId: a.eventId, contactId: c.id, channel: a.channel, kind: a.kind, status: 'queued' as const,
-          body: fillTemplate(body, { name: c.name, event: ev.name, date: formatDate(ev.date), pledged: s.pledged, paid: s.paid, link: card ? cardUrl(ctx, card.code) : '' }, a.channel),
+          body: fillTemplate(body, { name: c.name, event: ev.name, date: formatDate(ev.date), pledged: s.pledged, paid: s.paid, link: card ? cardTextUrl(ctx, card.code) : '' }, a.channel),
         };
       });
       const needed = docs.reduce((n, d) => n + messageCredits(a.channel, d.body), 0);

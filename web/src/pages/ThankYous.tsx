@@ -6,6 +6,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useFeedback } from '../components/feedback';
 import { ActionButton } from '../components/actions';
+import { SmsTextField } from '../components/SmsTextField';
 import { DateField } from '../components/fields';
 import { useEventData } from '../data/event';
 import { useCollection } from '../data/hooks';
@@ -149,7 +150,7 @@ export default function ThankYous() {
               onChange={(e) => set({ includeGuests: e.target.checked })} />} label={t('thanks.guests', { n: counts.guests })} />
           </Box>
 
-          <TextField multiline minRows={3} label={t('thanks.text')} helperText={t('thanks.textHint')} value={form!.body}
+          <SmsTextField sms={form!.channel === 'sms'} counted={recipients[0]?.body} multiline minRows={3} label={t('thanks.text')} helperText={t('thanks.textHint')} value={form!.body}
             onChange={(e) => set({ body: e.target.value })} />
           {recipients[0] && (
             <Box sx={{ bgcolor: 'var(--pl-soft)', p: 2, borderRadius: 1 }}>

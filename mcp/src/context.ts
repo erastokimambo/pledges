@@ -5,6 +5,7 @@
 
 import type { DataStore } from '../../web/src/data/repo';
 import type { CollectionMap, CollectionName, EventDoc } from '../../web/src/domain/types';
+import { textCardLink } from '../../web/src/domain/links';
 
 export interface McpUser {
   uid: string;
@@ -22,6 +23,8 @@ export interface Ctx {
   user: McpUser;
   /** Public web app address, for guest card links. */
   appUrl: string;
+  /** Short domain for card links inside SMS/WhatsApp texts (PLEDGES_SHORT_URL), e.g. michango.co.tz. */
+  shortUrl?: string;
   /** Calls the Pledges Edge Functions (admin keys) as this user. */
   api?: (path: string, init?: { method?: string; body?: unknown; otp?: string }) => Promise<unknown>;
 }
@@ -95,6 +98,8 @@ export const formatDate = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
 export const cardUrl = (ctx: Ctx, code: string) => `${ctx.appUrl.replace(/\/$/, '')}/c/${code}`;
+/** Card link for a text message: the short domain when set, so SMS use fewer parts. */
+export const cardTextUrl = (ctx: Ctx, code: string) => textCardLink(code, ctx.appUrl, ctx.shortUrl);
 
 /** Drops undefined values so a patch only touches what it names. */
 export function clean<T extends Record<string, unknown>>(o: T): T {

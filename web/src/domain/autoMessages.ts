@@ -12,7 +12,7 @@ export const AUTO_TEMPLATES = {
     en: 'Thank you {name}! We received {amount} for {event}. Paid {paid} of {pledged}, balance {balance}.',
   },
   reminder: {
-    sw: 'Habari {name}, tunakukumbusha ahadi yako ya {event}: uliahidi {pledged}, umelipa {paid}, salio {balance}. Asante!',
+    sw: 'Habari {name}, kumbusho la ahadi yako ya {event}: ahadi {pledged}, umelipa {paid}, salio {balance}. Asante!',
     en: 'Hello {name}, a reminder for {event}: pledged {pledged}, paid {paid}, balance {balance}. Thank you!',
   },
 };

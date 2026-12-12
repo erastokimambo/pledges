@@ -2,6 +2,7 @@
 // and a daily summary to one phone. Saved on the event; the database sends them (hourly job + payments trigger).
 
 import { useEffect, useMemo, useState } from 'react';
+import { SmsTextField } from './SmsTextField';
 import { Alert, Box, Button, FormControlLabel, MenuItem, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useEventData, audit } from '../data/event';
@@ -118,7 +119,7 @@ export function AutoMessagesSettings() {
           {hourPick(form.reminderHour, (h) => set({ reminderHour: h }))}
         </Stack>
         {form.reminderMode !== 'off' && <>
-          <TextField multiline minRows={3} label={t('auto.text')} helperText={t('auto.fills')} value={form.reminderBody} onChange={(e) => set({ reminderBody: e.target.value })} />
+          <SmsTextField sms={form.reminderChannel === 'sms'} counted={reminderPreview} multiline minRows={3} label={t('auto.text')} helperText={t('auto.fills')} value={form.reminderBody} onChange={(e) => set({ reminderBody: e.target.value })} />
           {preview(reminderPreview, form.reminderChannel)}
           <Typography variant="body2" color={next ? 'text.secondary' : 'warning.main'}>
             {next ? t('auto.nextReminder', { day: date(next), hour: `${String(form.reminderHour).padStart(2, '0')}:00`, n: owing, credits: owing * messageCredits(form.reminderChannel, reminderPreview), left: left(form.reminderChannel), channel: chName(form.reminderChannel) }) : t('auto.afterEvent')}
@@ -130,7 +131,7 @@ export function AutoMessagesSettings() {
         <FormControlLabel control={<Switch checked={form.ackEnabled} onChange={(e) => set({ ackEnabled: e.target.checked })} />} label={t('auto.ackOn')} />
         {form.ackEnabled && <>
           {channelPick(form.ackChannel, (c) => set({ ackChannel: c }))}
-          <TextField multiline minRows={3} label={t('auto.text')} helperText={t('auto.ackFills')} value={form.ackBody} onChange={(e) => set({ ackBody: e.target.value })} />
+          <SmsTextField sms={form.ackChannel === 'sms'} counted={fill(form.ackBody, form.ackChannel)} multiline minRows={3} label={t('auto.text')} helperText={t('auto.ackFills')} value={form.ackBody} onChange={(e) => set({ ackBody: e.target.value })} />
           {preview(fill(form.ackBody, form.ackChannel), form.ackChannel)}
         </>}
       </Section>
