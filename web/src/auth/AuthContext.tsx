@@ -49,7 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (MODE === 'demo' || !backend) {
-      try { if (localStorage.getItem(DEMO_KEY)) setUser({ ...DEMO_USER }); } catch { /* ignore */ }
+      // VITE_SKIP_LOGIN=1 in web/.env.local opens straight into the demo data when running `npm run dev`.
+      // Only in demo mode and dev builds, so it can never skip sign-in on the real site.
+      const skip = import.meta.env.DEV && import.meta.env.VITE_SKIP_LOGIN === '1';
+      try { if (skip || localStorage.getItem(DEMO_KEY)) setUser({ ...DEMO_USER }); } catch { /* ignore */ }
       setReady(true);
       return;
     }
