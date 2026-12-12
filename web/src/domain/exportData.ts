@@ -12,7 +12,7 @@ import { objectsToRows, writeXlsx, type Cell, type Sheet } from './xlsx';
 /** The lists in an event export, in the order people look for them. */
 export const EVENT_LISTS = [
   'contacts', 'pledges', 'payments', 'budgetItems', 'moneyIn', 'vendorPayments', 'cards', 'members',
-  'meetings', 'messages', 'orders', 'thankYouPlans', 'autoMessages', 'audit',
+  'meetings', 'messages', 'orders', 'thankYouPlans', 'autoMessages', 'wishes', 'audit',
 ] as const satisfies readonly CollectionName[];
 export type EventList = (typeof EVENT_LISTS)[number];
 

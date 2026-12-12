@@ -21,6 +21,7 @@ import VideocamOutlined from '@mui/icons-material/VideocamOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import FolderZipOutlined from '@mui/icons-material/FolderZipOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import type { NewWhat } from './actions';
 
 export type NavGroup = 'overview' | 'money' | 'people' | 'eventDay' | 'billing' | 'settings';
@@ -36,6 +37,7 @@ export interface NavItem {
 
 /** Event settings pages, each at /e/:id/settings/<id>. Add new settings here; the side menu, ⌘K and routes follow. */
 export const SETTINGS_PAGES = [
+  { id: 'details', group: 'event', icon: <InfoOutlined /> },
   { id: 'theme', group: 'event', icon: <PaletteOutlined /> },
   { id: 'video', group: 'event', icon: <VideocamOutlined /> },
   { id: 'auto', group: 'messages', icon: <ScheduleSendOutlined /> },

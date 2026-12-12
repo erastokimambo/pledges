@@ -7,6 +7,7 @@ import * as users from './locales/users';
 import * as guests from './locales/guests';
 import * as dataRights from './locales/dataRights';
 import * as cardDesign from './locales/cardDesign';
+import * as lifecycle from './locales/lifecycle';
 
 // English is the default while building; switch DEFAULT_LANG to 'sw' at launch.
 // Swahili wording should be reviewed by the client before launch.
@@ -25,8 +26,8 @@ const en = {
   adminHost: { badge: 'Admin', openApp: 'Open the app', notAdmin: 'This address is for Michango super admins only. Sign out and use the app instead.' },
   dashboard: { collectedSoFar: 'Collected so far', pctOfPledges: '{{pct}}% of pledges', toReview: 'Payments to review', vendorTitle: 'Vendor balances coming up', noVendor: 'No open vendor balances.', dueBy: '{{amount}} by {{date}}' },
   events: {
-    subtitle: 'Each event runs for about six months, then becomes read-only.', new: 'New event', empty: 'No events yet. Create your first one.',
-    name: 'Event name', active: 'Active', closed: 'Closed (read-only)',
+    subtitle: 'Each event stays active until 3 months after its date. Then you get a reminder to archive it.', new: 'New event', empty: 'No events yet. Create your first one.',
+    name: 'Event name', active: 'Active', closed: 'Archived',
     types: { wedding: 'Wedding', sendoff: 'Send-off', kitchen_party: 'Kitchen party', graduation: 'Graduation', other: 'Other' },
   },
   contacts: {
@@ -322,8 +323,8 @@ const sw: typeof en = {
   adminHost: { badge: 'Admin', openApp: 'Fungua programu', notAdmin: 'Anwani hii ni ya wasimamizi wakuu wa Michango pekee. Toka na utumie programu badala yake.' },
   dashboard: { collectedSoFar: 'Makusanyo hadi sasa', pctOfPledges: '{{pct}}% ya ahadi', toReview: 'Malipo ya kuhakiki', vendorTitle: 'Salio za watoa huduma zinazokaribia', noVendor: 'Hakuna salio za watoa huduma.', dueBy: '{{amount}} kabla ya {{date}}' },
   events: {
-    subtitle: 'Kila shughuli inadumu takriban miezi sita, kisha inabaki ya kusoma tu.', new: 'Shughuli mpya', empty: 'Bado hakuna shughuli. Anzisha ya kwanza.',
-    name: 'Jina la shughuli', active: 'Inaendelea', closed: 'Imefungwa (kusoma tu)',
+    subtitle: 'Kila shughuli inaendelea hadi miezi 3 baada ya tarehe yake. Kisha utapata kikumbusho cha kuiweka kwenye kumbukumbu.', new: 'Shughuli mpya', empty: 'Bado hakuna shughuli. Anzisha ya kwanza.',
+    name: 'Jina la shughuli', active: 'Inaendelea', closed: 'Kumbukumbu',
     types: { wedding: 'Harusi', sendoff: 'Send-off', kitchen_party: 'Kitchen party', graduation: 'Mahafali', other: 'Nyingine' },
   },
   contacts: {
@@ -637,6 +638,9 @@ i18n.addResourceBundle('sw', 'translation', dataRights.sw, true, false);
 // Card design for a fee keeps its own in locales/cardDesign.ts.
 i18n.addResourceBundle('en', 'translation', cardDesign.en, true, false);
 i18n.addResourceBundle('sw', 'translation', cardDesign.sw, true, false);
+// Archiving, managers, event details, card number/Directions, guest lists and wishes keep theirs in locales/lifecycle.ts.
+i18n.addResourceBundle('en', 'translation', lifecycle.en, true, false);
+i18n.addResourceBundle('sw', 'translation', lifecycle.sw, true, false);
 
 export function setLang(l: 'en' | 'sw') {
   i18n.changeLanguage(l);

@@ -27,6 +27,8 @@ import { sectionsFor, type AdminSectionId as SectionId } from './adminSections';
 import AdminUsers from './AdminUsers';
 import { useAuth } from '../auth/AuthContext';
 import { PLAN_IDS, planOf } from '../domain/plans';
+import { archiveDue } from '../domain/lifecycle';
+import ArchiveOutlined from '@mui/icons-material/ArchiveOutlined';
 import type { PlanId } from '../domain/types';
 
 // Integration keys are entered here, never in the code or in GitHub (see AdminSecrets).
@@ -62,6 +64,8 @@ export default function Admin() {
   const metrics = [
     [t('admin.allEvents'), events.length, <EventOutlined />],
     [t('admin.activeEvents'), events.filter((event) => event.status === 'active').length, <EventAvailableOutlined />],
+    // 3 months after the day and still active: the owners have been reminded; nothing archives by itself.
+    [t('events.archiveDue'), events.filter((event) => archiveDue(event)).length, <ArchiveOutlined />],
     [t('admin.smsCredits'), events.reduce((total, event) => total + (event.smsCredits ?? 0), 0), <SmsOutlined />],
     [t('admin.waCredits'), events.reduce((total, event) => total + (event.whatsappCredits ?? 0), 0), <WhatsApp />],
   ] as const;
@@ -155,7 +159,13 @@ export default function Admin() {
               <Stack direction="row" useFlexGap spacing={0.5} sx={{ flexWrap: "wrap" }}>
                 <Button size="small" onClick={() => store.update('events', e.id, { smsCredits: e.smsCredits + 100 })}>+100 SMS</Button>
                 <Button size="small" onClick={() => store.update('events', e.id, { whatsappCredits: e.whatsappCredits + 100 })}>+100 WA</Button>
-                <Button size="small" onClick={() => store.update('events', e.id, { status: e.status === 'active' ? 'closed' : 'active' })}>{e.status === 'active' ? t('admin.close') : t('admin.reopen')}</Button>
+                <Button size="small" onClick={async () => {
+                  try {
+                    if (e.status === 'active') { if (store.archiveEvent) await store.archiveEvent(e.id); else await store.update('events', e.id, { status: 'closed' }); }
+                    else if (store.restoreEvent) await store.restoreEvent(e.id); else await store.update('events', e.id, { status: 'active' });
+                  } catch (err) { setMsg({ sev: 'error', text: (err as Error).message }); }
+                }}>{e.status === 'active' ? t('admin.archive') : t('admin.restore')}</Button>
+                {archiveDue(e) && <Chip size="small" color="warning" variant="outlined" label={t('events.archiveDue')} />}
               </Stack>
             ),
           },

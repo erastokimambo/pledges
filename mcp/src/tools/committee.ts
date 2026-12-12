@@ -4,7 +4,8 @@ import { normalizePhone } from '../../../web/src/domain/phone';
 import { audit, list, loadEvent, loadOpenEvent, ToolError } from '../context';
 import { eventId, tool } from './types';
 
-const ROLES = ['chairperson', 'treasurer', 'secretary', 'member'] as const;
+// 'manager' can do what the owner does (committee, event details, archive); the database enforces who may change the committee.
+const ROLES = ['manager', 'chairperson', 'treasurer', 'secretary', 'member'] as const;
 
 export const committeeTools = [
   tool({

@@ -4,6 +4,7 @@ import SmsOutlined from '@mui/icons-material/SmsOutlined';
 import WhatsApp from '@mui/icons-material/WhatsApp';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
+import DirectionsOutlined from '@mui/icons-material/DirectionsOutlined';
 import { useSearchParams } from 'react-router-dom';
 import { useCollection } from '../data/hooks';
 import { MODE } from '../data';
@@ -117,7 +118,7 @@ export default function Cards() {
       return {
         id: code, code, eventId, contactId: c.id, type: bulk!.type, headcount: bulk!.headcount,
         side: c.group === 'in_laws' ? 'in_laws' as const : bulk!.side, rsvp: 'pending' as const, checkedIn: 0,
-        guestName: c.name, eventName: event?.name, eventDate: event?.date, venue: event?.venue,
+        guestName: c.name, eventName: event?.name, eventDate: event?.date, venue: event?.venue, venueUrl: event?.venueUrl || undefined,
       };
     }));
     await audit(eventId, user!.uid, 'create_cards', `${without.length} cards`);
@@ -277,6 +278,8 @@ function DesignOffer({ status, reference, price, onAsk }: { status?: 'pending' |
 
 export function CardPreview({ card, event, guest }: { card: CardDoc; event: EventDoc; guest: string }) {
   const [qr, setQr] = useState('');
+  // Only https links are ever saved (the database checks), so this is safe to open.
+  const venueUrl = [event.venueUrl, card.venueUrl].find((u) => u && /^https:\/\//.test(u));
   useEffect(() => { QRCode.toDataURL(cardUrl(card.code), { margin: 1, width: 360, color: { dark: '#0b2349', light: '#ffffff' } }).then(setQr); }, [card.code]);
   return (
     // The card is paper-coloured in dark mode too: it is what guests see and print.
@@ -287,7 +290,23 @@ export function CardPreview({ card, event, guest }: { card: CardDoc; event: Even
       <Typography variant="h6" sx={{ mt: 3 }}>{guest}</Typography>
       <Typography variant="body2">{card.type === 'single' ? 'Mtu 1 · 1 person' : `Watu ${card.headcount} · ${card.headcount} people`}</Typography>
       {qr && <Box component="img" src={qr} alt="QR code" sx={{ width: 180, height: 180, mt: 2, bgcolor: '#fff', p: 1 }} />}
-      <Typography variant="caption" sx={{ display: 'block', fontFamily: 'monospace', mt: 1, letterSpacing: '0.1em' }}>{formatCardCode(card.code)}</Typography>
+      {/* At the door the usher scans the QR, or finds the guest by name or by this number (Check-in page). */}
+      <Box sx={{ mt: 1.5 }}>
+        <Typography variant="overline" sx={{ display: 'block', lineHeight: 1.6, color: '#0b2349', opacity: 0.75 }}>Namba ya kadi · Card number</Typography>
+        <Typography component="p" aria-label={`Card number ${card.code.split('').join(' ')}`}
+          sx={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 24, fontWeight: 700, letterSpacing: '0.14em', color: '#0b2349', fontVariantNumeric: 'tabular-nums' }}>
+          {formatCardCode(card.code)}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textWrap: 'pretty' }}>
+          Mlangoni: onyesha QR, au taja jina lako au namba hii · At the door: show the QR, or give your name or this number
+        </Typography>
+      </Box>
+      {venueUrl && (
+        <Button href={venueUrl} target="_blank" rel="noopener noreferrer" variant="outlined" startIcon={<DirectionsOutlined />}
+          sx={{ mt: 2, minHeight: 44, borderColor: '#0b2349', color: '#0b2349', displayPrint: 'none' }}>
+          Njia · Directions
+        </Button>
+      )}
       {card.checkedIn > 0 && <Alert severity="info" sx={{ mt: 2 }}>Wameingia {card.checkedIn} kati ya {card.headcount} · {card.checkedIn} of {card.headcount} checked in</Alert>}
     </Paper>
   );

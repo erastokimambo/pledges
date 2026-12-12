@@ -19,6 +19,8 @@ export const TEMPLATES: Record<MessageKind, { sw: string; en: string }> = {
     en: 'Thank you {name}! We received your contribution to {event}. Paid {paid} of {pledged}, balance {balance}.',
   },
   summary: { sw: '', en: '' },
+  // Sent by the database's daily job to the owner, never typed by the committee.
+  archive_reminder: { sw: '', en: '' },
   other: { sw: '', en: '' },
 };
 

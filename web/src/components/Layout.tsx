@@ -35,6 +35,7 @@ import { EVENT_NAV, NAV_GROUPS, SETTINGS_PAGES, prefs, type NavGroup } from './n
 import { NetworkChip } from './feedback';
 import { PlanChip } from './Upgrade';
 import { NotificationsBell, ProfileMenu } from './AccountMenu';
+import { ArchiveBanner } from './EventLifecycle';
 import { useSaveShortcut } from './actions';
 import { formatPhone } from '../domain/phone';
 import { haystack, matches } from '../domain/search';
@@ -226,6 +227,7 @@ export function Layout({ admin = false }: { admin?: boolean }) {
           </Toolbar>
         </AppBar>
         <Box component="main" sx={{ p: { xs: 2, md: 4 }, maxWidth: 1280, '@media print': { p: 0, maxWidth: 'none' } }}>
+          {event && !inAdmin && <ArchiveBanner event={event} />}
           <Outlet />
         </Box>
       </Box>

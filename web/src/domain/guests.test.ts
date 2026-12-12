@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bySize, deliveryByContact, eventSteps, filterCards, findGuests, guestActivity, guestStats, pct } from './guests';
+import { bySize, deliveryByContact, eventSteps, filterCards, findGuests, guestActivity, guestLists, guestStats, pct } from './guests';
 import { nextReminderDay, summaryText } from './autoMessages';
 import type { CardDoc, ContactDoc, EventDoc, MessageDoc, PaymentDoc, PledgeDoc } from './types';
 
@@ -97,5 +97,24 @@ describe('automatic messages', () => {
     expect(nextReminderDay({ reminderMode: 'weekly' }, '2027-05-01', '2027-04-10')).toBe('2027-04-10');
     expect(nextReminderDay({ reminderMode: 'weekly', lastReminderOn: '2027-04-10' }, '2027-05-01', '2027-04-12')).toBe('2027-04-17');
     expect(nextReminderDay({ reminderMode: 'every_3_days', lastReminderOn: '2027-04-29' }, '2027-05-01', '2027-04-30')).toBeNull();
+  });
+});
+
+describe('guestLists', () => {
+  const mk = (id: string, extra: Partial<CardDoc>): CardDoc => ({ id, code: id, eventId: 'e', contactId: `k${id}`, type: 'double', headcount: 2, checkedIn: 0, createdAt: '', ...extra });
+  const contacts = new Map([['k1', { name: 'Asha' }], ['k2', { name: 'Baraka' }]] as [string, ContactDoc][]);
+  const lists = guestLists([
+    mk('1', { rsvp: 'yes', rsvpAt: '2026-01-02', openedAt: '2026-01-01', checkedIn: 2, arrivedAt: '2026-02-01T10:00' }),
+    mk('2', { rsvp: 'no', rsvpAt: '2026-01-03', openedAt: '2026-01-03' }),
+    mk('3', { guestName: 'Card name' }),
+  ], contacts);
+  it('puts each guest in the lists behind the rings', () => {
+    expect(lists.attended.map((g) => [g.name, g.people])).toEqual([['Asha', 2]]);
+    expect(lists.opened.map((g) => g.name)).toEqual(['Asha', 'Baraka']);
+    expect(lists.notOpened.map((g) => g.name)).toEqual(['Card name']);
+    expect(lists.yes.map((g) => g.name)).toEqual(['Asha']);
+    expect(lists.no.map((g) => g.name)).toEqual(['Baraka']);
+    expect(lists.pending.map((g) => g.name)).toEqual(['Card name']);
+    expect(lists.maybe).toEqual([]);
   });
 });
