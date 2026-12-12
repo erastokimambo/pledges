@@ -5,6 +5,7 @@ import { adminHandler } from '../_shared/admin.ts';
 import { masterKey } from '../_shared/crypto.ts';
 import { origins } from '../_shared/http.ts';
 import { storeFor } from '../_shared/integrations.ts';
+import { mgmtFor, projectRef } from '../_shared/mgmt.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -18,4 +19,5 @@ Deno.serve(adminHandler({
     return error ? null : data.user;
   },
   origins: origins(Deno.env.get('ALLOWED_ORIGINS')),
+  mgmt: mgmtFor(Deno.env.get('PLEDGES_MANAGEMENT_TOKEN'), projectRef(Deno.env.get('SUPABASE_URL')!)),
 }));

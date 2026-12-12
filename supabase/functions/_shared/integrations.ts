@@ -36,6 +36,12 @@ export function storeFor(admin: SupabaseClient): Store {
       fail(error);
       return data?.totp_secret ?? null;
     },
+    async addTotpSecret(userId, secret) {
+      const { error } = await admin.from('admin_secrets').insert({ user_id: userId, totp_secret: secret });
+      if (error?.code === '23505') return false; // already set up
+      fail(error);
+      return true;
+    },
     async audit(actorId, action, target) {
       const { error } = await admin.from('audit').insert({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 20), event_id: '_platform', actor_id: actorId, action, target });
       fail(error);

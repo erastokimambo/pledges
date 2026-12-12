@@ -42,6 +42,17 @@ export function base32Decode(s: string): Buffer {
   return Buffer.from(out);
 }
 
+export function base32Encode(buf: Uint8Array): string {
+  let bits = '';
+  for (const b of buf) bits += b.toString(2).padStart(8, '0');
+  let out = '';
+  for (let i = 0; i < bits.length; i += 5) out += B32[parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2)];
+  return out;
+}
+
+/** A new authenticator secret (160 bits, base32). */
+export const newTotpSecret = () => base32Encode(crypto.randomBytes(20));
+
 export function totp(secretB32: string, time = Date.now(), step = 30): string {
   const counter = Math.floor(time / 1000 / step);
   const msg = Buffer.alloc(8);

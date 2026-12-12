@@ -65,3 +65,8 @@ jobs:
         run: |
           supabase link --project-ref "$PROJECT_REF"
           supabase functions deploy --use-api --yes
+      - name: Configure sign-in and function secrets
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node supabase/scripts/configure-auth.mjs
