@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanSecretName, missingRequired, PROVIDER_SPECS, SECRET_NAME, secretRows, specFor } from './adminSecrets';
+import { cleanSecretName, missingRequired, PROVIDER_SPECS, SECRET_NAME, secretRows, specFor } from './secretSpecs';
 
 describe('integration secrets list', () => {
   const sms = specFor('sms')!;

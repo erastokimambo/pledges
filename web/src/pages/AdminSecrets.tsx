@@ -17,7 +17,7 @@ import { useFeedback } from '../components/feedback';
 import { normalizePhone } from '../domain/phone';
 import {
   cleanSecretName, missingRequired, PROVIDER_SPECS, SECRET_NAME, secretRows, type ProviderSpec, type SavedSecrets, type SecretRow,
-} from './adminSecrets';
+} from './secretSpecs';
 
 // Integration keys, laid out like GitHub's repository secrets:
 // one list per provider, "+ New secret" (name + value), Update and Remove per row.
