@@ -415,3 +415,57 @@ Deno.test('admin users: super admins set platform roles with a code; owners stay
   assertEquals((await h(req('GET', '/admin/integrations', { token: 'p' }))).status, 403);
   assertEquals((await h(req('GET', '/admin/integrations', { token: 's' }))).status, 200);
 });
+
+Deno.test('admin users: invite staff by phone sends one SMS; existing accounts get the roles now', async () => {
+  const { store, audits } = memoryStore();
+  store.totpSecret = () => Promise.resolve(SECRET);
+  const invites: Record<string, { phone: string; roles: string[] }> = {};
+  store.inviteStaff = (phone, _name, roles) => {
+    if (phone.endsWith('754000111')) return Promise.resolve({ status: 'granted' as const, userId: 'u-9', inviteId: null });
+    invites['inv-1'] = { phone, roles };
+    return Promise.resolve({ status: 'invited' as const, userId: null, inviteId: 'inv-1' });
+  };
+  store.cancelInvite = (id) => Promise.resolve(id in invites && delete invites[id]);
+  const texts: { phone: string; body: string }[] = [];
+  const now = 1_765_000_000_000;
+  const h = adminHandler({
+    store, key: () => KEY, userFor: (t) => Promise.resolve(t === 'a' ? ADMIN : null), origins: [ORIGIN], now: () => now,
+    sms: () => ({ send: (m) => { texts.push(m); return Promise.resolve(); } }),
+  });
+  const post = (body: unknown, otp = totp(SECRET, now)) => h(req('POST', '/admin/users/invite', { token: 'a', otp, body }));
+
+  assertEquals((await post({ phone: '0712345678', roles: ['support'] }, '000000')).status, 401, 'needs a code');
+  assertEquals((await post({ phone: '12', roles: ['support'] })).status, 400);
+  assertEquals((await post({ phone: '0712345678', roles: [] })).status, 400);
+  assertEquals((await post({ phone: '0712345678', roles: ['boss'] })).status, 400);
+
+  const res = await post({ phone: '0712 345 678', name: 'Asha Juma', roles: ['support', 'support'], lang: 'sw' });
+  assertEquals(res.status, 200);
+  const out = await res.json();
+  assertEquals([out.status, out.phone, out.sms], ['invited', '+255712345678', true]);
+  assertEquals(invites['inv-1'], { phone: '+255712345678', roles: ['support'] });
+  assertEquals(texts[0].phone, '+255712345678');
+  assertMatch(texts[0].body, /^Habari Asha, umealikwa kuwa Huduma kwa wateja kwenye Michango\. Jisajili kwa namba hii: https:\/\/.+\/login$/);
+  assert(texts[0].body.length <= 160);
+
+  const g = await (await post({ phone: '+255754000111', name: 'Ben', roles: ['finance'], lang: 'en' })).json();
+  assertEquals(g.status, 'granted');
+  assertMatch(texts[1].body, /^Hi Ben, you now have Finance access on Michango\./);
+
+  assertEquals((await h(req('DELETE', '/admin/users/invites/inv-1', { token: 'a', otp: totp(SECRET, now) }))).status, 200);
+  assertEquals((await h(req('DELETE', '/admin/users/invites/inv-1', { token: 'a', otp: totp(SECRET, now) }))).status, 404);
+  assertEquals(audits, ['staff_invite:+255712345678: support', 'set_roles:+255754000111: finance', 'staff_invite.cancelled:inv-1']);
+});
+
+Deno.test('admin users: an invite is still saved when the SMS cannot go out', async () => {
+  const { store } = memoryStore();
+  store.totpSecret = () => Promise.resolve(SECRET);
+  store.inviteStaff = () => Promise.resolve({ status: 'invited' as const, userId: null, inviteId: 'i' });
+  const now = 1_765_000_000_000;
+  const h = adminHandler({
+    store, key: () => KEY, userFor: () => Promise.resolve(ADMIN), origins: [ORIGIN], now: () => now,
+    sms: () => ({ send: () => Promise.reject(new Error('No SMS gateway has its keys set')) }),
+  });
+  const out = await (await h(req('POST', '/admin/users/invite', { token: 'a', otp: totp(SECRET, now), body: { phone: '+255712345678', roles: ['finance'] } }))).json();
+  assertEquals([out.status, out.sms, out.smsError], ['invited', false, 'No SMS gateway has its keys set']);
+});

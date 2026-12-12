@@ -61,6 +61,17 @@ export function storeFor(admin: SupabaseClient): Store {
       if (error) return null;
       return data.user ? { id: data.user.id, email: data.user.email, email_confirmed_at: data.user.email_confirmed_at, phone_confirmed_at: data.user.phone_confirmed_at } : null;
     },
+    async inviteStaff(phone, name, roles, by) {
+      const { data, error } = await admin.rpc('invite_staff', { p_phone: phone, p_name: name, p_roles: roles, p_by: by });
+      fail(error);
+      const row = (Array.isArray(data) ? data[0] : data) as { status: 'granted' | 'invited'; user_id: string | null; invite_id: string | null };
+      return { status: row.status, userId: row.user_id, inviteId: row.invite_id };
+    },
+    async cancelInvite(id) {
+      const { data, error } = await admin.from('staff_invites').delete().eq('id', id).is('accepted_at', null).select('id');
+      fail(error);
+      return (data ?? []).length > 0;
+    },
     async audit(actorId, action, target) { // actorId null: the system did it
       const { error } = await admin.from('audit').insert({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 20), event_id: '_platform', actor_id: actorId, action, target });
       fail(error);
