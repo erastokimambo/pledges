@@ -7,6 +7,7 @@
 //   PUT  /admin/sms-gateway                   choose it { gateway } (X-OTP)
 //   GET  /admin/2fa                           { enrolled }
 //   POST /admin/2fa/setup                     first-time authenticator setup; refused once set up
+//   POST /admin/2fa/verify                    check a code (X-OTP) without changing anything
 //   GET  /admin/smtp                          email sending settings (never the password)
 //   PUT  /admin/smtp                          change them (X-OTP)
 // Only the last four characters of a key ever come back to the browser.
@@ -63,6 +64,13 @@ export function adminHandler(deps: AdminDeps) {
           await deps.store.audit(user!.id, 'setup_2fa', String(user!.email ?? ''));
           const label = encodeURIComponent(`Pledges:${String(user!.email ?? '').toLowerCase()}`);
           return reply(200, { secret, otpauth: `otpauth://totp/${label}?secret=${secret}&issuer=Pledges` });
+        }
+        if (req.method === 'POST' && provider === 'verify') {
+          // Lets the admin check a code right after scanning the QR, before it is needed for a save.
+          const secret = await deps.store.totpSecret(user!.id);
+          if (!secret) return reply(403, { error: 'Two-step codes are not set up for this account yet.' });
+          if (!verifyTotp(secret, req.headers.get('x-otp'), deps.now?.())) return reply(401, { error: 'Authenticator code is not correct.' });
+          return reply(200, { ok: true });
         }
         return reply(404, { error: 'Not found' });
       }
