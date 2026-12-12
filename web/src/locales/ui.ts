@@ -141,6 +141,7 @@ export const en = {
     passkeys: 'Passkeys', passkeysSoon: 'Coming soon: sign in with Face ID or fingerprint',
     notifications: 'Notifications', notificationsCount_one: 'Notifications, {{count}} new', notificationsCount_other: 'Notifications, {{count}} new',
     markRead: 'Mark all read', noNotifications: 'Nothing needs attention right now.',
+    appearance: 'Appearance', modeSystem: 'Auto', modeLight: 'Light', modeDark: 'Dark', modeSystemHint: 'Auto follows your phone or computer setting.',
   },
   contactActions: { column: 'Reach', sms: 'SMS {{name}}', whatsapp: 'WhatsApp {{name}}', call: 'Call {{name}}' },
 };
@@ -285,6 +286,7 @@ export const sw: typeof en = {
     passkeys: 'Passkeys', passkeysSoon: 'Inakuja: ingia kwa Face ID au alama ya kidole',
     notifications: 'Taarifa', notificationsCount_one: 'Taarifa, {{count}} mpya', notificationsCount_other: 'Taarifa, {{count}} mpya',
     markRead: 'Zote zimesomwa', noNotifications: 'Hakuna linalohitaji kushughulikiwa sasa.',
+    appearance: 'Mwonekano', modeSystem: 'Otomatiki', modeLight: 'Mwanga', modeDark: 'Giza', modeSystemHint: 'Otomatiki inafuata mpangilio wa simu au kompyuta yako.',
   },
   contactActions: { column: 'Wasiliana', sms: 'Tuma SMS kwa {{name}}', whatsapp: 'WhatsApp kwa {{name}}', call: 'Mpigie {{name}}' },
 };

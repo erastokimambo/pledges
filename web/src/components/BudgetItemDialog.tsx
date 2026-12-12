@@ -106,7 +106,7 @@ export function BudgetItemDialog({ eventId, budget, edit, setEdit }: {
           </Box>
         )}
         {foodLine && (
-          <Box sx={{ p: 2, borderRadius: 1, bgcolor: '#f6f8fa' }}>
+          <Box sx={{ p: 2, borderRadius: 1, bgcolor: 'var(--pl-inset)' }}>
             <Typography variant="subtitle2" sx={{ mb: 1.5 }}>{edit.category === 'venue' ? t('catering.venueFood') : t('catering.title')}</Typography>
             <Stack spacing={2}>
               <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>

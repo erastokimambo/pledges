@@ -28,19 +28,19 @@ export function ThemeSummary() {
   const hasDetails = Boolean(theme?.dressCode || theme?.notes);
   const hasTheme = Boolean(theme?.name || colors.length || hasDetails);
   const settings = `/e/${eventId}/settings/theme`;
-  const label = { fontSize: '0.75rem', fontWeight: 600, color: '#4f675e' };
+  const label = { fontSize: '0.75rem', fontWeight: 600, color: 'var(--pl-parch-label)' };
 
   return (
     <Paper component="article" className="report-card" sx={{
       p: 2.5, minWidth: 0, breakInside: 'avoid', containerType: 'inline-size',
-      bgcolor: '#fbf8ef', border: '1px solid #e4dbca', color: '#173d32',
+      bgcolor: 'var(--pl-parch)', border: '1px solid var(--pl-parch-line)', color: 'var(--pl-parch-ink)',
     }}>
       <Stack component="header" direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
         <Typography component="h2" variant="subtitle2" sx={label}>{t('theme.title')}</Typography>
         {hasTheme && (
           <Tooltip title={t('theme.set')}>
             <IconButton component={RouterLink} to={settings} aria-label={t('theme.set')} sx={{
-              width: 44, height: 44, bgcolor: '#efe9dc', color: 'inherit', displayPrint: 'none',
+              width: 44, height: 44, bgcolor: 'var(--pl-parch-2)', color: 'inherit', displayPrint: 'none',
             }}>
               <SettingsOutlined fontSize="small" />
             </IconButton>
@@ -77,7 +77,7 @@ export function ThemeSummary() {
                 <Box component="li" key={index} sx={{ minWidth: 0 }}>
                   <Box aria-hidden="true" sx={{
                     height: '2.25rem', borderRadius: 1, bgcolor: color.hex,
-                    border: '1px solid rgba(0,0,0,0.14)', printColorAdjust: 'exact',
+                    border: '1px solid var(--pl-swatch-line)', printColorAdjust: 'exact',
                   }} />
                   <Typography sx={{ fontSize: '0.75rem', mt: 0.5, overflowWrap: 'anywhere' }}>{color.name}</Typography>
                 </Box>
@@ -86,7 +86,7 @@ export function ThemeSummary() {
           </Box>
         )}
         {hasDetails && (
-          <Box component="dl" sx={{ m: 0, p: 1.5, bgcolor: '#f1ebdf', borderRadius: 1.5 }}>
+          <Box component="dl" sx={{ m: 0, p: 1.5, bgcolor: 'var(--pl-parch-2)', borderRadius: 1.5 }}>
             {[
               [t('theme.dressCode'), theme?.dressCode],
               [t('theme.notes'), theme?.notes],
@@ -144,7 +144,7 @@ export function ThemeTab() {
               const on = colors.some((c) => c.hex.toLowerCase() === hex.toLowerCase());
               return (
                 <Button key={key} size="small" variant={on ? 'contained' : 'outlined'} disabled={on}
-                  startIcon={<Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: hex, border: '1px solid rgba(0,0,0,0.2)' }} />}
+                  startIcon={<Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: hex, border: '1px solid var(--pl-swatch-line)' }} />}
                   onClick={() => setForm({ ...form, colors: [...colors, { name, hex }] })}>{name}</Button>
               );
             })}

@@ -45,7 +45,7 @@ const ADMIN_ICONS: Record<string, ReactNode> = {
 /** Menu groups open with a small spring (slight overshoot) and close quickly. None under reduced motion. */
 const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 const chevron = (open: boolean) => ({ color: 'text.secondary', transition: `transform 320ms ${SPRING}`, transform: open ? 'rotate(180deg)' : 'none' });
-const activeSx = { bgcolor: '#eef2f7', '& .MuiListItemIcon-root, & .MuiTypography-root': { color: 'primary.main', fontWeight: 600 } };
+const activeSx = { bgcolor: 'var(--pl-soft)', '& .MuiListItemIcon-root, & .MuiTypography-root': { color: 'primary.main', fontWeight: 600 } };
 
 /** `admin`: the separate admin address (admin.<domain>), which shows only the super admin area. */
 export function Layout({ admin = false }: { admin?: boolean }) {

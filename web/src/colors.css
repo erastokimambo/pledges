@@ -1,0 +1,91 @@
+/* App colours that MUI's palette doesn't cover, in light and dark.
+   Use them as var(--pl-…) in sx or CSS; never hard-code a hex for these again.
+   Dark follows [data-mui-color-scheme="dark"] on <html> (see theme.ts). Printing is always light. */
+/* [data-mui-color-scheme="light"] keeps a part of the page light in dark mode (the invitation card). */
+:root, [data-mui-color-scheme="light"] {
+  --pl-good: #1b7f4b;      --pl-good-bg: #e6f4ec;
+  --pl-warn: #8a5300;      --pl-warn-bg: #fff4e0;
+  --pl-bad: #b3261e;       --pl-bad-bg: #fdecea;
+  --pl-info: #1f5f9e;      --pl-info-bg: #e3eefa;
+  --pl-gold: #8a6d12;      --pl-gold-bg: #fbf3d9;   --pl-gold-line: #D4AF37;
+  --pl-neutral: #334155;   --pl-neutral-bg: #eef2f7;
+  --pl-muted: #6b7280;     --pl-muted-bg: #eef1f4;
+  --pl-amber: #d99a2b;     /* "part paid" in charts */
+  --pl-pledged: #b8c2cf;   /* "pledged, nothing paid" in charts */
+  --pl-wa: #1DA851;        /* WhatsApp green */
+  --pl-soft: #eef2f7;      /* message previews, active menu item */
+  --pl-inset: #f6f8fa;     /* totals rows, inset panels */
+  --pl-head: #fafbfc;      /* table header, hidden/out-of-month cells */
+  --pl-dim: #fafbfc;       /* out-of-month days, hidden plans */
+  --pl-track: #eef1f5;     /* empty part of progress bars */
+  --pl-line: #edf0f4;      /* table row lines */
+  --pl-new: rgba(31, 95, 158, 0.05); /* unread notification */
+  --pl-ink: #172f38;       /* strong names in admin tables */
+  --pl-parch: #fbf8ef;     --pl-parch-2: #efe9dc;  --pl-parch-line: #e4dbca; /* event theme card */
+  --pl-parch-ink: #173d32; --pl-parch-label: #4f675e;
+  --pl-swatch-line: rgba(0, 0, 0, 0.16);
+}
+
+[data-mui-color-scheme="dark"] {
+  --pl-good: #5fcf8f;      --pl-good-bg: rgba(95, 207, 143, 0.15);
+  --pl-warn: #f0b45a;      --pl-warn-bg: rgba(240, 180, 90, 0.15);
+  --pl-bad: #ff8a80;       --pl-bad-bg: rgba(255, 138, 128, 0.15);
+  --pl-info: #8cc0f2;      --pl-info-bg: rgba(140, 192, 242, 0.15);
+  --pl-gold: #e2c25a;      --pl-gold-bg: rgba(212, 175, 55, 0.16);  --pl-gold-line: #D4AF37;
+  --pl-neutral: #d3dbe4;   --pl-neutral-bg: rgba(211, 219, 228, 0.12);
+  --pl-muted: #a9b6b0;     --pl-muted-bg: rgba(169, 182, 176, 0.12);
+  --pl-amber: #e5ad48;
+  --pl-pledged: #4d5d57;
+  --pl-wa: #3ccf72;
+  --pl-soft: rgba(236, 232, 224, 0.07);
+  --pl-inset: rgba(236, 232, 224, 0.05);
+  --pl-head: #18302a;
+  --pl-dim: rgba(0, 0, 0, 0.22);
+  --pl-track: rgba(236, 232, 224, 0.12);
+  --pl-line: rgba(236, 232, 224, 0.08);
+  --pl-new: rgba(226, 194, 90, 0.08);
+  --pl-ink: #ece8e0;
+  --pl-parch: #1a2e27;     --pl-parch-2: rgba(236, 232, 224, 0.08);  --pl-parch-line: rgba(236, 232, 224, 0.14);
+  --pl-parch-ink: #ece8e0; --pl-parch-label: #a9b6b0;
+  --pl-swatch-line: rgba(255, 255, 255, 0.28);
+}
+
+/* Dark versions of the page stylesheets (reports.css, admin.css, billing.css). Kept here so those files stay
+   as they are; these selectors are one attribute stronger, so they win only in dark. */
+[data-mui-color-scheme="dark"] .report-root {
+  --report-ink: #ece8e0;
+  --report-border: rgba(236, 232, 224, 0.14);
+  --report-inset: rgba(236, 232, 224, 0.05);
+}
+[data-mui-color-scheme="dark"] .report-root .report-section,
+[data-mui-color-scheme="dark"] .report-root .report-metric,
+[data-mui-color-scheme="dark"] .report-root .report-progress,
+[data-mui-color-scheme="dark"] .report-export-gate > .MuiPaper-root {
+  background: var(--mui-palette-background-paper);
+}
+[data-mui-color-scheme="dark"] .report-root .report-section { --card-accent: #8fd1ae; --card-tint: rgba(143, 209, 174, 0.14); }
+[data-mui-color-scheme="dark"] .report-root [data-accent="gold"] { --card-accent: #e2c25a; --card-tint: rgba(226, 194, 90, 0.14); }
+[data-mui-color-scheme="dark"] .report-root [data-accent="rose"] { --card-accent: #f0a3b4; --card-tint: rgba(240, 163, 180, 0.14); }
+[data-mui-color-scheme="dark"] .report-root .report-metric:nth-child(2) {
+  background: #173a2c;
+  border-color: rgba(95, 207, 143, 0.3);
+}
+[data-mui-color-scheme="dark"] .report-root .report-metric-label,
+[data-mui-color-scheme="dark"] .billing-root .billing-prepaid { color: var(--mui-palette-text-secondary); }
+
+[data-mui-color-scheme="dark"] .admin-workspace {
+  --admin-ink: #ece8e0;
+  --admin-border: rgba(236, 232, 224, 0.14);
+  --admin-muted: #a9b6b0;
+}
+[data-mui-color-scheme="dark"] .admin-workspace .admin-metric,
+[data-mui-color-scheme="dark"] .admin-workspace .admin-directory { background: var(--mui-palette-background-paper); }
+[data-mui-color-scheme="dark"] .admin-workspace .admin-metric-icon { color: #8fd1ae; background: rgba(143, 209, 174, 0.14); }
+[data-mui-color-scheme="dark"] .admin-workspace .admin-directory .MuiTableCell-head { background: var(--pl-head); }
+[data-mui-color-scheme="dark"] .admin-workspace .admin-keys .admin-key-verification { background: var(--pl-inset); }
+
+[data-mui-color-scheme="dark"] .billing-root .billing-wallet:first-child {
+  background: #173a2c;
+  border-color: rgba(95, 207, 143, 0.3);
+}
+[data-mui-color-scheme="dark"] .billing-plan > .MuiPaper-root { background: var(--mui-palette-background-paper); }
