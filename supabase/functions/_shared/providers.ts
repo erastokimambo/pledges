@@ -2,10 +2,25 @@
 // (never env vars or code) and throws on any failure.
 
 export type Settings = Record<string, string>;
-export type Send = (settings: Settings, msg: { phone: string; body: string }, fetchFn?: typeof fetch) => Promise<void>;
+/** Resolves when the gateway took the message; may name the gateway that sent it (the sms channel does). */
+export type Send = (settings: Settings, msg: { phone: string; body: string }, fetchFn?: typeof fetch) => Promise<void | { gateway?: string }>;
+
+/**
+ * A gateway refused the message, so it surely did not go out (bad keys, rejected sender, 4xx, explicit
+ * failure in the reply). Only these may be retried on another gateway. Anything else (no answer, timeout,
+ * dropped connection, 5xx) may still have been delivered, so it is never retried elsewhere: no double texts.
+ */
+export class Refused extends Error {
+  readonly refused = true;
+}
+export const isRefused = (e: unknown): boolean => !!(e as Refused)?.refused;
+/** 2xx/4xx answers are the gateway's own verdict; 5xx might have been sent before the error. */
+const verdict = (status: number, message: string) => (status >= 500 ? new Error(message) : new Refused(message));
 
 /** Sender name shown on SMS. It must be registered and approved in the Beem Africa dashboard. */
 export const DEFAULT_SMS_SENDER = 'Mdala';
+/** A gateway that has not answered by then counts as "unknown" (never retried on another gateway). */
+export const GATEWAY_TIMEOUT_MS = 20_000;
 export const BEEM_SMS_URL = 'https://apisms.beem.africa/v1/send';
 
 /** 07xx / +2557xx / 2557xx -> 2557xx (digits only, as Beem and WhatsApp expect). */
@@ -18,9 +33,10 @@ export function toMsisdn(phone: string): string {
 
 /** Beem Africa SMS (https://beem.africa). Keys: apiKey, secretKey; senderId defaults to "Mdala". */
 export const beem: Send = async (settings, { phone, body }, fetchFn = fetch) => {
-  if (!settings?.apiKey || !settings?.secretKey) throw new Error('Beem SMS keys not set');
+  if (!settings?.apiKey || !settings?.secretKey) throw new Refused('Beem SMS keys not set');
   const res = await fetchFn(settings.endpoint || BEEM_SMS_URL, {
     method: 'POST',
+    signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS),
     headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + btoa(`${settings.apiKey}:${settings.secretKey}`) },
     body: JSON.stringify({
       source_addr: settings.senderId || DEFAULT_SMS_SENDER,
@@ -33,7 +49,7 @@ export const beem: Send = async (settings, { phone, body }, fetchFn = fetch) => 
   const data = await res.json().catch(() => ({}));
   // Beem answers { successful: true, code: 100, message: "Message Submitted Successfully", ... }
   if (!res.ok || data.successful === false || (data.code != null && Number(data.code) !== 100)) {
-    throw new Error(`Beem SMS ${res.status}${data.code ? ` code ${data.code}` : ''}${data.message ? `: ${data.message}` : ''}`);
+    throw verdict(res.status, `Beem SMS ${res.status}${data.code ? ` code ${data.code}` : ''}${data.message ? `: ${data.message}` : ''}`);
   }
 };
 
@@ -41,9 +57,10 @@ export const NEXTSMS_URL = 'https://messaging-service.co.tz/api/sms/v2/text/sing
 
 /** NextSMS (https://nextsms.co.tz/api-docs), API v2. Keys: apiToken, senderId (must match the approved sender exactly). */
 export const nextsms: Send = async (settings, { phone, body }, fetchFn = fetch) => {
-  if (!settings?.apiToken || !settings?.senderId) throw new Error('NextSMS keys not set');
+  if (!settings?.apiToken || !settings?.senderId) throw new Refused('NextSMS keys not set');
   const res = await fetchFn(settings.endpoint || NEXTSMS_URL, {
     method: 'POST',
+    signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS),
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${settings.apiToken}` },
     body: JSON.stringify({ from: settings.senderId, to: toMsisdn(phone), text: body }),
   });
@@ -53,15 +70,21 @@ export const nextsms: Send = async (settings, { phone, body }, fetchFn = fetch) 
   if (!res.ok || !first || ['REJECTED', 'FAILED', 'UNDELIVERABLE'].includes(String(first.status?.groupName ?? '').toUpperCase())) {
     const why = first?.status?.description ?? first?.status?.name ?? data?.message ?? '';
     const fields = data?.errors && typeof data.errors === 'object' ? Object.values(data.errors).flat().join(' ') : '';
-    throw new Error(`NextSMS ${res.status}${why ? `: ${why}` : ''}${fields ? ` (${fields})` : ''}`);
+    // A 2xx without a readable messages list is unclear (it may have been accepted): not retried elsewhere.
+    const msg = `NextSMS ${res.status}${why ? `: ${why}` : ''}${fields ? ` (${fields})` : ''}`;
+    throw res.ok && !first ? new Error(msg) : verdict(res.status, msg);
   }
 };
 
-/** SMS goes through the gateway chosen on the Integration keys page (settings.gateway, set by getIntegration). */
+/** One SMS gateway's keys, picked by settings.gateway (Beem unless 'nextsms'). Failover lives in smsRouter.ts. */
 export const sms: Send = (settings, msg, fetchFn) => (settings?.gateway === 'nextsms' ? nextsms : beem)(settings, msg, fetchFn);
 
 export const SMS_GATEWAYS = ['beem', 'nextsms'] as const;
 export type SmsGateway = typeof SMS_GATEWAYS[number];
+/** Where each gateway's keys are saved (Beem's card id 'sms' predates NextSMS). */
+export const GATEWAY_CARD: Record<SmsGateway, string> = { beem: 'sms', nextsms: 'nextsms' };
+export const SMS_GATEWAY_SEND: Record<SmsGateway, Send> = { beem, nextsms };
+export const gatewayHasKeys = (g: SmsGateway, s: Settings | undefined) => hasKeys('sms', { ...s, gateway: g });
 
 /** WhatsApp Business Cloud API. Business-initiated messages need an approved template in production. */
 export const whatsapp: Send = async (settings, { phone, body }, fetchFn = fetch) => {

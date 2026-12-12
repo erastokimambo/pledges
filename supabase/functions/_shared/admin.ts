@@ -3,8 +3,11 @@
 //   PUT  /admin/integrations/:provider        add or update secrets (needs a fresh authenticator code in X-OTP)
 //   DELETE /admin/integrations/:provider/:name remove one secret (X-OTP)
 //   POST /admin/integrations/:provider/test   send one test message with the saved keys (X-OTP too)
-//   GET  /admin/sms-gateway                   { gateway: 'beem' | 'nextsms' } (which one sends texts)
-//   PUT  /admin/sms-gateway                   choose it { gateway } (X-OTP)
+//   GET  /admin/sms-gateway                   { gateway, order, auto, health, ready } (which one sends texts)
+//   PUT  /admin/sms-gateway                   { gateway } puts it first, { order } reorders, { auto } turns
+//                                             automatic switching on/off (X-OTP)
+//   A Send test on an SMS gateway records whether it works; with automatic switching on, a gateway that
+//   passes takes over from one in use that has no keys or isn't known to work (see smsRouter.ts).
 //   GET  /admin/2fa                           { enrolled }
 //   POST /admin/2fa/setup                     first-time authenticator setup; refused once set up
 //   POST /admin/2fa/verify                    check a code (X-OTP) without changing anything
@@ -13,9 +16,10 @@
 // Only the last four characters of a key ever come back to the browser.
 import { encrypt, mask, newTotpSecret, verifyTotp, type Box } from './crypto.ts';
 import { SMTP_FIELDS, type Mgmt } from './mgmt.ts';
-import { PROVIDER_FIELDS, SECRET_NAME, MAX_SECRETS, SMS_GATEWAYS, providers as defaultProviders, type Send } from './providers.ts';
+import { GATEWAY_CARD, gatewayHasKeys, PROVIDER_FIELDS, SECRET_NAME, MAX_SECRETS, SMS_GATEWAYS, providers as defaultProviders, type Send, type SmsGateway } from './providers.ts';
+import { gatewayKeys, gatewayName, readState, shouldTakeOver, toTop, writeState } from './smsRouter.ts';
 import { cors, json } from './http.ts';
-import { isSuperAdmin, settingsFor, smsGateway, type AuthUser, type Store } from './store.ts';
+import { isSuperAdmin, settingsFor, type AuthUser, type Store } from './store.ts';
 
 export interface AdminDeps {
   store: Store;
@@ -36,6 +40,35 @@ const detailed = (fields: Record<string, Box>) =>
 
 export function adminHandler(deps: AdminDeps) {
   const providers = deps.providers ?? defaultProviders;
+  const now = () => deps.now?.() ?? Date.now();
+
+  /** What the "Send SMS with" panel shows. `ready`: the gateway has its required keys. */
+  async function gatewayView() {
+    const [state, keys] = await Promise.all([readState(deps.store, deps.key()), gatewayKeys(deps.store, deps.key())]);
+    const ready = Object.fromEntries(SMS_GATEWAYS.map((g) => [g, gatewayHasKeys(g, keys[g])]));
+    return { gateway: state.order[0], order: state.order, auto: state.auto, health: state.health, ready };
+  }
+
+  /**
+   * Records a Send test's result. With automatic switching on: a gateway that passes takes over from one in
+   * use that has no keys or isn't known to work; if the one in use fails, the next known-working one takes
+   * over. Returns the gateway that took over, or null.
+   */
+  async function afterGatewayTest(g: SmsGateway, error: string | null, by: string): Promise<SmsGateway | null> {
+    const state = await readState(deps.store, deps.key());
+    const keys = await gatewayKeys(deps.store, deps.key());
+    state.health[g] = { ok: !error, at: new Date(now()).toISOString(), ...(error ? { error: error.slice(0, 300) } : {}) };
+    let to: SmsGateway | null = null;
+    if (!error && shouldTakeOver(state, g, keys)) to = g;
+    if (error && state.auto && state.order[0] === g) {
+      to = state.order.find((x) => x !== g && gatewayHasKeys(x, keys[x]) && state.health[x]?.ok) ?? null;
+    }
+    const from = state.order[0];
+    await writeState(deps.store, deps.key(), { health: { [g]: state.health[g] }, ...(to ? { order: toTop(state.order, to) } : {}) }, by, now());
+    if (to) await deps.store.audit(null, 'auto_switch_sms_gateway', `${gatewayName(from)} → ${gatewayName(to)} (Send test on ${gatewayName(g)} ${error ? 'failed' : 'worked'})`);
+    return to;
+  }
+
   return async (req: Request): Promise<Response> => {
     const h = cors(req, deps.origins);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
@@ -83,7 +116,7 @@ export function adminHandler(deps: AdminDeps) {
         return reply(200, { ...out, set: !!cfg.smtp_host });
       }
 
-      if (section === 'sms-gateway' && req.method === 'GET') return reply(200, { gateway: await smsGateway(deps.store, deps.key()) });
+      if (section === 'sms-gateway' && req.method === 'GET') return reply(200, await gatewayView());
 
       if (section === 'integrations' && req.method === 'GET' && !provider) {
         const all = await deps.store.allIntegrations();
@@ -113,12 +146,23 @@ export function adminHandler(deps: AdminDeps) {
 
       if (section === 'sms-gateway' && req.method === 'PUT') {
         const body = await req.json().catch(() => ({}));
-        const gateway = String(body?.gateway ?? '');
-        if (!(SMS_GATEWAYS as readonly string[]).includes(gateway)) return reply(400, { error: 'Choose beem or nextsms.' });
-        const at = new Date(deps.now?.() ?? Date.now()).toISOString();
-        await deps.store.saveIntegration('sms_gateway', { use: { ...encrypt(deps.key(), gateway), at } }, user!.id);
-        await deps.store.audit(user!.id, 'set_sms_gateway', gateway);
-        return reply(200, { gateway });
+        const state = await readState(deps.store, deps.key());
+        const isG = (g: unknown): g is SmsGateway => (SMS_GATEWAYS as readonly unknown[]).includes(g);
+        let order: SmsGateway[] | undefined;
+        if (body?.order != null) {
+          const list = Array.isArray(body.order) ? body.order : [];
+          if (!list.every(isG) || new Set(list).size !== list.length || !list.length) return reply(400, { error: 'Order must list beem and/or nextsms once each.' });
+          order = [...list, ...state.order.filter((g) => !list.includes(g))];
+        } else if (body?.gateway != null) {
+          if (!isG(body.gateway)) return reply(400, { error: 'Choose beem or nextsms.' });
+          order = toTop(state.order, body.gateway);
+        }
+        const auto = typeof body?.auto === 'boolean' ? body.auto : undefined;
+        if (!order && auto == null) return reply(400, { error: 'Nothing to change.' });
+        await writeState(deps.store, deps.key(), { order, auto }, user!.id, deps.now?.());
+        if (order) await deps.store.audit(user!.id, 'set_sms_gateway', order.map(gatewayName).join(' → '));
+        if (auto != null) await deps.store.audit(user!.id, 'set_sms_auto_switch', auto ? 'on' : 'off');
+        return reply(200, await gatewayView());
       }
 
       if (section === 'integrations' && req.method === 'PUT' && provider && !action) {
@@ -159,13 +203,17 @@ export function adminHandler(deps: AdminDeps) {
         const body = await req.json().catch(() => ({}));
         const phone = String(body?.phone ?? '').trim();
         if (!phone) return reply(400, { error: 'Enter a phone number to send the test to' });
+        const gateway = (Object.entries(GATEWAY_CARD).find(([, card]) => card === provider)?.[0] ?? null) as SmsGateway | null;
+        let error: string | null = null;
         try {
           await send(await settingsFor(deps.store, deps.key(), provider), { phone, body: 'Pledges test message. Ujumbe wa majaribio.' });
         } catch (e) {
-          return reply(502, { error: String((e as Error)?.message ?? e) });
+          error = String((e as Error)?.message ?? e);
         }
+        const switched = gateway ? await afterGatewayTest(gateway, error, user!.id) : null;
+        if (error) return reply(502, { error, switched });
         await deps.store.audit(user!.id, 'test_integration', provider);
-        return reply(200, { ok: true });
+        return reply(200, { ok: true, switched });
       }
       return reply(404, { error: 'Not found' });
     } catch (e) {

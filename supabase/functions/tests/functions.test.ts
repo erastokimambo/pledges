@@ -3,6 +3,8 @@ import { base32Decode, decrypt, encrypt, newTotpSecret, totp, verifyTotp, type B
 import { mgmtFor, projectRef, type Mgmt } from '../_shared/mgmt.ts';
 import { sms, nextsms, toMsisdn, hasKeys, type Send } from '../_shared/providers.ts';
 import { channelSettings } from '../_shared/store.ts';
+import { readState, smsRouter } from '../_shared/smsRouter.ts';
+import { Refused, isRefused } from '../_shared/providers.ts';
 import { adminHandler } from '../_shared/admin.ts';
 import { smsHookHandler, smsText } from '../_shared/smsHook.ts';
 import type { AuthUser, Store } from '../_shared/store.ts';
@@ -153,17 +155,22 @@ Deno.test('admin: choose the SMS gateway (code needed); the sms channel then use
   const { store, audits } = memoryStore({ sms: { apiKey: encrypt(KEY, 'beem-k'), secretKey: encrypt(KEY, 'beem-s') }, nextsms: { apiToken: encrypt(KEY, 'tok'), senderId: encrypt(KEY, 'Mdala') } });
   const now = 1_765_000_000_000;
   const h = handler(store, { a: ADMIN }, undefined, now);
-  assertEquals(await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json(), { gateway: 'beem' });
+  assertEquals(await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json(),
+    { gateway: 'beem', order: ['beem', 'nextsms'], auto: true, health: {}, ready: { beem: true, nextsms: true } });
   assertEquals((await channelSettings(store, KEY, 'sms')).apiKey, 'beem-k');
   assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', body: { gateway: 'nextsms' } }))).status, 401);
   assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', otp: totp(SECRET, now), body: { gateway: 'other' } }))).status, 400);
   assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', otp: totp(SECRET, now), body: { gateway: 'nextsms' } }))).status, 200);
-  assertEquals(await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json(), { gateway: 'nextsms' });
+  assertEquals((await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json()).order, ['nextsms', 'beem']);
   assertEquals(await channelSettings(store, KEY, 'sms'), { apiToken: 'tok', senderId: 'Mdala', gateway: 'nextsms' });
   // The choice is not listed as a provider.
   const list = await (await h(req('GET', '/admin/integrations', { token: 'a' }))).json();
   assertEquals(Object.keys(list).sort(), ['nextsms', 'sms']);
-  assertEquals(audits, ['set_sms_gateway:nextsms']);
+  // Reorder and turn automatic switching off.
+  assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', otp: totp(SECRET, now), body: { order: ['beem', 'beem'] } }))).status, 400);
+  const r = await (await h(req('PUT', '/admin/sms-gateway', { token: 'a', otp: totp(SECRET, now), body: { order: ['beem'], auto: false } }))).json();
+  assertEquals([r.gateway, r.order, r.auto], ['beem', ['beem', 'nextsms'], false]);
+  assertEquals(audits, ['set_sms_gateway:NextSMS → Beem', 'set_sms_gateway:Beem → NextSMS', 'set_sms_auto_switch:off']);
 });
 
 Deno.test('admin: Send test uses the saved keys', async () => {
@@ -268,4 +275,92 @@ Deno.test('Management API client: project ref, auth header, errors', async () =>
   let err = '';
   try { await m.patchAuthConfig({ smtp_host: 'h' }); } catch (e) { err = (e as Error).message; }
   assertMatch(err, /Supabase settings 400/);
+});
+
+// ---------------------------------------------------------------- automatic gateway choice and failover
+
+const BOTH = () => ({ sms: { apiKey: encrypt(KEY, 'beem-k'), secretKey: encrypt(KEY, 'beem-s') }, nextsms: { apiToken: encrypt(KEY, 'tok'), senderId: encrypt(KEY, 'Mdala') } });
+const reply = (status: number, body: unknown) => (() => Promise.resolve(new Response(JSON.stringify(body), { status }))) as unknown as typeof fetch;
+
+Deno.test('gateway errors: refusals are retryable elsewhere, unclear answers are not', async () => {
+  const errOf = async (p: Promise<unknown>) => { try { await p; } catch (e) { return e; } };
+  assert(isRefused(await errOf(sms({ apiKey: 'k', secretKey: 's' }, { phone: '0712345678', body: 'x' }, reply(401, { code: 120, message: 'Invalid api_key or secret_key' })))));
+  assert(isRefused(await errOf(nextsms({ apiToken: 't' }, { phone: '0712345678', body: 'x' }))), 'missing keys');
+  assert(!isRefused(await errOf(sms({ apiKey: 'k', secretKey: 's' }, { phone: '0712345678', body: 'x' }, reply(502, {})))), '5xx may have sent');
+  const down = (() => Promise.reject(new TypeError('connection reset'))) as unknown as typeof fetch;
+  assert(!isRefused(await errOf(nextsms({ apiToken: 't', senderId: 'M' }, { phone: '0712345678', body: 'x' }, down))), 'dropped connection');
+});
+
+Deno.test('sms router: in-use gateway refuses -> next one sends and takes over (audited, once)', async () => {
+  const { store, audits } = memoryStore(BOTH());
+  const calls: string[] = [];
+  const send = {
+    beem: () => { calls.push('beem'); return Promise.reject(new Refused('Beem SMS 401 code 120')); },
+    nextsms: () => { calls.push('nextsms'); return Promise.resolve(); },
+  };
+  const r = smsRouter({ store, key: KEY, send, now: () => 1_765_000_000_000 });
+  assertEquals(await r.send({ phone: '0712345678', body: 'a' }), { gateway: 'nextsms' });
+  assertEquals(await r.send({ phone: '0712345678', body: 'b' }), { gateway: 'nextsms' });
+  await r.flush();
+  assertEquals(calls, ['beem', 'nextsms', 'nextsms'], 'second text goes straight to the new first gateway');
+  const st = await readState(store, KEY);
+  assertEquals(st.order, ['nextsms', 'beem']);
+  assertEquals([st.health.beem?.ok, st.health.nextsms?.ok], [false, true]);
+  assertEquals(audits, ['auto_switch_sms_gateway:Beem → NextSMS (Beem SMS 401 code 120)']);
+});
+
+Deno.test('sms router: an unclear failure is never resent through another gateway', async () => {
+  const { store, audits } = memoryStore(BOTH());
+  const calls: string[] = [];
+  const send = {
+    beem: () => { calls.push('beem'); return Promise.reject(new Error('signal timed out')); },
+    nextsms: () => { calls.push('nextsms'); return Promise.resolve(); },
+  };
+  const r = smsRouter({ store, key: KEY, send });
+  let err = '';
+  try { await r.send({ phone: '0712345678', body: 'a' }); } catch (e) { err = (e as Error).message; }
+  await r.flush();
+  assertEquals([calls, err], [['beem'], 'signal timed out']);
+  assertEquals((await readState(store, KEY)).order, ['beem', 'nextsms']);
+  assertEquals(audits, []);
+});
+
+Deno.test('sms router: automatic switching off = only the chosen gateway; no keys = next one', async () => {
+  const off = memoryStore({ ...BOTH(), sms_gateway: { auto: encrypt(KEY, 'off') } });
+  const calls: string[] = [];
+  const send = { beem: () => { calls.push('beem'); return Promise.reject(new Refused('no')); }, nextsms: () => { calls.push('nextsms'); return Promise.resolve(); } };
+  let err = '';
+  try { await smsRouter({ store: off.store, key: KEY, send }).send({ phone: '0712345678', body: 'a' }); } catch (e) { err = (e as Error).message; }
+  assertEquals([calls, err], [['beem'], 'no']);
+  // Beem has no keys at all: NextSMS sends without Beem being called.
+  const only = memoryStore({ nextsms: BOTH().nextsms });
+  calls.length = 0;
+  assertEquals(await smsRouter({ store: only.store, key: KEY, send }).send({ phone: '0712345678', body: 'a' }), { gateway: 'nextsms' });
+  assertEquals(calls, ['nextsms']);
+  const none = memoryStore({});
+  assertEquals(await smsRouter({ store: none.store, key: KEY, send }).canSend(), false);
+});
+
+Deno.test('admin: a passing Send test takes over from an unproven gateway; a failing one hands over', async () => {
+  const { store, audits } = memoryStore(BOTH());
+  const now = 1_765_000_000_000;
+  let beemOk = false;
+  const providers: Record<string, Send> = {
+    sms: () => beemOk ? Promise.resolve() : Promise.reject(new Refused('Beem SMS 401 code 120')),
+    nextsms: () => Promise.resolve(),
+  };
+  const h = handler(store, { a: ADMIN }, providers, now);
+  const test = (p: string) => h(req('POST', `/admin/integrations/${p}/test`, { token: 'a', otp: totp(SECRET, now), body: { phone: '0712345678' } }));
+  // NextSMS works and Beem (in use) has never been seen working: NextSMS takes over.
+  assertEquals(await (await test('nextsms')).json(), { ok: true, switched: 'nextsms' });
+  assertEquals((await readState(store, KEY)).order, ['nextsms', 'beem']);
+  // Beem test fails: nothing changes (it is not in use).
+  const bad = await test('sms');
+  assertEquals([bad.status, (await bad.json()).switched], [502, null]);
+  // Beem now works, but NextSMS in use is known to work: no switch.
+  beemOk = true;
+  assertEquals((await (await test('sms')).json()).switched, null);
+  assertEquals(audits.filter((a) => a.startsWith('auto_switch')), ['auto_switch_sms_gateway:Beem → NextSMS (Send test on NextSMS worked)']);
+  const g = await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json();
+  assertEquals([g.health.beem.ok, g.health.nextsms.ok], [true, true]);
 });

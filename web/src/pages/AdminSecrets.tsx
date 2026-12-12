@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Alert, Box, Button, Chip, IconButton, Link, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow,
+  Alert, Box, Button, Chip, FormControlLabel, IconButton, Link, MenuItem, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow,
   TextField, Tooltip, Typography,
 } from '@mui/material';
 import Add from '@mui/icons-material/Add';
@@ -16,7 +16,7 @@ import { PhoneField } from '../components/fields';
 import { useFeedback } from '../components/feedback';
 import { normalizePhone } from '../domain/phone';
 import {
-  cleanSecretName, gatewayOf, missingRequired, PROVIDER_SPECS, SMS_PROVIDERS, specFor, SECRET_NAME, secretRows, type ProviderSpec, type SavedSecrets, type SecretRow,
+  cleanSecretName, missingRequired, PROVIDER_SPECS, SMS_PROVIDERS, specFor, SECRET_NAME, secretRows, type ProviderId, type ProviderSpec, type SavedSecrets, type SecretRow,
 } from './secretSpecs';
 
 // Integration keys, laid out like GitHub's repository secrets:
@@ -233,7 +233,12 @@ function SecretDialog({ spec, saved, open, onClose, onChange }: {
     return (
       <FormDialog open title={`${t('admin.sendTest')}: ${t(`admin.providers.${spec.id}`)}`} dirty={dirty} onClose={onClose} saveLabel={t('admin.sendTest')}
         onSave={() => run(async () => {
-          await adminApi(`/admin/integrations/${spec.id}/test`, { method: 'POST', body: JSON.stringify({ phone: normalizePhone(phone) ?? phone }) }, code);
+          try {
+            await adminApi(`/admin/integrations/${spec.id}/test`, { method: 'POST', body: JSON.stringify({ phone: normalizePhone(phone) ?? phone }) }, code);
+          } finally {
+            // Pass or fail, the test is recorded and may switch the SMS gateway: refresh that panel.
+            if (SMS_PROVIDERS.includes(spec.id)) window.dispatchEvent(new Event(GATEWAY_EVENT));
+          }
         }, t('admin.testSent', { phone }))}>
         <PhoneField label={t('admin.testPhone')} value={phone} onChange={setPhone} error={!!err.phone} helperText={err.phone ?? t('admin.testPhoneHelp')} fullWidth sx={{ mt: 1 }} />
         {codeBox}
@@ -276,53 +281,106 @@ function SecretDialog({ spec, saved, open, onClose, onChange }: {
   );
 }
 
-/** Which SMS gateway sends every text. Switching asks for a fresh authenticator code (sent at the 6th digit). */
+type Gw = 'beem' | 'nextsms';
+type GwHealth = { ok: boolean; at: string; error?: string };
+export type GatewayView = { gateway: Gw; order: Gw[]; auto: boolean; health: Partial<Record<Gw, GwHealth>>; ready: Record<Gw, boolean> };
+/** Fired after a Send test or a key change, so the "Send SMS with" panel re-reads (a test can switch gateways). */
+export const GATEWAY_EVENT = 'pledges:sms-gateway';
+const CARD_OF: Record<Gw, string> = { beem: 'sms', nextsms: 'nextsms' };
+
+/**
+ * Which SMS gateway sends every text, in priority order. With automatic switching on (default), a gateway
+ * that refuses a text hands it to the next one, which then moves to the top; a gateway that passes its
+ * Send test takes over from one that isn't known to work. Every change asks for a fresh authenticator code.
+ */
 function SmsGatewayPicker({ all }: { all: All }) {
   const { t } = useTranslation();
   const fb = useFeedback();
-  const [gateway, setGateway] = useState<'beem' | 'nextsms' | null>(null);
-  const [want, setWant] = useState<'beem' | 'nextsms' | null>(null);
+  const [view, setView] = useState<GatewayView | null>(null);
+  const [want, setWant] = useState<{ order?: Gw[]; auto?: boolean; title: string } | null>(null);
   const [code, setCode] = useState('');
   const [err, setErr] = useState<string | undefined>();
   const codeRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    adminApi<{ gateway: 'beem' | 'nextsms' }>('/admin/sms-gateway').then((r) => setGateway(r.gateway)).catch(() => setGateway('beem'));
-  }, []);
+  const shown = useRef<Gw | null>(null);
 
   const name = (g: string) => t(`admin.gateway.${g}`);
+  useEffect(() => {
+    let alive = true;
+    const load = () => adminApi<GatewayView>('/admin/sms-gateway').then((r) => {
+      if (!alive) return;
+      // A Send test may have switched gateways on the server: say so once.
+      if (shown.current && shown.current !== r.gateway) fb.toast({ kind: 'success', text: t('admin.gateway.autoSwitched', { name: name(r.gateway) }) });
+      shown.current = r.gateway;
+      setView(r);
+    }).catch(() => undefined);
+    load();
+    window.addEventListener(GATEWAY_EVENT, load);
+    return () => { alive = false; window.removeEventListener(GATEWAY_EVENT, load); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function save() {
     if (!want) return;
     if (code.length !== 6) { setErr(t('admin.secrets.codeNeeded')); return; }
     try {
-      await adminApi('/admin/sms-gateway', { method: 'PUT', body: JSON.stringify({ gateway: want }) }, code);
-      setGateway(want); setWant(null);
-      fb.toast({ kind: 'success', text: t('admin.gateway.switched', { name: name(want) }) });
+      const body = { ...(want.order ? { order: want.order } : {}), ...(want.auto != null ? { auto: want.auto } : {}) };
+      const r = await adminApi<GatewayView>('/admin/sms-gateway', { method: 'PUT', body: JSON.stringify(body) }, code);
+      shown.current = r.gateway; setView(r); setWant(null);
+      fb.toast({ kind: 'success', text: want.order ? t('admin.gateway.switched', { name: name(r.gateway) }) : t(r.auto ? 'admin.gateway.autoOn' : 'admin.gateway.autoOff') });
     } catch (x) { setCode(''); setErr((x as Error).message); }
   }
+  const ask = (w: NonNullable<typeof want>) => { setWant(w); setCode(''); setErr(undefined); };
+
+  // Keys can change on this page after loading; prefer the cards' live state.
+  const ready = (g: Gw) => all[CARD_OF[g]] ? missingRequired(specFor(CARD_OF[g] as ProviderId)!, all[CARD_OF[g]]).length === 0 : !!view?.ready[g];
+  const status = (g: Gw): { color: 'success' | 'error' | 'default' | 'warning'; label: string; tip?: string } => {
+    const h = view?.health[g];
+    if (!ready(g)) return { color: 'default', label: t('admin.gateway.noKeys') };
+    if (!h) return { color: 'warning', label: t('admin.gateway.untested') };
+    return h.ok
+      ? { color: 'success', label: t('admin.gateway.works'), tip: t('admin.gateway.lastOk', { when: date(h.at) }) }
+      : { color: 'error', label: t('admin.gateway.fails'), tip: `${date(h.at)}: ${h.error ?? ''}` };
+  };
 
   return (
     <Paper variant="outlined" sx={{ px: 2.5, py: 2 }} component="section" aria-labelledby="sms-gateway-title">
-      <Typography id="sms-gateway-title" variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>{t('admin.gateway.title')}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{t('admin.gateway.help')}</Typography>
-      <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }} role="radiogroup" aria-labelledby="sms-gateway-title">
-        {SMS_PROVIDERS.map((id) => {
-          const g = gatewayOf(id);
-          const on = gateway === g;
-          const missing = missingRequired(specFor(id)!, all[id] ?? {}).length > 0;
+      <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap' }}>
+        <Box sx={{ mr: 'auto', minWidth: 0, flex: '1 1 260px' }}>
+          <Typography id="sms-gateway-title" variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>{t('admin.gateway.title')}</Typography>
+          <Typography variant="body2" color="text.secondary">{t(view?.auto === false ? 'admin.gateway.helpManual' : 'admin.gateway.help')}</Typography>
+        </Box>
+        <FormControlLabel sx={{ mr: 0, minHeight: 44 }} disabled={!view}
+          control={<Switch checked={view?.auto ?? true} onChange={(e) => ask({ auto: e.target.checked, title: t(e.target.checked ? 'admin.gateway.autoOnTitle' : 'admin.gateway.autoOffTitle') })} />}
+          label={t('admin.gateway.auto')} />
+      </Stack>
+      <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, mt: 1.5 }} aria-labelledby="sms-gateway-title">
+        {(view?.order ?? (['beem', 'nextsms'] as Gw[])).map((g, i) => {
+          const st = status(g);
+          const first = i === 0;
           return (
-            <Tooltip key={id} title={!on && missing ? t('admin.gateway.missingKeys') : ''}>
-              <span>
-                <Button variant={on ? 'contained' : 'outlined'} role="radio" aria-checked={on} disabled={gateway == null || (!on && missing)}
-                  onClick={() => { if (!on) { setWant(g); setCode(''); setErr(undefined); } }} sx={{ minHeight: 44 }}>
-                  {name(g)}{on && <Chip size="small" label={t('admin.gateway.inUse')} sx={{ ml: 1, height: 20, color: 'inherit', borderColor: 'currentColor' }} variant="outlined" />}
-                </Button>
-              </span>
-            </Tooltip>
+            <Box component="li" key={g} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', py: 1, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
+              <Typography variant="body2" color="text.secondary" sx={{ width: 20, fontVariantNumeric: 'tabular-nums' }}>{i + 1}.</Typography>
+              <Typography variant="body2" sx={{ fontWeight: first ? 600 : 400 }}>{name(g)}</Typography>
+              {first && view && <Chip size="small" color="primary" label={t('admin.gateway.inUse')} />}
+              {!first && view?.auto && <Typography variant="caption" color="text.secondary">{t('admin.gateway.backup')}</Typography>}
+              <Tooltip title={st.tip ?? ''}><Chip size="small" variant="outlined" color={st.color} label={st.label} /></Tooltip>
+              <Box sx={{ ml: 'auto' }}>
+                {!first && (
+                  <Tooltip title={!ready(g) ? t('admin.gateway.missingKeys') : ''}>
+                    <span>
+                      <Button size="small" sx={{ minHeight: 44 }} disabled={!view || !ready(g)}
+                        onClick={() => view && ask({ order: [g, ...view.order.filter((x) => x !== g)], title: t('admin.gateway.confirmTitle', { name: name(g) }) })}>
+                        {t('admin.gateway.useFirst')}
+                      </Button>
+                    </span>
+                  </Tooltip>
+                )}
+              </Box>
+            </Box>
           );
         })}
-      </Stack>
-      <FormDialog open={!!want} title={want ? t('admin.gateway.confirmTitle', { name: name(want) }) : ''} dirty={false} onClose={() => setWant(null)}
+      </Box>
+      <FormDialog open={!!want} title={want?.title ?? ''} dirty={false} onClose={() => setWant(null)}
         saveLabel={t('admin.gateway.confirm')} onSave={save}>
         <Box ref={codeRef}>
           <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('admin.secrets.codeTitle')}</Typography>

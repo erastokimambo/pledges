@@ -42,7 +42,7 @@ export function storeFor(admin: SupabaseClient): Store {
       fail(error);
       return true;
     },
-    async audit(actorId, action, target) {
+    async audit(actorId, action, target) { // actorId null: the system did it
       const { error } = await admin.from('audit').insert({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 20), event_id: '_platform', actor_id: actorId, action, target });
       fail(error);
     },
