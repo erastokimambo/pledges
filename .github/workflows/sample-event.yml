@@ -1,0 +1,35 @@
+name: Sample event
+
+# Adds or removes the sample event on the live app ("Sample: Harusi ya Noel & Winnie"), for showing the app to
+# clients. Run it from the Actions tab: Sample event → Run workflow → load or remove. "load" replaces the old copy.
+# All phone numbers are fake (+255 700 000 xxx) and nothing is queued to send. See supabase/scripts/sample-event.mjs.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: load (add or refresh) or remove
+        type: choice
+        options: [load, remove]
+        default: load
+      owner_email:
+        description: Account that owns the sample event (empty = the main owner account)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ${{ inputs.action }} the sample event
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: zxxhsiklfjsgodenpgqu
+          SAMPLE_OWNER_EMAIL: ${{ inputs.owner_email }}
+        run: node supabase/scripts/sample-event.mjs "${{ inputs.action }}"
