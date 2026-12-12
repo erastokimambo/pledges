@@ -1,7 +1,8 @@
 import { assert, assertEquals, assertMatch } from 'jsr:@std/assert@1';
 import { base32Decode, decrypt, encrypt, newTotpSecret, totp, verifyTotp, type Box } from '../_shared/crypto.ts';
 import { mgmtFor, projectRef, type Mgmt } from '../_shared/mgmt.ts';
-import { sms, toMsisdn, hasKeys, type Send } from '../_shared/providers.ts';
+import { sms, nextsms, toMsisdn, hasKeys, type Send } from '../_shared/providers.ts';
+import { channelSettings } from '../_shared/store.ts';
 import { adminHandler } from '../_shared/admin.ts';
 import { smsHookHandler, smsText } from '../_shared/smsHook.ts';
 import type { AuthUser, Store } from '../_shared/store.ts';
@@ -125,6 +126,44 @@ Deno.test('admin: secrets work like GitHub secrets: add by name, list with time,
   assertEquals(del.status, 200);
   assertEquals(Object.keys(data.sms), ['apiKey']);
   assertEquals(audits, ['update_integration:sms: CALLBACK_TOKEN', 'remove_integration_secret:sms: CALLBACK_TOKEN']);
+});
+
+Deno.test('NextSMS request: bearer token, exact sender, msisdn; rejected numbers fail', async () => {
+  let sent: { url: string; init: RequestInit } | null = null;
+  const ok = ((url: string, init: RequestInit) => { sent = { url, init }; return Promise.resolve(new Response(JSON.stringify({ messages: [{ to: '255712345678', status: { groupName: 'PENDING', name: 'ENROUTE (SENT)' }, messageId: 1 }] }))); }) as unknown as typeof fetch;
+  await nextsms({ apiToken: 'tok', senderId: 'Mdala' }, { phone: '0712 345 678', body: 'Habari' }, ok);
+  assertEquals(sent!.url, 'https://messaging-service.co.tz/api/sms/v2/text/single');
+  assertEquals((sent!.init.headers as Record<string, string>).Authorization, 'Bearer tok');
+  assertEquals(JSON.parse(String(sent!.init.body)), { from: 'Mdala', to: '255712345678', text: 'Habari' });
+  // The sms channel routes by gateway.
+  sent = null;
+  await sms({ gateway: 'nextsms', apiToken: 'tok', senderId: 'Mdala' }, { phone: '0712345678', body: 'x' }, ok);
+  assertEquals(sent!.url, 'https://messaging-service.co.tz/api/sms/v2/text/single');
+  const rejected = (() => Promise.resolve(new Response(JSON.stringify({ messages: [{ to: '255712345678', status: { groupName: 'REJECTED', description: 'Invalid sender id' } }] })))) as unknown as typeof fetch;
+  let err = '';
+  try { await nextsms({ apiToken: 'tok', senderId: 'X' }, { phone: '0712345678', body: 'x' }, rejected); } catch (e) { err = (e as Error).message; }
+  assertMatch(err, /NextSMS 200: Invalid sender id/);
+  const unauth = (() => Promise.resolve(new Response(JSON.stringify({ success: false, status: 401, message: 'Not Authorized, Customer Error' }), { status: 401 }))) as unknown as typeof fetch;
+  try { await nextsms({ apiToken: 'bad', senderId: 'X' }, { phone: '0712345678', body: 'x' }, unauth); } catch (e) { err = (e as Error).message; }
+  assertMatch(err, /NextSMS 401: Not Authorized/);
+  assert(hasKeys('sms', { gateway: 'nextsms', apiToken: 'a', senderId: 'b' }) && !hasKeys('sms', { gateway: 'nextsms', apiKey: 'a', secretKey: 'b' }));
+});
+
+Deno.test('admin: choose the SMS gateway (code needed); the sms channel then uses its keys', async () => {
+  const { store, audits } = memoryStore({ sms: { apiKey: encrypt(KEY, 'beem-k'), secretKey: encrypt(KEY, 'beem-s') }, nextsms: { apiToken: encrypt(KEY, 'tok'), senderId: encrypt(KEY, 'Mdala') } });
+  const now = 1_765_000_000_000;
+  const h = handler(store, { a: ADMIN }, undefined, now);
+  assertEquals(await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json(), { gateway: 'beem' });
+  assertEquals((await channelSettings(store, KEY, 'sms')).apiKey, 'beem-k');
+  assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', body: { gateway: 'nextsms' } }))).status, 401);
+  assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', otp: totp(SECRET, now), body: { gateway: 'other' } }))).status, 400);
+  assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', otp: totp(SECRET, now), body: { gateway: 'nextsms' } }))).status, 200);
+  assertEquals(await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json(), { gateway: 'nextsms' });
+  assertEquals(await channelSettings(store, KEY, 'sms'), { apiToken: 'tok', senderId: 'Mdala', gateway: 'nextsms' });
+  // The choice is not listed as a provider.
+  const list = await (await h(req('GET', '/admin/integrations', { token: 'a' }))).json();
+  assertEquals(Object.keys(list).sort(), ['nextsms', 'sms']);
+  assertEquals(audits, ['set_sms_gateway:nextsms']);
 });
 
 Deno.test('admin: Send test uses the saved keys', async () => {

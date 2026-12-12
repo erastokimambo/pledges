@@ -168,12 +168,20 @@ const en = {
     allEvents: 'All events', vendors: 'Vendors', smsCredits: 'SMS credits', waCredits: 'WhatsApp credits', close: 'Close', reopen: 'Reopen',
     orders: 'Customer payments', plan: 'Plan', planConfirm: 'Put {{event}} on {{plan}} without a payment?', planSet: '{{event}} is now on {{plan}}.',
     resetDemo: 'Reset demo data', confirmReset: 'Reset all demo data?',
-    providers: { sms: 'Beem Africa SMS', whatsapp: 'WhatsApp Business API', payments: 'Payment aggregator (later)' },
+    providers: { sms: 'Beem Africa SMS', nextsms: 'NextSMS', whatsapp: 'WhatsApp Business API', payments: 'Payment aggregator (later)' },
     fields: {
       apiKey: 'API key', secretKey: 'Secret key', senderId: 'Sender name', senderHelp: 'Leave empty to use Mdala. Must be approved in Beem.',
       accessToken: 'Access token', phoneNumberId: 'Phone number ID', verifyToken: 'Webhook verify token', clientId: 'Client ID', clientSecret: 'Client secret',
       endpoint: 'API address', endpointHelp: 'Leave empty to use https://apisms.beem.africa/v1/send.',
       apiKeyHelp: 'Beem dashboard → Profile → Authentication information.',
+      apiToken: 'API token', apiTokenHelp: 'NextSMS dashboard → API Keys → API Token (copy, or Generate Token).',
+      nextsmsSenderHelp: 'Your approved NextSMS sender ID, exactly as approved (capitals count).',
+      nextsmsEndpointHelp: 'Leave empty to use https://messaging-service.co.tz/api/sms/v2/text/single.',
+    },
+    gateway: {
+      title: 'Send SMS with', help: 'Every SMS (sign-in codes, reminders, bulk messages) goes through this one.',
+      beem: 'Beem Africa', nextsms: 'NextSMS', inUse: 'In use', missingKeys: 'Its required keys are not set yet.',
+      confirmTitle: 'Send all SMS with {{name}}?', confirm: 'Switch', switched: 'SMS now goes through {{name}}.',
     },
     secrets: {
       intro: 'Values are encrypted and never shown again after saving.', where: 'Where to find them',
@@ -432,12 +440,20 @@ const sw: typeof en = {
     allEvents: 'Shughuli zote', vendors: 'Watoa huduma', smsCredits: 'Uniti za SMS', waCredits: 'Uniti za WhatsApp', close: 'Funga', reopen: 'Fungua tena',
     orders: 'Malipo ya wateja', plan: 'Kifurushi', planConfirm: 'Weka {{event}} kwenye {{plan}} bila malipo?', planSet: '{{event}} sasa iko kwenye {{plan}}.',
     resetDemo: 'Anza upya data ya mfano', confirmReset: 'Futa data yote ya mfano na kuanza upya?',
-    providers: { sms: 'Beem Africa SMS', whatsapp: 'WhatsApp Business API', payments: 'Mkusanyaji wa malipo (baadaye)' },
+    providers: { sms: 'Beem Africa SMS', nextsms: 'NextSMS', whatsapp: 'WhatsApp Business API', payments: 'Mkusanyaji wa malipo (baadaye)' },
     fields: {
       apiKey: 'API key', secretKey: 'Secret key', senderId: 'Jina la mtumaji', senderHelp: 'Acha wazi kutumia Mdala. Lazima liidhinishwe na Beem.',
       accessToken: 'Access token', phoneNumberId: 'Phone number ID', verifyToken: 'Webhook verify token', clientId: 'Client ID', clientSecret: 'Client secret',
       endpoint: 'Anwani ya API', endpointHelp: 'Acha wazi kutumia https://apisms.beem.africa/v1/send.',
       apiKeyHelp: 'Dashibodi ya Beem → Profile → Authentication information.',
+      apiToken: 'API token', apiTokenHelp: 'Dashibodi ya NextSMS → API Keys → API Token (nakili, au Generate Token).',
+      nextsmsSenderHelp: 'Jina la mtumaji lililoidhinishwa na NextSMS, kama lilivyoidhinishwa (herufi kubwa zina maana).',
+      nextsmsEndpointHelp: 'Acha wazi kutumia https://messaging-service.co.tz/api/sms/v2/text/single.',
+    },
+    gateway: {
+      title: 'Tuma SMS kupitia', help: 'SMS zote (namba za kuingia, vikumbusho, ujumbe wa wengi) zinapita hapa.',
+      beem: 'Beem Africa', nextsms: 'NextSMS', inUse: 'Inatumika', missingKeys: 'Funguo zake za lazima bado hazijawekwa.',
+      confirmTitle: 'Tuma SMS zote kupitia {{name}}?', confirm: 'Badilisha', switched: 'SMS sasa zinapita {{name}}.',
     },
     secrets: {
       intro: 'Thamani zinasimbwa na hazionyeshwi tena baada ya kuhifadhiwa.', where: 'Zinapatikana wapi',
