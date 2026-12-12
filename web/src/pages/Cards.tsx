@@ -12,8 +12,11 @@ import type { CardDoc, CardType, EventDoc } from '../domain/types';
 import { useFeedback } from '../components/feedback';
 import { copyKeys } from '../components/actions';
 import { cardCodeFrom, nativeScanner, publicOrigin, scanQr, shareLink } from '../native';
+import { textCardLink } from '../domain/links';
 
 export const cardUrl = (code: string) => `${publicOrigin()}/c/${code}`;
+/** Card link for SMS/WhatsApp text: the short domain when VITE_SHORT_URL is set (fewer SMS parts). */
+export const cardTextUrl = (code: string) => textCardLink(code, publicOrigin(), import.meta.env.VITE_SHORT_URL);
 const TYPES: [CardType, number][] = [['single', 1], ['double', 2], ['family', 4]];
 
 import { Locked, useUpgrade } from '../components/Upgrade';
@@ -129,7 +132,7 @@ export default function Cards() {
         <DialogContent>{view && event && <CardPreview card={view} event={event} guest={contactById.get(view.contactId)?.name ?? ''} />}</DialogContent>
         <DialogActions>
           <Button onClick={() => share(view!)}>{t('more.share')}</Button>
-          <Button onClick={() => window.open(`https://wa.me/${contactById.get(view!.contactId)?.phone.replace('+', '')}?text=${encodeURIComponent(`Karibu! Kadi yako ya mwaliko: ${cardUrl(view!.code)}`)}`, '_blank')}>{t('cards.sendWhatsapp')}</Button>
+          <Button onClick={() => window.open(`https://wa.me/${contactById.get(view!.contactId)?.phone.replace('+', '')}?text=${encodeURIComponent(`Karibu! Kadi yako ya mwaliko: ${cardTextUrl(view!.code)}`)}`, '_blank')}>{t('cards.sendWhatsapp')}</Button>
           <Button variant="contained" onClick={() => setView(null)}>{t('common.close')}</Button>
         </DialogActions>
       </Dialog>

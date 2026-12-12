@@ -2,6 +2,7 @@
 //   PLEDGES_EMAIL, PLEDGES_PASSWORD     your Pledges login (accounts that sign in by phone code: use the hosted server)
 //   SUPABASE_URL, SUPABASE_ANON_KEY     same public values as web/.env (VITE_SUPABASE_* also accepted)
 //   PLEDGES_APP_URL                     web app address for card links (default https://pledges-8xs.pages.dev)
+//   PLEDGES_SHORT_URL                   optional short domain for card links in SMS/WhatsApp texts
 
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { buildServer } from './server';

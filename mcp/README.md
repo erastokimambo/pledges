@@ -83,7 +83,7 @@ Add it to your MCP app. For Claude Desktop, in `claude_desktop_config.json`:
 
 People who sign in to Pledges with a mobile number and texted code have no password, so they use the hosted server instead.
 
-Optional: `PLEDGES_APP_URL` (default `https://pledges-8xs.pages.dev`, used for card links). The Supabase values are public by design; your password is not, so keep that config file to yourself.
+Optional: `PLEDGES_APP_URL` (default `https://pledges-8xs.pages.dev`, used for card links) and `PLEDGES_SHORT_URL` (short domain such as `michango.co.tz` for card links inside SMS/WhatsApp texts). The Supabase values are public by design; your password is not, so keep that config file to yourself.
 
 ## Hosted
 

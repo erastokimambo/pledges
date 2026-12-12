@@ -9,7 +9,7 @@ export const TEMPLATES: Record<MessageKind, { sw: string; en: string }> = {
     en: 'Hello {name}, you are invited to contribute to {event} on {date}. Please let us know your pledge. Thank you!',
   },
   reminder: {
-    sw: 'Habari {name}, tunakukumbusha ahadi yako ya {event}: uliahidi {pledged}, umeshalipa {paid}, salio ni {balance}. Asante!',
+    sw: 'Habari {name}, kumbusho la ahadi yako ya {event}: ahadi {pledged}, umelipa {paid}, salio {balance}. Asante!',
     en: 'Hello {name}, a reminder for {event}: pledged {pledged}, paid {paid}, balance {balance}. Thank you!',
   },
   card: { sw: 'Habari {name}, karibu {event}! Hii ni kadi yako ya mwaliko: {link}', en: 'Welcome {name}! Your invitation card for {event}: {link}' },
@@ -19,8 +19,8 @@ export const TEMPLATES: Record<MessageKind, { sw: string; en: string }> = {
 
 /** Sent as a 'card' message to guests who have not answered their invitation yet. */
 export const RSVP_REMINDER = {
-  sw: 'Habari {name}, tafadhali tujulishe kama utahudhuria {event} tarehe {date}. Kadi yako: {link}',
-  en: 'Hello {name}, please let us know if you will attend {event} on {date}. Your card: {link}',
+  sw: 'Habari {name}, tafadhali thibitisha kuhudhuria {event} tarehe {date}. Kadi yako: {link}',
+  en: 'Hello {name}, will you attend {event} on {date}? Please let us know. Your card: {link}',
 };
 
 export interface FillValues {
@@ -56,16 +56,21 @@ const GSM_EXT = new Set('^{}\\[~]|€\f');
  */
 export function messageCredits(channel: Channel, body: string): number {
   if (channel === 'whatsapp' || !body) return 1;
+  return smsCount(body).parts;
+}
+
+/** Characters one SMS holds, characters this text uses and the SMS parts it is sent as (for the "123/160" counter). */
+export function smsCount(body: string): { used: number; limit: number; parts: number } {
   let units = 0;
   for (const ch of body) {
     if (GSM.has(ch)) units += 1;
     else if (GSM_EXT.has(ch)) units += 2;
     else {
       const n = body.length; // UTF-16 units, as phones count them (an emoji is 2)
-      return n <= 70 ? 1 : Math.ceil(n / 67);
+      return { used: n, limit: 70, parts: n <= 70 ? 1 : Math.ceil(n / 67) };
     }
   }
-  return units <= 160 ? 1 : Math.ceil(units / 153);
+  return { used: units, limit: 160, parts: units <= 160 ? 1 : Math.ceil(units / 153) };
 }
 
 /** Thrown when an event has too few credits for a batch of messages. */

@@ -67,6 +67,7 @@ export async function contextFor(client: SupabaseClient, config: SupabaseConfig,
     store: createSupabaseStore(client as unknown as Parameters<typeof createSupabaseStore>[0]),
     user: userOf(data.user),
     appUrl: appUrlFromEnv(env),
+    shortUrl: env.PLEDGES_SHORT_URL || undefined,
     api: makeApi(`${config.url}/functions/v1`, async () => (await client.auth.getSession()).data.session?.access_token ?? ''),
   };
   return {
