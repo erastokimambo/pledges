@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import * as eventDay from './locales/eventDay';
 import * as ui from './locales/ui';
 import * as errors from './locales/errors';
+import * as users from './locales/users';
 
 // English is the default while building; switch DEFAULT_LANG to 'sw' at launch.
 // Swahili wording should be reviewed by the client before launch.
@@ -617,6 +618,9 @@ i18n.addResourceBundle('sw', 'translation', ui.sw, true, false);
 // Error tracking (crash screen, Super admin → Errors) keeps its own in locales/errors.ts.
 i18n.addResourceBundle('en', 'translation', errors.en, true, false);
 i18n.addResourceBundle('sw', 'translation', errors.sw, true, false);
+// Super admin → Users keeps its own in locales/users.ts.
+i18n.addResourceBundle('en', 'translation', users.en, true, false);
+i18n.addResourceBundle('sw', 'translation', users.sw, true, false);
 
 export function setLang(l: 'en' | 'sw') {
   i18n.changeLanguage(l);

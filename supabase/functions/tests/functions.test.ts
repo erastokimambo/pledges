@@ -382,3 +382,36 @@ Deno.test('admin: a passing Send test takes over from an unproven gateway; a fai
   const g = await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json();
   assertEquals([g.health.beem.ok, g.health.nextsms.ok], [true, true]);
 });
+
+Deno.test('admin users: super admins set platform roles with a code; owners stay super admin', async () => {
+  const { store, audits } = memoryStore();
+  const roles: Record<string, string[]> = { 'sa-2': ['super_admin'], 'sup-1': ['support'] };
+  const accounts: Record<string, AuthUser> = {
+    [ADMIN.id]: ADMIN,
+    'sa-2': { id: 'sa-2', email: null, phone_confirmed_at: '2026-12-01T00:00:00Z' },
+    'sup-1': { id: 'sup-1', email: 'sup@example.com', email_confirmed_at: '2026-12-01T00:00:00Z' },
+    'u-3': { id: 'u-3', email: 'u3@example.com', email_confirmed_at: '2026-12-01T00:00:00Z' },
+  };
+  store.platformRoles = (id) => Promise.resolve(roles[id] ?? []);
+  store.setPlatformRoles = (id, r) => { roles[id] = r; return Promise.resolve(); };
+  store.userById = (id) => Promise.resolve(accounts[id] ?? null);
+  store.totpSecret = () => Promise.resolve(SECRET);
+  const now = 1_765_000_000_000;
+  const h = handler(store, { a: ADMIN, s: accounts['sa-2'], p: accounts['sup-1'] }, undefined, now);
+  const put = (token: string, id: string, body: unknown, otp = totp(SECRET, now)) => h(req('PUT', `/admin/users/${id}/roles`, { token, otp, body }));
+
+  assertEquals((await put('p', 'u-3', { roles: ['finance'] })).status, 403, 'support cannot change roles');
+  assertEquals((await put('a', 'u-3', { roles: ['finance'] }, '000000')).status, 401, 'needs a code');
+  assertEquals((await put('a', 'u-3', { roles: ['boss'] })).status, 400);
+  assertEquals((await put('a', 'nope', { roles: ['finance'] })).status, 404);
+  assertEquals((await put('s', ADMIN.id, { roles: [] })).status, 409, 'owner stays super admin');
+  const ok = await put('s', 'u-3', { roles: ['finance', 'support', 'finance'] });
+  assertEquals(ok.status, 200, 'super admin by role can set roles');
+  assertEquals(roles['u-3'], ['finance', 'support']);
+  assertEquals((await put('a', 'u-3', { roles: [] })).status, 200);
+  assertEquals(roles['u-3'], []);
+  assertEquals(audits, ['set_roles:u3@example.com: finance, support', 'set_roles:u3@example.com: none']);
+  // A support role does not open the admin API (keys etc.).
+  assertEquals((await h(req('GET', '/admin/integrations', { token: 'p' }))).status, 403);
+  assertEquals((await h(req('GET', '/admin/integrations', { token: 's' }))).status, 200);
+});

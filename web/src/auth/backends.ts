@@ -30,6 +30,8 @@ export interface User {
   /** A verified email or a phone number proved by a texted code. */
   verified: boolean;
   superAdmin: boolean;
+  /** Platform roles from public.platform_roles (super_admin, support, finance); owners get owner + super_admin. */
+  platformRoles?: string[];
 }
 
 /** Email sign-in failure. `code` uses the Firebase names (auth/…) that Login.tsx maps to messages. */
@@ -157,10 +159,19 @@ export function supabaseBackend(sb: SupabaseClient): AuthBackend {
   return {
     passkeys: webAuthnReady() ? supabasePasskeys(sb) : undefined,
     watch(cb) {
-      void sb.auth.getSession().then(({ data }) => cb(data.session ? fromSupabase(data.session.user) : null));
+      // Platform roles come from the database (Super admin → Users), so a role given there shows the admin area.
+      const withRoles = async (u: SbUser | undefined | null) => {
+        if (!u) return null;
+        const base = fromSupabase(u);
+        if (!base.verified) return base;
+        const { data, error } = await sb.rpc('my_platform_roles');
+        const roles = !error && Array.isArray(data) ? (data as string[]) : [];
+        return { ...base, platformRoles: roles, superAdmin: base.superAdmin || roles.includes('super_admin') };
+      };
+      void sb.auth.getSession().then(async ({ data }) => cb(await withRoles(data.session?.user)));
       const { data } = sb.auth.onAuthStateChange((_ev, session) => {
         // Run outside the auth callback: Supabase warns against awaiting its own calls inside it.
-        setTimeout(() => cb(session ? fromSupabase(session.user) : null), 0);
+        setTimeout(() => { void withRoles(session?.user).then(cb); }, 0);
       });
       return () => data.subscription.unsubscribe();
     },
