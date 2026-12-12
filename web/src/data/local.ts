@@ -8,7 +8,7 @@ import { thankYouKey, thankYouRecipients } from '../domain/thankYou';
 import { NotEnoughCredits, messageCredits } from '../domain/messages';
 import { summaryText } from '../domain/autoMessages';
 import { cleanReference, planOf, upgradeCost } from '../domain/plans';
-import { DEFAULT_PRICING, PRICING_KEY, planLimits, planPrice, type Pricing } from '../site/pricing';
+import { DEFAULT_PRICING, PRICING_KEY, cardDesignPrice, planLimits, planPrice, type Pricing } from '../site/pricing';
 
 const KEY = 'epp-demo-v1';
 // Same format as date() in components/ui.tsx.
@@ -209,11 +209,14 @@ export function createLocalStore(): DataStore {
       const ev = rows('events').find((e) => e.id === o.eventId);
       if (!ev) throw new Error('No such event');
       const pricing = await this.getSetting!<Pricing>(PRICING_KEY) ?? DEFAULT_PRICING;
+      const brief = o.brief?.trim();
+      if (o.kind === 'design' && !brief) throw new Error('Tell us what the card should look like');
       const amount = o.kind === 'plan'
         ? upgradeCost(planPrice(pricing, planOf(ev)), planPrice(pricing, o.plan!))
+        : o.kind === 'design' ? cardDesignPrice(pricing)
         : pricing.smsBundles.find((b) => b.sms === o.sms)?.price ?? 0;
       const order = await this.create('orders', {
-        eventId: o.eventId, kind: o.kind, plan: o.plan, sms: o.sms, amount, method: o.method,
+        eventId: o.eventId, kind: o.kind, plan: o.plan, sms: o.sms, brief: o.kind === 'design' ? brief : undefined, amount, method: o.method,
         payerPhone: o.payerPhone, reference: cleanReference(o.reference), status: 'pending',
       });
       return order;
@@ -226,7 +229,7 @@ export function createLocalStore(): DataStore {
       if (!o || o.status !== 'pending') throw new Error('No pending order');
       if (decision === 'paid') {
         if (o.kind === 'plan') await this.setEventPlan!(o.eventId, o.plan!);
-        else {
+        else if (o.kind === 'sms') {
           const ev = rows('events').find((e) => e.id === o.eventId)!;
           await this.update('events', ev.id, { smsCredits: ev.smsCredits + (o.sms ?? 0) });
         }

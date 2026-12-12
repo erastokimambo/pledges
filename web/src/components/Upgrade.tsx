@@ -17,7 +17,7 @@ import { store } from '../data';
 import { useCollection } from '../data/hooks';
 import { planOf, planRank, planThatAllows, upgradeCost, validReference, type Gate } from '../domain/plans';
 import type { EventDoc, PaymentMethod, PlanId } from '../domain/types';
-import { planPrice, tzs, usePlan } from '../site/pricing';
+import { cardDesignPrice, planPrice, tzs, usePlan } from '../site/pricing';
 
 // Labels and texts come from upgrade.* and payments.methods.* in i18n.ts.
 const METHODS: PaymentMethod[] = ['mpesa', 'mixx', 'airtel', 'halopesa', 'bank', 'other'];
@@ -25,7 +25,7 @@ const METHODS: PaymentMethod[] = ['mpesa', 'mixx', 'airtel', 'halopesa', 'bank',
 /** Payments to the platform are recorded only on the Supabase backend (and the demo). */
 export const CAN_PAY = !!store.requestOrder;
 
-type Want = { kind: 'plan'; plan?: 'event' | 'plus' } | { kind: 'sms'; sms?: number };
+type Want = { kind: 'plan'; plan?: 'event' | 'plus' } | { kind: 'sms'; sms?: number } | { kind: 'design' };
 
 /** Opens the upgrade dialog from anywhere on an event page. */
 export function useUpgrade(event?: EventDoc) {
@@ -38,6 +38,8 @@ export function useUpgrade(event?: EventDoc) {
       setState({ want: { kind: 'plan', plan: (p ?? undefined) as 'event' | 'plus' | undefined }, gate });
     },
     buySms() { setState({ want: { kind: 'sms' } }); },
+    /** Ask our designer to make the event's card, for the card design fee. */
+    designCard() { setState({ want: { kind: 'design' } }); },
     dialog: event && state ? <PayDialog event={event} want={state.want} gate={state.gate} onClose={() => setState(null)} /> : null,
   };
 }
@@ -73,7 +75,8 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('sw') ? 'sw' : 'en';
   const { pricing, plan: current, limitsOf } = usePlan(event);
-  const [kind, setKind] = useState<'plan' | 'sms'>(want.kind);
+  const [kind, setKind] = useState<'plan' | 'sms' | 'design'>(want.kind);
+  const [brief, setBrief] = useState('');
   const higher = (['event', 'plus'] as const).filter((p) => planRank(p) > planRank(current));
   const [plan, setPlan] = useState<'event' | 'plus' | undefined>(
     (want.kind === 'plan' && want.plan) || higher[0],
@@ -88,8 +91,9 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
 
   const amount = kind === 'plan'
     ? plan ? upgradeCost(planPrice(pricing, current), planPrice(pricing, plan)) : 0
+    : kind === 'design' ? cardDesignPrice(pricing)
     : pricing.smsBundles.find((b) => b.sms === sms)?.price ?? 0;
-  const canChoose = kind === 'plan' ? !!plan : !!sms;
+  const canChoose = kind === 'plan' ? !!plan : kind === 'design' ? !!brief.trim() : !!sms;
   const payTo = (pricing.payTo ?? []).filter((p) => p.number.trim());
   const name = (p: PlanId) => pricing.plans.find((x) => x.id === p)?.name[lang] ?? p;
   const limitLine = (p: PlanId) => {
@@ -102,7 +106,7 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
     try {
       await store.requestOrder!({
         eventId: event.id, kind, plan: kind === 'plan' ? plan : undefined, sms: kind === 'sms' ? sms : undefined,
-        method, payerPhone: normalizePhone(phone) ?? phone.trim(), reference,
+        brief: kind === 'design' ? brief.trim() : undefined, method, payerPhone: normalizePhone(phone) ?? phone.trim(), reference,
       });
       setDone(true);
     } catch (e) {
@@ -114,24 +118,33 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{kind === 'plan' ? t('upgrade.titlePlan') : t('upgrade.buySms')}</DialogTitle>
+      <DialogTitle>{kind === 'plan' ? t('upgrade.titlePlan') : kind === 'design' ? t('design.title') : t('upgrade.buySms')}</DialogTitle>
       <DialogContent>
         {done ? (
           <Alert severity="success" sx={{ mt: 1 }}>
             {t('upgrade.thanks', {
               amount: tzs(amount), reference: reference.trim().toUpperCase(),
-              what: kind === 'plan' ? t('upgrade.thanksPlan', { plan: name(plan!) }) : t('upgrade.thanksSms', { sms: sms!.toLocaleString('en-US') }),
+              what: kind === 'plan' ? t('upgrade.thanksPlan', { plan: name(plan!) }) : kind === 'design' ? t('design.thanks') : t('upgrade.thanksSms', { sms: sms!.toLocaleString('en-US') }),
             })}
           </Alert>
         ) : (
           <Stack spacing={2.5} sx={{ mt: 1 }}>
             {gate && <Alert severity="info">{t(`upgrade.gates.${gate}`)}</Alert>}
-            <ToggleButtonGroup exclusive size="small" value={kind} onChange={(_, v) => v && setKind(v)}>
-              <ToggleButton value="plan" disabled={!higher.length}>{t('upgrade.upgradePlan')}</ToggleButton>
-              <ToggleButton value="sms">{t('upgrade.buySms')}</ToggleButton>
-            </ToggleButtonGroup>
+            {kind !== 'design' && (
+              <ToggleButtonGroup exclusive size="small" value={kind} onChange={(_, v) => v && setKind(v)}>
+                <ToggleButton value="plan" disabled={!higher.length}>{t('upgrade.upgradePlan')}</ToggleButton>
+                <ToggleButton value="sms">{t('upgrade.buySms')}</ToggleButton>
+              </ToggleButtonGroup>
+            )}
 
-            {kind === 'plan' ? (
+            {kind === 'design' ? (
+              <Stack spacing={1.5}>
+                <Typography variant="body2" color="text.secondary">{t('design.intro', { amount: tzs(amount) })}</Typography>
+                <TextField label={t('design.brief')} value={brief} onChange={(e) => setBrief(e.target.value)}
+                  multiline minRows={3} fullWidth helperText={t('design.briefHelp')}
+                  slotProps={{ htmlInput: { maxLength: 2000 } }} />
+              </Stack>
+            ) : kind === 'plan' ? (
               <Stack spacing={1}>
                 <Typography variant="body2" color="text.secondary">{t('upgrade.onPlan', { plan: name(current) })}</Typography>
                 {higher.map((p) => (
@@ -154,9 +167,9 @@ function PayDialog({ event, want, gate, onClose }: { event: EventDoc; want: Want
             )}
 
             {!CAN_PAY ? (
-              <Alert severity="info">{t('upgrade.soon')}</Alert>
+              <Alert severity="info">{kind === 'design' ? t('design.noPayTo') : t('upgrade.soon')}</Alert>
             ) : !payTo.length ? (
-              <Alert severity="info">{t('upgrade.noPayTo')}</Alert>
+              <Alert severity="info">{kind === 'design' ? t('design.noPayTo') : t('upgrade.noPayTo')}</Alert>
             ) : (
               <>
                 <Box>

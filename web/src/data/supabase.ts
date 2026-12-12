@@ -216,7 +216,7 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
     async requestOrder(o) {
       const { data, error } = await sb.rpc('request_order', {
         event_id: o.eventId, kind: o.kind, plan: o.plan ?? null, sms: o.sms ?? null,
-        method: o.method, payer_phone: o.payerPhone, reference: o.reference,
+        method: o.method, payer_phone: o.payerPhone, reference: o.reference, brief: o.brief ?? null,
       });
       fail(error);
       const row = Array.isArray(data) ? data[0] : data;

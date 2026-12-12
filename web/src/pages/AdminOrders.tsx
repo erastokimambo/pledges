@@ -28,7 +28,9 @@ export default function AdminOrders({ events }: { events: EventDoc[] }) {
   useEffect(load, [load]);
 
   async function decide(o: OrderDoc, d: 'paid' | 'rejected') {
-    const what = o.kind === 'plan' ? t('orders.whatPlan', { event: eventName(o.eventId), plan: o.plan }) : t('orders.whatSms', { sms: o.sms, event: eventName(o.eventId) });
+    const what = o.kind === 'plan' ? t('orders.whatPlan', { event: eventName(o.eventId), plan: o.plan })
+      : o.kind === 'design' ? t('orders.whatDesign', { event: eventName(o.eventId) })
+      : t('orders.whatSms', { sms: o.sms, event: eventName(o.eventId) });
     if (!fb.online()) return;
     if (d === 'paid' && !await fb.confirm({ title: t('orders.confirmAsk', { amount: tzs(o.amount), reference: o.reference, what }), confirmLabel: t('orders.confirm') })) return;
     // A rejection needs a reason; it is asked for here and sent with the action.
@@ -72,7 +74,13 @@ export default function AdminOrders({ events }: { events: EventDoc[] }) {
         columns={[
           { key: 'd', label: t('common.date'), render: (o) => date(o.createdAt) },
           { key: 'e', label: t('more.event'), render: (o) => eventName(o.eventId), text: (o) => eventName(o.eventId) },
-          { key: 'k', label: t('orders.for'), render: (o) => (o.kind === 'plan' ? t('orders.planFor', { plan: o.plan }) : t('upgrade.smsCount', { sms: (o.sms ?? 0).toLocaleString('en-US') })) },
+          { key: 'k', label: t('orders.for'), render: (o) => o.kind === 'design' ? (
+            <Stack spacing={0.25} sx={{ maxWidth: 320 }}>
+              <span>{t('orders.designFor')}</span>
+              {/* The committee's brief, for the designer. */}
+              <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{o.brief}</Typography>
+            </Stack>
+          ) : o.kind === 'plan' ? t('orders.planFor', { plan: o.plan }) : t('upgrade.smsCount', { sms: (o.sms ?? 0).toLocaleString('en-US') }) },
           { key: 'a', label: t('common.amount'), align: 'right', render: (o) => tzs(o.amount) },
           { key: 'm', label: t('orders.paidWith'), render: (o) => [t(`payments.methods.${o.method}`, { defaultValue: o.method }), o.payerPhone].filter(Boolean).join(' · ') },
           { key: 'r', label: t('more.reference'), render: (o) => o.reference, text: (o) => o.reference },

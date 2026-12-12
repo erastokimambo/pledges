@@ -53,24 +53,26 @@ export const billingTools = [
   tool({
     name: 'request_order',
     tier: 'committee',
-    description: 'After paying to the Lipa number (see get_billing), records the payment so a super admin can confirm it: a plan upgrade or an SMS bundle. Needs the transaction reference from the payment SMS.',
+    description: 'After paying to the Lipa number (see get_billing), records the payment so a super admin can confirm it: a plan upgrade, an SMS bundle, or a card design (our designer makes the invitation card; say what it should look like in brief). Needs the transaction reference from the payment SMS.',
     input: {
       eventId,
-      kind: z.enum(['plan', 'sms']),
+      kind: z.enum(['plan', 'sms', 'design']),
       plan: z.enum(['event', 'plus']).optional(),
       sms: z.number().int().positive().optional().describe('SMS in the bundle bought (one of get_billing smsBundles).'),
       method: z.enum(['mpesa', 'mixx', 'airtel', 'halopesa', 'bank', 'cash', 'other']),
       payerPhone: z.string().min(9),
       reference: z.string().min(6).describe('Transaction id from the payment SMS.'),
+      brief: z.string().max(2000).optional().describe('Card design only: colours, style, wording, language.'),
     },
     run: async (ctx, { eventId, ...o }) => {
       await loadOpenEvent(ctx, eventId);
       if (!ctx.store.requestOrder) throw new ToolError('Orders need the live database.');
       if (o.kind === 'plan' && !o.plan) throw new ToolError('Say which plan: event or plus.');
       if (o.kind === 'sms' && !o.sms) throw new ToolError('Say how many SMS the bundle has.');
+      if (o.kind === 'design' && !o.brief?.trim()) throw new ToolError('Say what the card should look like (brief).');
       if (!validReference(o.reference)) throw new ToolError('That does not look like a transaction reference. Copy it from the payment SMS.');
       const order = await ctx.store.requestOrder({ eventId, ...o, reference: cleanReference(o.reference) });
-      await audit(ctx, eventId, 'order', `${o.kind} ${o.plan ?? o.sms} ${order.reference}`);
+      await audit(ctx, eventId, 'order', `${o.kind} ${o.plan ?? o.sms ?? ''} ${order.reference}`);
       return order;
     },
   }),
