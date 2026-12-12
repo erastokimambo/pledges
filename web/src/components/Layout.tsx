@@ -6,6 +6,7 @@ import {
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import EventOutlined from '@mui/icons-material/EventOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
 import HandshakeOutlined from '@mui/icons-material/HandshakeOutlined';
@@ -16,7 +17,7 @@ import KeyboardDoubleArrowRight from '@mui/icons-material/KeyboardDoubleArrowRig
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import PersonOutline from '@mui/icons-material/PersonOutlined';
-import { ADMIN_SECTIONS } from '../pages/adminSections';
+import { isStaff, sectionsFor } from '../pages/adminSections';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import { adminBase, adminPath, appBase } from '../site/host';
 import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
@@ -41,7 +42,7 @@ import { haystack, matches } from '../domain/search';
 const W = 232;
 const RAIL = 68;
 const ADMIN_ICONS: Record<string, ReactNode> = {
-  events: <EventOutlined />, orders: <PaymentsOutlined />, vendors: <StorefrontOutlined />, prices: <LocalOfferOutlined />, setup: <LockOutlined />, keys: <KeyOutlined />, errors: <ReportProblemOutlined />,
+  events: <EventOutlined />, users: <PeopleOutlined />, orders: <PaymentsOutlined />, vendors: <StorefrontOutlined />, prices: <LocalOfferOutlined />, setup: <LockOutlined />, keys: <KeyOutlined />, errors: <ReportProblemOutlined />,
 };
 /** Menu groups open with a small spring (slight overshoot) and close quickly. None under reduced motion. */
 const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
@@ -53,6 +54,7 @@ export function Layout({ admin = false }: { admin?: boolean }) {
   const { t, i18n } = useTranslation();
   const { eventId } = useParams();
   const { user } = useAuth();
+  const adminSections = useMemo(() => sectionsFor(user), [user]);
   const path = useLocation().pathname;
   const [open, setOpen] = useState(false);
   const [rail, setRail] = useState(() => prefs.get('rail', false));
@@ -138,14 +140,14 @@ export function Layout({ admin = false }: { admin?: boolean }) {
         {!admin && item('events', '/events', t('nav.events'), <EventOutlined />, true, false, compact)}
         {/* Admin lives on its own address when there is one: one link there. */}
         {/* Super admin shows on My events only, never inside an event (customers' screens stay customer-only). */}
-        {!admin && !eventId && user?.superAdmin && external && (
+        {!admin && !eventId && isStaff(user) && external && (
           <ListItemButton component="a" href={external} sx={{ borderRadius: 1, minHeight: 44, justifyContent: compact ? 'center' : undefined }} aria-label={t('nav.admin')}>
             <ListItemIcon sx={{ minWidth: compact ? 0 : 34 }}><AdminPanelSettingsOutlined /></ListItemIcon>
             {!compact && <><ListItemText primary={t('nav.admin')} /><OpenInNewRounded fontSize="small" color="action" /></>}
           </ListItemButton>
         )}
-        {!admin && !eventId && user?.superAdmin && !external && (compact
-          ? item('admin', adminPath(ADMIN_SECTIONS[0].id), t('nav.admin'), <AdminPanelSettingsOutlined />, false, false, true)
+        {!admin && !eventId && isStaff(user) && !external && (compact
+          ? item('admin', adminPath(adminSections[0]?.id), t('nav.admin'), <AdminPanelSettingsOutlined />, false, false, true)
           : (
             <>
               {/* A plain heading, always open: no fold arrow (Era, 12 Dec). */}
@@ -154,7 +156,7 @@ export function Layout({ admin = false }: { admin?: boolean }) {
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{t('nav.admin')}</Typography>
               </Stack>
               <List dense disablePadding aria-label={t('nav.admin')}>
-                {ADMIN_SECTIONS.map((s) => item(s.id, adminPath(s.id), t(`admin.${s.labelKey}`), null, false, true, false))}
+                {adminSections.map((s) => item(s.id, adminPath(s.id), t(`admin.${s.labelKey}`), null, false, true, false))}
               </List>
             </>
           ))}
@@ -168,7 +170,7 @@ export function Layout({ admin = false }: { admin?: boolean }) {
       <Box sx={{ overflowY: 'auto', flex: 1 }}>
         {admin && (
           <List dense sx={{ px: 1 }}>
-            {ADMIN_SECTIONS.map((s) => item(s.id, adminPath(s.id), t(`admin.${s.labelKey}`), ADMIN_ICONS[s.id], false, false, compact))}
+            {adminSections.map((s) => item(s.id, adminPath(s.id), t(`admin.${s.labelKey}`), ADMIN_ICONS[s.id], false, false, compact))}
           </List>
         )}
         {eventId && NAV_GROUPS.map((g: NavGroup) => {
@@ -227,7 +229,7 @@ export function Layout({ admin = false }: { admin?: boolean }) {
           <Outlet />
         </Box>
       </Box>
-      <Palette open={palette} onClose={() => setPalette(false)} eventId={admin ? undefined : eventId} superAdmin={!!user?.superAdmin} admin={admin} />
+      <Palette open={palette} onClose={() => setPalette(false)} eventId={admin ? undefined : eventId} sections={adminSections} admin={admin} />
     </Box>
   );
 }
@@ -235,7 +237,7 @@ export function Layout({ admin = false }: { admin?: boolean }) {
 interface PaletteRow { key: string; label: string; hint?: string; icon: ReactNode; go: string; hay: string }
 
 /** Ctrl/⌘+K: places to go, things to create, and live contributor results. Enter runs the highlighted row. */
-function Palette({ open, onClose, eventId, superAdmin, admin }: { open: boolean; onClose(): void; eventId?: string; superAdmin: boolean; admin: boolean }) {
+function Palette({ open, onClose, eventId, sections, admin }: { open: boolean; onClose(): void; eventId?: string; sections: ReturnType<typeof sectionsFor>; admin: boolean }) {
   const { t } = useTranslation();
   const nav = useNavigate();
   const [q, setQ] = useState('');
@@ -263,9 +265,14 @@ function Palette({ open, onClose, eventId, superAdmin, admin }: { open: boolean;
     }
     if (!admin) out.push({ key: 'events', label: t('nav.events'), hint: t('ui.go'), icon: <EventOutlined />, go: '/events', hay: haystack([t('nav.events')]) });
     // On the customer address with a separate admin address, admin pages open there (/admin/* redirects).
-    if (superAdmin) for (const s of ADMIN_SECTIONS) {
+    for (const s of sections) {
       const label = `${t('nav.admin')} · ${t(`admin.${s.labelKey}`)}`;
       out.push({ key: `a-${s.id}`, label, hint: t('ui.go'), icon: <AdminPanelSettingsOutlined />, go: adminPath(s.id), hay: haystack([label, s.id]) });
+    }
+    // Super admin → Users: the one search opens the list filtered by what was typed.
+    if (admin && q.trim() && sections.some((s) => s.id === 'users')) {
+      const label = t('admin.users.searchFor', { q: q.trim() });
+      out.push({ key: 'u-q', label, hint: t('ui.go'), icon: <PeopleOutlined />, go: `${adminPath('users')}?q=${encodeURIComponent(q.trim())}`, hay: haystack([q]) });
     }
     if (eventId && q.trim()) {
       for (const c of contacts) {
@@ -291,7 +298,7 @@ function Palette({ open, onClose, eventId, superAdmin, admin }: { open: boolean;
       }
     }
     return out.filter((r) => matches(q, r.hay)).slice(0, 30);
-  }, [eventId, superAdmin, admin, contacts, budget, meetings, events, q, t]);
+  }, [eventId, sections, admin, contacts, budget, meetings, events, q, t]);
 
   const run = (r?: PaletteRow) => { if (!r) return; onClose(); nav(r.go); };
 

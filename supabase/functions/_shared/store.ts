@@ -14,6 +14,12 @@ export interface Store {
   addTotpSecret?(userId: string, secret: string): Promise<boolean>;
   /** actorId null = done by the system (automatic gateway switch). */
   audit(actorId: string | null, action: string, target: string): Promise<void>;
+  /** Roles from public.platform_roles ([] when none). */
+  platformRoles?(userId: string): Promise<string[]>;
+  /** Replace a user's platform roles ([] removes the row). */
+  setPlatformRoles?(userId: string, roles: string[], by: string): Promise<void>;
+  /** The account behind an id, or null. */
+  userById?(userId: string): Promise<AuthUser | null>;
 }
 
 export async function settingsFor(store: Pick<Store, 'integration'>, key: Uint8Array, provider: string): Promise<Settings> {
@@ -37,6 +43,18 @@ export async function channelSettings(store: Pick<Store, 'integration'>, key: Ui
 /** Platform super admins by confirmed email. Keep in step with private.is_super_admin() in supabase/migrations. */
 export const SUPER_ADMIN_EMAILS = ['kimambo.erasto@gmail.com', 'mifumoupdates@gmail.com'];
 
-export type AuthUser = { id: string; email?: string | null; email_confirmed_at?: string | null };
+export type AuthUser = { id: string; email?: string | null; email_confirmed_at?: string | null; phone_confirmed_at?: string | null };
+/** An owner: always super admin, whatever public.platform_roles says (private.is_owner()). */
 export const isSuperAdmin = (u: AuthUser | null) =>
   !!u?.email_confirmed_at && SUPER_ADMIN_EMAILS.includes(String(u.email ?? '').toLowerCase());
+export const isOwner = isSuperAdmin;
+
+export const PLATFORM_ROLES = ['super_admin', 'support', 'finance'] as const;
+
+/** Owner, or a confirmed account holding the super_admin role (same rule as private.is_super_admin()). */
+export async function isSuperAdminNow(store: Pick<Store, 'platformRoles'>, u: AuthUser | null): Promise<boolean> {
+  if (!u) return false;
+  if (isOwner(u)) return true;
+  if (!u.email_confirmed_at && !u.phone_confirmed_at) return false;
+  return ((await store.platformRoles?.(u.id)) ?? []).includes('super_admin');
+}

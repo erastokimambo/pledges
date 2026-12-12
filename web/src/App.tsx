@@ -28,13 +28,14 @@ import VerifyEmail from './pages/VerifyEmail';
 import Landing from './site/Landing';
 import { isNative } from './native/platform';
 import { IS_ADMIN_HOST, adminBase } from './site/host';
+import { isStaff } from './pages/adminSections';
 
 function Private({ children, admin }: { children: ReactNode; admin?: boolean }) {
   const { user, ready } = useAuth();
   if (!ready) return null;
   if (!user) return <Navigate to="/login" replace />;
   if (!user.verified) return <VerifyEmail />;
-  if (admin && !user.superAdmin) return IS_ADMIN_HOST ? <NotAdmin /> : <Navigate to="/events" replace />;
+  if (admin && !isStaff(user)) return IS_ADMIN_HOST ? <NotAdmin /> : <Navigate to="/events" replace />;
   return children;
 }
 

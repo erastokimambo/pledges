@@ -42,6 +42,25 @@ export function storeFor(admin: SupabaseClient): Store {
       fail(error);
       return true;
     },
+    async platformRoles(userId) {
+      const { data, error } = await admin.from('platform_roles').select('roles').eq('user_id', userId).maybeSingle();
+      fail(error);
+      return (data?.roles ?? []) as string[];
+    },
+    async setPlatformRoles(userId, roles, by) {
+      if (!roles.length) {
+        const { error } = await admin.from('platform_roles').delete().eq('user_id', userId);
+        return fail(error);
+      }
+      const { error } = await admin.from('platform_roles')
+        .upsert({ user_id: userId, roles, added_by: by, updated_at: new Date().toISOString() });
+      fail(error);
+    },
+    async userById(userId) {
+      const { data, error } = await admin.auth.admin.getUserById(userId);
+      if (error) return null;
+      return data.user ? { id: data.user.id, email: data.user.email, email_confirmed_at: data.user.email_confirmed_at, phone_confirmed_at: data.user.phone_confirmed_at } : null;
+    },
     async audit(actorId, action, target) { // actorId null: the system did it
       const { error } = await admin.from('audit').insert({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 20), event_id: '_platform', actor_id: actorId, action, target });
       fail(error);

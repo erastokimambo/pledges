@@ -21,7 +21,8 @@ create table if not exists auth.users (
   email_confirmed_at timestamptz,
   phone_confirmed_at timestamptz,
   raw_user_meta_data jsonb default '{}'::jsonb,
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  last_sign_in_at timestamptz
 );
 
 create or replace function auth.uid() returns uuid language sql stable as $$

@@ -8,6 +8,7 @@
 //                                             automatic switching on/off (X-OTP)
 //   A Send test on an SMS gateway records whether it works; with automatic switching on, a gateway that
 //   passes takes over from one in use that has no keys or isn't known to work (see smsRouter.ts).
+//   PUT  /admin/users/:id/roles               set platform roles { roles } (X-OTP); owners can't be changed
 //   GET  /admin/2fa                           { enrolled }
 //   POST /admin/2fa/setup                     first-time authenticator setup; refused once set up
 //   POST /admin/2fa/verify                    check a code (X-OTP) without changing anything
@@ -21,7 +22,7 @@ import { GATEWAY_CARD, gatewayHasKeys, PROVIDER_FIELDS, SECRET_NAME, MAX_SECRETS
 import { gatewayKeys, gatewayName, readState, shouldTakeOver, toTop, writeState } from './smsRouter.ts';
 import { cors, json } from './http.ts';
 import { serverFailure, type ErrorLog } from './errors.ts';
-import { isSuperAdmin, settingsFor, type AuthUser, type Store } from './store.ts';
+import { isOwner, isSuperAdminNow, PLATFORM_ROLES, settingsFor, type AuthUser, type Store } from './store.ts';
 
 export interface AdminDeps {
   store: Store;
@@ -81,7 +82,7 @@ export function adminHandler(deps: AdminDeps) {
     try {
       // Path after the function name: /admin/<section>[/a[/b]]
       const parts = new URL(req.url).pathname.split('/').filter(Boolean);
-      const at = parts.findIndex((p) => p === 'integrations' || p === 'smtp' || p === '2fa' || p === 'sms-gateway');
+      const at = parts.findIndex((p) => p === 'integrations' || p === 'smtp' || p === '2fa' || p === 'sms-gateway' || p === 'users');
       if (at < 0) return reply(404, { error: 'Not found' });
       const section = parts[at];
       const [provider, action] = parts.slice(at + 1);
@@ -89,7 +90,7 @@ export function adminHandler(deps: AdminDeps) {
       const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /i, '');
       const user = token ? await deps.userFor(token) : null;
       caller = user;
-      if (!isSuperAdmin(user)) return reply(403, { error: 'Super admin only' });
+      if (!(await isSuperAdminNow(deps.store, user))) return reply(403, { error: 'Super admin only' });
 
       if (section === '2fa') {
         const has = !!(await deps.store.totpSecret(user!.id));
@@ -172,6 +173,22 @@ export function adminHandler(deps: AdminDeps) {
         if (order) await deps.store.audit(user!.id, 'set_sms_gateway', order.map(gatewayName).join(' → '));
         if (auto != null) await deps.store.audit(user!.id, 'set_sms_auto_switch', auto ? 'on' : 'off');
         return reply(200, await gatewayView());
+      }
+
+      // PUT /admin/users/:id/roles { roles: [...] } — platform roles; owners always stay super admin.
+      if (section === 'users' && req.method === 'PUT' && provider && action === 'roles') {
+        if (!deps.store.setPlatformRoles || !deps.store.userById) return reply(503, { error: 'Roles are not available here.' });
+        const body = await req.json().catch(() => ({}));
+        const roles: string[] | null = Array.isArray(body?.roles) ? [...new Set<string>(body.roles.map(String))] : null;
+        if (!roles || roles.some((r) => !(PLATFORM_ROLES as readonly string[]).includes(r))) {
+          return reply(400, { error: `Roles must be some of: ${PLATFORM_ROLES.join(', ')}.` });
+        }
+        const target = await deps.store.userById(provider);
+        if (!target) return reply(404, { error: 'No account with that id.' });
+        if (isOwner(target)) return reply(409, { error: 'This is an owner account: it is always super admin.' });
+        await deps.store.setPlatformRoles(provider, roles, user!.id);
+        await deps.store.audit(user!.id, 'set_roles', `${target.email ?? provider}: ${roles.join(', ') || 'none'}`);
+        return reply(200, { roles });
       }
 
       if (section === 'integrations' && req.method === 'PUT' && provider && !action) {
