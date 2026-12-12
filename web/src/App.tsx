@@ -62,13 +62,20 @@ function ToAdmin() {
 
 // Public site at /. Signed-in users who open / go straight to their events;
 // /home and /pricing always show the public site.
-function Home() {
+// / is the English page and /sw the Swahili one (each has its own address for search engines).
+function Home({ lang }: { lang: 'en' | 'sw' }) {
   const { user, ready } = useAuth();
-  if (!ready) return null;
-  if (user) return <Navigate to="/events" replace />;
   // The Android app opens straight on sign-in; the marketing page is for the website.
   if (isNative) return <Navigate to="/login" replace />;
-  return <Landing />;
+  if (ready && user) return <Navigate to="/events" replace />;
+  // Someone who picked Swahili before lands on the Swahili page.
+  if (lang === 'en' && savedLang() === 'sw') return <Navigate to="/sw" replace />;
+  // Show the page while sign-in is checked, so the pre-built HTML is not replaced by a blank screen.
+  return <Landing lang={lang} />;
+}
+
+function savedLang(): string | null {
+  try { return localStorage.getItem('epp-lang'); } catch { return null; }
 }
 
 export default function App() {
@@ -89,7 +96,8 @@ export default function App() {
             </Routes>
           ) : (
             <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Home lang="en" />} />
+            <Route path="/sw" element={<Home lang="sw" />} />
             <Route path="/home" element={<Landing />} />
             <Route path="/pricing" element={<Landing />} />
             <Route path="/login" element={<Login />} />
