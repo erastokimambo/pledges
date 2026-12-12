@@ -245,7 +245,7 @@ function Palette({ open, onClose, eventId, superAdmin, admin }: { open: boolean;
   const { rows: budget } = useCollection('budgetItems', scope);
   const { rows: meetings } = useCollection('meetings', scope);
   // Outside an event: search the person's events by name.
-  const { rows: events } = useCollection('events', open && !eventId && !admin ? null : undefined);
+  const { rows: events } = useCollection('events', open && !eventId ? null : undefined);
   useEffect(() => { if (open) { setQ(''); setHi(0); } }, [open]);
 
   const rows = useMemo<PaletteRow[]>(() => {
@@ -287,7 +287,7 @@ function Palette({ open, onClose, eventId, superAdmin, admin }: { open: boolean;
     if (!eventId && q.trim()) {
       for (const e of events) {
         const hay = haystack([e.name]);
-        if (matches(q, hay)) out.push({ key: `e-${e.id}`, label: e.name, hint: t('ui.go'), icon: <EventOutlined />, go: `/e/${e.id}`, hay });
+        if (matches(q, hay)) out.push({ key: `e-${e.id}`, label: e.name, hint: t('ui.go'), icon: <EventOutlined />, go: admin ? `${adminPath('events')}?q=${encodeURIComponent(e.name)}` : `/e/${e.id}`, hay });
       }
     }
     return out.filter((r) => matches(q, r.hay)).slice(0, 30);
