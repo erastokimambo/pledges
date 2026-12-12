@@ -68,7 +68,7 @@ export function Layout({ admin = false }: { admin?: boolean }) {
   const saveFolded = (next: Record<string, boolean>) => { setFolded(next); prefs.set('folded', next); };
   // Accordion: opening one event group folds the other event groups (the admin fold is separate).
   const fold = (g: string) => {
-    if (g === 'admin' || !folded[g]) { saveFolded({ ...folded, [g]: !folded[g] }); return; }
+    if (!folded[g]) { saveFolded({ ...folded, [g]: !folded[g] }); return; }
     const next: Record<string, boolean> = { ...folded };
     for (const x of NAV_GROUPS) next[x] = x !== g;
     saveFolded(next);
@@ -147,15 +147,13 @@ export function Layout({ admin = false }: { admin?: boolean }) {
           ? item('admin', adminPath(ADMIN_SECTIONS[0].id), t('nav.admin'), <AdminPanelSettingsOutlined />, false, false, true)
           : (
             <>
-              <ListItemButton sx={{ borderRadius: 1, minHeight: 44, ...(folded.admin && inAdmin ? activeSx : {}) }} onClick={() => fold('admin')} aria-expanded={!folded.admin}>
+              {/* A plain heading, always open: its pages are listed under it, no dropdown. */}
+              <Box sx={{ display: 'flex', alignItems: 'center', px: 2, minHeight: 44 }}>
                 <ListItemIcon sx={{ minWidth: 34 }}><AdminPanelSettingsOutlined /></ListItemIcon><ListItemText primary={t('nav.admin')} />
-                <ExpandMore fontSize="small" sx={chevron(!folded.admin)} />
-              </ListItemButton>
-              <Collapse in={!folded.admin} {...springy}>
-                <List dense disablePadding>
-                  {ADMIN_SECTIONS.map((s) => item(s.id, adminPath(s.id), t(`admin.${s.labelKey}`), null, false, true, false))}
-                </List>
-              </Collapse>
+              </Box>
+              <List dense disablePadding aria-label={t('nav.admin')}>
+                {ADMIN_SECTIONS.map((s) => item(s.id, adminPath(s.id), t(`admin.${s.labelKey}`), null, false, true, false))}
+              </List>
             </>
           ))}
       </List>
