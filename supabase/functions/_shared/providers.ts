@@ -60,6 +60,10 @@ export const PROVIDER_FIELDS: Record<string, string[]> = {
   payments: ['clientId', 'clientSecret'],
 };
 
+/** Names for extra secrets a super admin adds by hand (like GitHub repository secrets). */
+export const SECRET_NAME = /^[A-Za-z][A-Za-z0-9_]{0,49}$/;
+export const MAX_SECRETS = 30;
+
 /** Keys a channel needs before messages can go out. */
 const REQUIRED: Record<string, string[]> = { sms: ['apiKey', 'secretKey'], whatsapp: ['accessToken', 'phoneNumberId'] };
 export const hasKeys = (ch: string, s: Settings | undefined) =>

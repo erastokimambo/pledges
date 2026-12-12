@@ -90,15 +90,41 @@ Deno.test('admin: saving keys needs a fresh code, stores them encrypted, returns
   const h = handler(store, { a: ADMIN }, undefined, now);
   assertEquals((await h(req('PUT', '/admin/integrations/sms', { token: 'a', body: { apiKey: 'abcd9999' } }))).status, 401);
   assertEquals((await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: '000000', body: { apiKey: 'abcd9999' } }))).status, 401);
-  const res = await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: totp(SECRET, now), body: { apiKey: ' abcd9999 ', secretKey: 'zz5678', bogus: 'x' } }));
+  const res = await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: totp(SECRET, now), body: { apiKey: ' abcd9999 ', secretKey: 'zz5678' } }));
   assertEquals(res.status, 200);
   assertEquals(await res.json(), { apiKey: '••••9999', secretKey: '••••5678' });
   assertEquals(decrypt(KEY, data.sms.apiKey), 'abcd9999');
-  assertEquals(data.sms.bogus, undefined);
-  assertEquals(audits, ['update_integration:sms']);
+  assertEquals(data.sms.apiKey.at, new Date(now).toISOString());
+  assertEquals(audits, ['update_integration:sms: apiKey, secretKey']);
+  // A badly named extra secret is refused, nothing is saved.
+  const bad = await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: totp(SECRET, now), body: { 'bad name!': 'x', senderId: 'Mdala' } }));
+  assertEquals(bad.status, 400);
+  assertEquals(data.sms.senderId, undefined);
+  assertEquals((await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: totp(SECRET, now), body: { apiKey: '  ' } }))).status, 400);
   assertEquals((await h(req('PUT', '/admin/integrations/nope', { token: 'a', otp: totp(SECRET, now), body: {} }))).status, 404);
   const list = await (await h(req('GET', '/admin/integrations', { token: 'a' }))).json();
   assertEquals(list, { sms: { apiKey: '••••9999', secretKey: '••••5678' } });
+});
+
+Deno.test('admin: secrets work like GitHub secrets: add by name, list with time, remove', async () => {
+  const old = encrypt(KEY, 'k1'); // saved before times were kept
+  const { store, data, audits } = memoryStore({ sms: { apiKey: old } });
+  const now = 1_765_000_000_000;
+  const h = handler(store, { a: ADMIN }, undefined, now);
+  const put = await h(req('PUT', '/admin/integrations/sms?detail=1', { token: 'a', otp: totp(SECRET, now), body: { CALLBACK_TOKEN: 'cb-4321' } }));
+  assertEquals(put.status, 200);
+  const at = new Date(now).toISOString();
+  assertEquals(await put.json(), { apiKey: { mask: '••••k1', updatedAt: null }, CALLBACK_TOKEN: { mask: '••••4321', updatedAt: at } });
+  const list = await (await h(req('GET', '/admin/integrations?detail=1', { token: 'a' }))).json();
+  assertEquals(list.sms.CALLBACK_TOKEN, { mask: '••••4321', updatedAt: at });
+  // Removing needs a code, and only touches that one secret.
+  assertEquals((await h(req('DELETE', '/admin/integrations/sms/CALLBACK_TOKEN', { token: 'a' }))).status, 401);
+  assertEquals((await h(req('DELETE', '/admin/integrations/sms/NOPE', { token: 'a', otp: totp(SECRET, now) }))).status, 404);
+  assertEquals((await h(req('DELETE', '/admin/integrations/nope/x', { token: 'a', otp: totp(SECRET, now) }))).status, 404);
+  const del = await h(req('DELETE', '/admin/integrations/sms/CALLBACK_TOKEN', { token: 'a', otp: totp(SECRET, now) }));
+  assertEquals(del.status, 200);
+  assertEquals(Object.keys(data.sms), ['apiKey']);
+  assertEquals(audits, ['update_integration:sms: CALLBACK_TOKEN', 'remove_integration_secret:sms: CALLBACK_TOKEN']);
 });
 
 Deno.test('admin: Send test uses the saved keys', async () => {

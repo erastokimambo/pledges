@@ -1,6 +1,7 @@
 // Super admin API (replaces the /admin/* routes of server/).
-//   GET  /admin/integrations                  masked keys for every provider
-//   PUT  /admin/integrations/:provider        save keys (needs a fresh authenticator code in X-OTP)
+//   GET  /admin/integrations                  masked keys for every provider (?detail=1: { mask, updatedAt } per key)
+//   PUT  /admin/integrations/:provider        add or update secrets (needs a fresh authenticator code in X-OTP)
+//   DELETE /admin/integrations/:provider/:name remove one secret (X-OTP)
 //   POST /admin/integrations/:provider/test   send one test message with the saved keys (X-OTP too)
 //   GET  /admin/2fa                           { enrolled }
 //   POST /admin/2fa/setup                     first-time authenticator setup; refused once set up
@@ -9,7 +10,7 @@
 // Only the last four characters of a key ever come back to the browser.
 import { encrypt, mask, newTotpSecret, verifyTotp, type Box } from './crypto.ts';
 import { SMTP_FIELDS, type Mgmt } from './mgmt.ts';
-import { PROVIDER_FIELDS, providers as defaultProviders, type Send } from './providers.ts';
+import { PROVIDER_FIELDS, SECRET_NAME, MAX_SECRETS, providers as defaultProviders, type Send } from './providers.ts';
 import { cors, json } from './http.ts';
 import { isSuperAdmin, settingsFor, type AuthUser, type Store } from './store.ts';
 
@@ -26,6 +27,9 @@ export interface AdminDeps {
 }
 
 const masked = (fields: Record<string, Box>) => Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, mask(v)]));
+/** Like GitHub repository secrets: the value never comes back, only its last four characters and when it was saved. */
+const detailed = (fields: Record<string, Box>) =>
+  Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, { mask: mask(v), updatedAt: v.at ?? null }]));
 
 export function adminHandler(deps: AdminDeps) {
   const providers = deps.providers ?? defaultProviders;
@@ -71,7 +75,8 @@ export function adminHandler(deps: AdminDeps) {
 
       if (section === 'integrations' && req.method === 'GET' && !provider) {
         const all = await deps.store.allIntegrations();
-        return reply(200, Object.fromEntries(Object.entries(all).map(([p, f]) => [p, masked(f)])));
+        const view = new URL(req.url).searchParams.get('detail') ? detailed : masked;
+        return reply(200, Object.fromEntries(Object.entries(all).map(([p, f]) => [p, view(f)])));
       }
 
       // Every key change or test needs a fresh authenticator code.
@@ -99,12 +104,31 @@ export function adminHandler(deps: AdminDeps) {
         if (!allowed) return reply(404, { error: 'Unknown provider' });
         const body = await req.json().catch(() => ({}));
         const fields = await deps.store.integration(provider);
+        const at = new Date(deps.now?.() ?? Date.now()).toISOString();
+        const changed: string[] = [];
         for (const [k, v] of Object.entries(body ?? {})) {
-          if (allowed.includes(k) && typeof v === 'string' && v.trim()) fields[k] = encrypt(deps.key(), v.trim());
+          if (typeof v !== 'string' || !v.trim()) continue;
+          // Known keys for the provider, or any extra secret with a plain name (letters, digits, _).
+          if (!allowed.includes(k) && !SECRET_NAME.test(k)) return reply(400, { error: `"${k}" is not a valid secret name. Use letters, numbers and _ only, starting with a letter.` });
+          if (!(k in fields) && Object.keys(fields).length >= MAX_SECRETS) return reply(400, { error: `A provider can hold at most ${MAX_SECRETS} secrets.` });
+          if (v.length > 4096) return reply(400, { error: 'That value is too long.' });
+          fields[k] = { ...encrypt(deps.key(), v.trim()), at };
+          changed.push(k);
         }
+        if (!changed.length) return reply(400, { error: 'Nothing to save.' });
         await deps.store.saveIntegration(provider, fields, user!.id);
-        await deps.store.audit(user!.id, 'update_integration', provider);
-        return reply(200, masked(fields));
+        await deps.store.audit(user!.id, 'update_integration', `${provider}: ${changed.join(', ')}`);
+        return reply(200, new URL(req.url).searchParams.get('detail') ? detailed(fields) : masked(fields));
+      }
+
+      if (section === 'integrations' && req.method === 'DELETE' && provider && action) {
+        if (!PROVIDER_FIELDS[provider]) return reply(404, { error: 'Unknown provider' });
+        const fields = await deps.store.integration(provider);
+        if (!(action in fields)) return reply(404, { error: 'No secret with that name.' });
+        delete fields[action];
+        await deps.store.saveIntegration(provider, fields, user!.id);
+        await deps.store.audit(user!.id, 'remove_integration_secret', `${provider}: ${action}`);
+        return reply(200, detailed(fields));
       }
 
       if (section === 'integrations' && req.method === 'POST' && provider && action === 'test') {

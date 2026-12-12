@@ -3,7 +3,8 @@
 import crypto from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
-export type Box = { iv: string; tag: string; data: string; last4: string };
+/** An encrypted value. `at` is when it was saved (ISO time; missing on values saved before Dec 2026). */
+export type Box = { iv: string; tag: string; data: string; last4: string; at?: string };
 
 /** MASTER_KEY: 32 random bytes, base64 (openssl rand -base64 32). An Edge Function secret. */
 export function masterKey(b64: string | undefined): Uint8Array {
