@@ -240,5 +240,31 @@ export function createSupabaseStore(sb: SupabaseClient): DataStore {
       const { error } = await sb.rpc('set_event_plan', { event_id: eventId, plan });
       fail(error);
     },
+
+    async accountDeletion() {
+      const { data: u } = await sb.auth.getUser();
+      if (!u.user) return null;
+      const { data, error } = await sb.from('account_deletions').select('purge_after, requested_at').eq('user_id', u.user.id).maybeSingle();
+      fail(error);
+      return data ? { purgeAfter: data.purge_after as string, requestedAt: data.requested_at as string } : null;
+    },
+    async requestAccountDeletion(reason) {
+      const { data, error } = await sb.rpc('request_account_deletion', { p_reason: reason });
+      fail(error);
+      return data as string;
+    },
+    async cancelAccountDeletion() {
+      const { error } = await sb.rpc('cancel_account_deletion');
+      fail(error);
+    },
+    async deleteEvent(eventId) {
+      const { error } = await sb.rpc('delete_event', { p_event_id: eventId });
+      fail(error);
+    },
+    async forgetGuest(code) {
+      const { data, error } = await sb.rpc('forget_guest', { card_code: code });
+      fail(error);
+      return !!data;
+    },
   } satisfies DataStore;
 }

@@ -8,6 +8,8 @@ export { OtpError, AuthFailure, PasskeyError };
 
 /** Passkey sign-in and management, or null where passkeys can't work (demo, Firebase, Android app, old browser). */
 export const passkeys: PasskeyApi | null = backend?.passkeys ?? null;
+/** A fresh 6-digit code before deleting an account or event, or null where the backend has none (demo). */
+export const confirmCode = backend?.confirmCode ?? null;
 
 /**
  * Sign-in by text code. On Supabase it is built in (codes go out through Beem via the Send SMS hook).

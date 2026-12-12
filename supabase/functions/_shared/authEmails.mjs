@@ -111,13 +111,15 @@ export const AUTH_EMAILS = {
       en: { title: 'Reset your password', body: ['We received a request to reset the password for your account. Tap the button above to choose a new one.'], note: 'This link works once and expires after an hour.' },
     }),
   },
+  // Sent by signInWithOtp({ email }): the app uses it only to confirm it's you before deleting an account or
+  // an event, so it carries the 6-digit code to type (verifyOtp type 'email'), not a sign-in button.
   magic_link: {
-    subject: 'Kiungo chako cha kuingia · Your sign-in link',
+    subject: 'Namba yako ya uthibitisho · Your confirmation code',
     html: page({
-      preheader: 'Ingia kwenye Michango kwa kubonyeza mara moja. Sign in to Michango with one tap.',
-      action: 'Ingia · Sign in',
-      sw: { title: 'Ingia kwenye Michango', body: ['Bonyeza kitufe hapa chini kuingia kwenye akaunti yako. Huhitaji nenosiri.'], note: 'Kiungo hiki kinatumika mara moja tu.' },
-      en: { title: 'Sign in to Michango', body: ['Tap the button above to sign in to your account. No password needed.'], note: 'This link works once.' },
+      preheader: 'Namba ya kuthibitisha kuwa ni wewe kwenye Michango. Your code to confirm it is you on Michango.',
+      action: 'code',
+      sw: { title: 'Thibitisha kuwa ni wewe', body: ['Andika namba hii kwenye Michango kuthibitisha ombi lako (kwa mfano kufuta akaunti au shughuli):'], note: 'Kama hukuomba hili, puuza barua hii. Usimpe mtu yeyote namba hii.' },
+      en: { title: 'Confirm it is you', body: ['Enter this code in Michango to confirm your request (for example deleting an account or an event).'], note: 'If you did not ask for this, ignore this email. Never share this code with anyone.' },
     }),
   },
   email_change: {

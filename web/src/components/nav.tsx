@@ -19,6 +19,7 @@ import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import ScheduleSendOutlined from '@mui/icons-material/ScheduleSendOutlined';
 import VideocamOutlined from '@mui/icons-material/VideocamOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
+import FolderZipOutlined from '@mui/icons-material/FolderZipOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import type { NewWhat } from './actions';
 
@@ -39,6 +40,7 @@ export const SETTINGS_PAGES = [
   { id: 'video', group: 'event', icon: <VideocamOutlined /> },
   { id: 'auto', group: 'messages', icon: <ScheduleSendOutlined /> },
   { id: 'audit', group: 'records', icon: <HistoryOutlined /> },
+  { id: 'data', group: 'records', icon: <FolderZipOutlined /> },
 ] as const;
 export const SETTINGS_GROUPS = ['event', 'messages', 'records'] as const;
 export type SettingsPageId = (typeof SETTINGS_PAGES)[number]['id'];

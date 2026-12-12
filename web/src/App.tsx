@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Layout } from './components/Layout';
 import { FeedbackProvider } from './components/feedback';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { AccountClosingGate } from './components/DataRights';
 import Login from './pages/Login';
 import Events from './pages/Events';
 import Contacts from './pages/Contacts';
@@ -37,7 +38,8 @@ function Private({ children, admin }: { children: ReactNode; admin?: boolean }) 
   if (!user) return <Navigate to="/login" replace />;
   if (!user.verified) return <VerifyEmail />;
   if (admin && !isStaff(user)) return IS_ADMIN_HOST ? <NotAdmin /> : <Navigate to="/events" replace />;
-  return children;
+  // A pending account deletion closes the account: only "keep my account", download and sign out show.
+  return <AccountClosingGate>{children}</AccountClosingGate>;
 }
 
 // Signed in on the admin address without super admin rights.

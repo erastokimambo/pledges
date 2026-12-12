@@ -121,6 +121,30 @@ export function createLocalStore(): DataStore {
       emit();
       return rows('cards').find((c) => c.code === code) ?? null;
     },
+    // Demo versions of the PDPA tools (no code needed: there is no real account here).
+    async deleteEvent(eventId) {
+      const next = { ...db } as typeof db;
+      for (const c of Object.keys(db) as CollectionName[]) {
+        (next as Record<string, unknown[]>)[c] = (db[c] as unknown as { id: ID; eventId?: ID }[])
+          .filter((r) => (c === 'events' ? r.id !== eventId : r.eventId !== eventId));
+      }
+      db = next;
+      emit();
+    },
+    async forgetGuest(code) {
+      const card = rows('cards').find((c) => c.code === code);
+      if (!card) return false;
+      const same = (r: { eventId: ID; contactId?: ID }) => r.eventId === card.eventId && r.contactId === card.contactId;
+      db = {
+        ...db,
+        cards: rows('cards').map((c) => (same(c) ? { ...c, guestName: undefined } : c)),
+        contacts: rows('contacts').map((c) => (c.id === card.contactId ? { ...c, name: 'Removed guest', phone: '', notes: undefined, optedOut: true } : c)),
+        messages: rows('messages').filter((m) => !same(m)),
+        payments: rows('payments').map((p) => (same(p) ? { ...p, payerName: undefined, payerPhone: undefined, rawText: undefined } : p)),
+      };
+      emit();
+      return true;
+    },
     async rsvp(code, answer) {
       const at = new Date().toISOString();
       db = { ...db, cards: rows('cards').map((c) => (c.code === code ? { ...c, rsvp: answer, rsvpAt: at, openedAt: c.openedAt ?? at } : c)) };
