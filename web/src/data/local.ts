@@ -5,7 +5,8 @@ import type { CollectionMap, CollectionName, ID } from '../domain/types';
 import { type DataStore, type NewDoc, newId, queueMessagesLocally } from './repo';
 import { seedDemo, seedMeetings, seedMessages, seedVendorDetails } from './seed';
 import { thankYouKey, thankYouRecipients } from '../domain/thankYou';
-import { messageCredits } from '../domain/messages';
+import { NotEnoughCredits, messageCredits } from '../domain/messages';
+import { summaryText } from '../domain/autoMessages';
 import { cleanReference, planOf, upgradeCost } from '../domain/plans';
 import { DEFAULT_PRICING, PRICING_KEY, planLimits, planPrice, type Pricing } from '../site/pricing';
 
@@ -15,7 +16,7 @@ const date = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', 
 type DB = { [K in CollectionName]: CollectionMap[K][] };
 
 const empty = (): DB => ({
-  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [], moneyIn: [], vendorPayments: [],
+  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [], moneyIn: [], vendorPayments: [], autoMessages: [],
 });
 
 function load(): DB {
@@ -114,9 +115,30 @@ export function createLocalStore(): DataStore {
     async findCardByCode(code) {
       return rows('cards').find((c) => c.code === code) ?? null;
     },
-    async rsvp(code, answer) {
-      db = { ...db, cards: rows('cards').map((c) => (c.code === code ? { ...c, rsvp: answer } : c)) };
+    async openCard(code) {
+      const at = new Date().toISOString();
+      db = { ...db, cards: rows('cards').map((c) => (c.code === code ? { ...c, openedAt: c.openedAt ?? at, openCount: (c.openCount ?? 0) + 1 } : c)) };
       emit();
+      return rows('cards').find((c) => c.code === code) ?? null;
+    },
+    async rsvp(code, answer) {
+      const at = new Date().toISOString();
+      db = { ...db, cards: rows('cards').map((c) => (c.code === code ? { ...c, rsvp: answer, rsvpAt: at, openedAt: c.openedAt ?? at } : c)) };
+      emit();
+    },
+    // Demo version of send_summary_now(): the same text, queued to the chosen phone.
+    async sendSummaryNow(eventId) {
+      const a = rows('autoMessages').find((x) => x.eventId === eventId);
+      if (!a?.summaryPhone) throw new Error('summary_phone_missing');
+      const byEvent = <K extends CollectionName>(c: K) => rows(c).filter((r) => (r as { eventId?: ID }).eventId === eventId);
+      const ev = rows('events').find((e) => e.id === eventId);
+      const body = summaryText({ event: ev, pledges: byEvent('pledges'), payments: byEvent('payments'), cards: byEvent('cards') }, new Date());
+      const left = a.summaryChannel === 'sms' ? ev?.smsCredits ?? 0 : ev?.whatsappCredits ?? 0;
+      const needed = messageCredits(a.summaryChannel, body);
+      if (needed > left) throw new NotEnoughCredits(a.summaryChannel, needed, left);
+      await this.create('messages', { eventId, contactId: '_summary', toPhone: a.summaryPhone, channel: a.summaryChannel, kind: 'summary', body, status: 'queued', credits: needed });
+      await this.update('events', eventId, a.summaryChannel === 'sms' ? { smsCredits: left - needed } : { whatsappCredits: left - needed });
+      return body;
     },
     async checkIn(op) {
       const card = rows('cards').find((c) => c.code === op.code);
@@ -126,7 +148,7 @@ export function createLocalStore(): DataStore {
       log[op.id] = { cardId: card.id, people: op.people };
       saveCheckInLog(log);
       const checkedIn = card.checkedIn + op.people;
-      db = { ...db, cards: rows('cards').map((c) => (c.id === card.id ? { ...c, checkedIn } : c)) };
+      db = { ...db, cards: rows('cards').map((c) => (c.id === card.id ? { ...c, checkedIn, arrivedAt: c.arrivedAt ?? op.at } : c)) };
       emit();
       return { status: checkedIn > card.headcount ? 'over' as const : 'ok' as const, cardId: card.id, guestName: card.guestName, headcount: card.headcount, checkedIn };
     },
@@ -139,7 +161,7 @@ export function createLocalStore(): DataStore {
       const card = rows('cards').find((c) => c.id === op.cardId);
       if (!card) return null;
       const checkedIn = Math.max(0, card.checkedIn - op.people);
-      db = { ...db, cards: rows('cards').map((c) => (c.id === card.id ? { ...c, checkedIn } : c)) };
+      db = { ...db, cards: rows('cards').map((c) => (c.id === card.id ? { ...c, checkedIn, arrivedAt: checkedIn ? c.arrivedAt : undefined } : c)) };
       emit();
       return checkedIn;
     },

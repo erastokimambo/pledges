@@ -38,6 +38,10 @@ import { formatDate } from '../domain/dates';
 import { buildReport } from '../domain/report';
 import { Locked, useUpgrade } from '../components/Upgrade';
 import { usePlan } from '../site/pricing';
+import { deliveryByContact, eventSteps, guestActivity, guestStats } from '../domain/guests';
+import { EventStepsList, GuestActivityList, InvitationRings } from '../components/GuestOverview';
+import TimelineOutlined from '@mui/icons-material/TimelineOutlined';
+import PlaylistAddCheckOutlined from '@mui/icons-material/PlaylistAddCheckOutlined';
 
 // One colour per pledge status, the same as the status pills elsewhere.
 const STATUS_COLORS = { paid: 'var(--pl-good)', part_paid: 'var(--pl-amber)', pledged: 'var(--pl-pledged)', overpaid: 'var(--pl-warn)' } as const;
@@ -53,9 +57,9 @@ function RiskChip({ risk }: { risk: Risk }) {
   return <Box sx={{ bgcolor: c.bg, color: c.fg, borderRadius: 1, px: 1, py: 0.25, fontSize: 12, fontWeight: 600, minWidth: 64, textAlign: 'center', flexShrink: 0 }}>{t(`plan.risk.${risk}`)}</Box>;
 }
 
-function Card({ title, icon, accent = 'green', hint, children, action, breakable }: { title: string; icon: React.ReactNode; accent?: 'green' | 'gold' | 'rose'; hint?: string; children: React.ReactNode; action?: React.ReactNode; breakable?: boolean }) {
+function Card({ title, icon, accent = 'green', hint, children, action, breakable, wide }: { title: string; icon: React.ReactNode; accent?: 'green' | 'gold' | 'rose'; hint?: string; children: React.ReactNode; action?: React.ReactNode; breakable?: boolean; wide?: boolean }) {
   return (
-    <Paper component="article" className="report-card report-section" data-accent={accent} sx={{ breakInside: breakable ? 'auto' : 'avoid' }}>
+    <Paper component="article" className="report-card report-section" data-accent={accent} sx={{ breakInside: breakable ? 'auto' : 'avoid', ...(wide ? { gridColumn: '1 / -1' } : {}) }}>
       <header className="report-card-header">
         <div className="report-card-heading">
           <span className="report-card-icon" aria-hidden="true">{icon}</span>
@@ -137,8 +141,12 @@ function PrintHeader({ name, when, printedBy }: { name: string; when: string; pr
 
 export default function Reports() {
   const { t, i18n } = useTranslation();
-  const { eventId, event, totals, pledges, payments, contactById, paid, budget, cards } = useEventData();
+  const { eventId, event, totals, pledges, payments, contacts, contactById, paid, budget, cards } = useEventData();
   const { rows: meetings } = useCollection('meetings', eventId);
+  const { rows: messages } = useCollection('messages', eventId);
+  const gStats = useMemo(() => guestStats(cards), [cards]);
+  const activity = useMemo(() => guestActivity(cards, 8), [cards]);
+  const steps = useMemo(() => eventSteps({ contacts, cards, delivery: deliveryByContact(messages, cards) }), [contacts, cards, messages]);
   const toReview = payments.filter((p) => p.status !== 'matched').length;
   const [edit, setEdit] = useState<Partial<BudgetItemDoc> | null>(null);
   const [paying, setPaying] = useState<BudgetItemDoc | null>(null);
@@ -441,19 +449,17 @@ export default function Reports() {
         {/* The agreed theme: colours, dress code, style. */}
         <ThemeSummary />
 
-        {/* Guests: cards, RSVPs and who came. */}
-        <Card title={t('report.guests')} icon={<ConfirmationNumberOutlined />} accent="green" action={<Button size="small" variant="outlined" component={RouterLink} to={`/e/${eventId}/messages?preset=rsvp`} disabled={!r.guests.pending} sx={{ displayPrint: 'none' }}>{t('report.sendReminder')}</Button>}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 6rem), 1fr))', gap: 1 }}>
-            {([
-              ['cards', r.guests.cards], ['expected', r.guests.people], ['checkedIn', r.guests.checkedIn],
-              ['rsvpYes', r.guests.yes], ['rsvpNo', r.guests.no], ['rsvpPending', r.guests.pending],
-            ] as const).map(([k, v]) => (
-              <Box key={k} className="report-tile">
-                <Typography variant="h6" sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>{v}</Typography>
-                <Typography variant="caption" color="text.secondary">{t(`report.${k}`)}</Typography>
-              </Box>
-            ))}
-          </Box>
+        {/* Guests: cards opened, answers and who came, each with a way to the list behind it. */}
+        <Card wide title={t('report.guests')} icon={<ConfirmationNumberOutlined />} accent="green" hint={t('guests.ringsHint', { cards: gStats.cards, people: gStats.people })} action={<Button size="small" variant="outlined" component={RouterLink} to={`/e/${eventId}/messages?preset=rsvp`} disabled={!r.guests.pending} sx={{ displayPrint: 'none' }}>{t('report.sendReminder')}</Button>}>
+          <InvitationRings eventId={eventId} s={gStats} />
+        </Card>
+
+        {/* Guest steps from list to door, and what guests did last. */}
+        <Card title={t('guests.stepsTitle')} icon={<PlaylistAddCheckOutlined />} accent="gold" hint={t('guests.stepsOf', { done: steps.filter((x) => x.done).length, total: steps.length })}>
+          <EventStepsList eventId={eventId} steps={steps} />
+        </Card>
+        <Card title={t('guests.activityTitle')} icon={<TimelineOutlined />} accent="green" hint={t('guests.activityHint')}>
+          <GuestActivityList items={activity} />
         </Card>
       </Box>
       {!limits.export && <Box className="report-export-gate" sx={{ displayPrint: 'none' }}><Locked gate="export" onUpgrade={() => up.upgrade('export')} /></Box>}

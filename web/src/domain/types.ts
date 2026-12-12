@@ -177,8 +177,16 @@ export interface CardDoc {
   headcount: number;
   code: string; // short, unguessable code used in the QR and short link
   side?: 'ours' | 'in_laws';
-  rsvp?: 'yes' | 'no' | 'pending';
+  rsvp?: 'yes' | 'no' | 'maybe' | 'pending';
   checkedIn: number;
+  /** First time the guest opened the card link, and how many times it was opened. */
+  openedAt?: string;
+  openCount?: number;
+  /** When the guest answered, and when the first person on the card came in. */
+  rsvpAt?: string;
+  arrivedAt?: string;
+  /** The committee sent this card on WhatsApp from their own phone. */
+  whatsappSharedAt?: string;
   // Copied onto the card so the public guest page needs nothing else.
   guestName?: string;
   eventName?: string;
@@ -188,7 +196,7 @@ export interface CardDoc {
 }
 
 export type Channel = 'sms' | 'whatsapp';
-export type MessageKind = 'pledge_request' | 'reminder' | 'card' | 'thank_you' | 'other';
+export type MessageKind = 'pledge_request' | 'reminder' | 'card' | 'thank_you' | 'acknowledgement' | 'summary' | 'other';
 
 export interface MessageDoc {
   id: ID;
@@ -206,6 +214,8 @@ export interface MessageDoc {
   providerRef?: string;
   /** Set for messages that must go out only once per event, e.g. 'thank_you:<contactId>'. */
   dedupeKey?: string;
+  /** Sent to this phone instead of the contact's (the daily summary; contactId is then '_summary'). */
+  toPhone?: string;
   createdAt: string;
 }
 
@@ -289,6 +299,31 @@ export interface CollectionMap {
   thankYouPlans: ThankYouPlanDoc;
   moneyIn: MoneyInDoc;
   vendorPayments: VendorPaymentDoc;
+  autoMessages: AutoMessagesDoc;
+}
+
+export type ReminderMode = 'off' | 'weekly' | 'every_3_days';
+
+/** An event's automatic messages (one per event; id = eventId). The database's hourly job and a payments trigger send them. */
+export interface AutoMessagesDoc {
+  id: ID;
+  eventId: ID;
+  reminderMode: ReminderMode;
+  reminderChannel: Channel;
+  reminderHour: number; // 0-23, Tanzania time
+  reminderBody: string;
+  lastReminderOn?: string;
+  ackEnabled: boolean;
+  ackChannel: Channel;
+  ackBody: string;
+  summaryEnabled: boolean;
+  summaryChannel: Channel;
+  summaryPhone: string; // +255…
+  summaryHour: number;
+  lastSummaryOn?: string;
+  lastNote?: string;
+  lastRunAt?: string;
+  createdAt: string;
 }
 
 /** Where money that is not a pledge came from: the hosts (groom, bride, family) or anyone else. */

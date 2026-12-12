@@ -11,7 +11,7 @@ export function billingDay(timestamp: string): string {
   return Number.isNaN(instant.getTime()) ? timestamp.slice(0, 10) : billingDayFormat.format(instant);
 }
 
-export const USAGE_KINDS: MessageKind[] = ['pledge_request', 'reminder', 'card', 'thank_you', 'other'];
+export const USAGE_KINDS: MessageKind[] = ['pledge_request', 'reminder', 'card', 'thank_you', 'acknowledgement', 'summary', 'other'];
 
 /** Credits a message took. Failed messages are refunded, so they count as 0. */
 export function creditsOf(m: MessageDoc): number {

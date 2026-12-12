@@ -4,6 +4,7 @@ import * as eventDay from './locales/eventDay';
 import * as ui from './locales/ui';
 import * as errors from './locales/errors';
 import * as users from './locales/users';
+import * as guests from './locales/guests';
 
 // English is the default while building; switch DEFAULT_LANG to 'sw' at launch.
 // Swahili wording should be reviewed by the client before launch.
@@ -621,6 +622,9 @@ i18n.addResourceBundle('sw', 'translation', errors.sw, true, false);
 // Super admin → Users keeps its own in locales/users.ts.
 i18n.addResourceBundle('en', 'translation', users.en, true, false);
 i18n.addResourceBundle('sw', 'translation', users.sw, true, false);
+// Guest tracking, the dashboard's guest cards and automatic messages keep theirs in locales/guests.ts.
+i18n.addResourceBundle('en', 'translation', guests.en, true, false);
+i18n.addResourceBundle('sw', 'translation', guests.sw, true, false);
 
 export function setLang(l: 'en' | 'sw') {
   i18n.changeLanguage(l);
