@@ -19,6 +19,7 @@ import { SMTP_FIELDS, type Mgmt } from './mgmt.ts';
 import { GATEWAY_CARD, gatewayHasKeys, PROVIDER_FIELDS, SECRET_NAME, MAX_SECRETS, SMS_GATEWAYS, providers as defaultProviders, type Send, type SmsGateway } from './providers.ts';
 import { gatewayKeys, gatewayName, readState, shouldTakeOver, toTop, writeState } from './smsRouter.ts';
 import { cors, json } from './http.ts';
+import { serverFailure, type ErrorLog } from './errors.ts';
 import { isSuperAdmin, settingsFor, type AuthUser, type Store } from './store.ts';
 
 export interface AdminDeps {
@@ -31,6 +32,8 @@ export interface AdminDeps {
   now?: () => number;
   /** Supabase Management API; null when PLEDGES_MANAGEMENT_TOKEN is not set. */
   mgmt?: Mgmt | null;
+  /** Super admin → Errors: where a failure is recorded under its support reference. */
+  logError?: ErrorLog;
 }
 
 const masked = (fields: Record<string, Box>) => Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, mask(v)]));
@@ -73,6 +76,7 @@ export function adminHandler(deps: AdminDeps) {
     const h = cors(req, deps.origins);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
     const reply = (status: number, body: unknown) => json(status, body, h);
+    let caller: AuthUser | null = null;
     try {
       // Path after the function name: /admin/<section>[/a[/b]]
       const parts = new URL(req.url).pathname.split('/').filter(Boolean);
@@ -83,6 +87,7 @@ export function adminHandler(deps: AdminDeps) {
 
       const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /i, '');
       const user = token ? await deps.userFor(token) : null;
+      caller = user;
       if (!isSuperAdmin(user)) return reply(403, { error: 'Super admin only' });
 
       if (section === '2fa') {
@@ -217,8 +222,9 @@ export function adminHandler(deps: AdminDeps) {
       }
       return reply(404, { error: 'Not found' });
     } catch (e) {
-      console.error(e);
-      return reply(500, { error: 'Server error' });
+      const path = new URL(req.url).pathname.replace(/^.*?\/admin\//, '/admin/');
+      const ref = await serverFailure(deps.logError, e, `${req.method} ${path}`, 'Super admin request failed', caller?.id);
+      return reply(500, { error: 'Server error', ref });
     }
   };
 }

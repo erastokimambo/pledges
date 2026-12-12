@@ -7,6 +7,7 @@ import { storeFor } from '../_shared/integrations.ts';
 import { masterKey } from '../_shared/crypto.ts';
 import { smsRouter } from '../_shared/smsRouter.ts';
 import { smsHookHandler } from '../_shared/smsHook.ts';
+import { errorLogFor } from '../_shared/errors.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -18,4 +19,5 @@ Deno.serve(smsHookHandler({
   // A new router per code, so it sees the latest order and gateway health.
   router: () => smsRouter({ store: storeFor(admin), key: masterKey(Deno.env.get('MASTER_KEY')) }),
   host: Deno.env.get('SITE_HOST') ?? 'pledges-8xs.pages.dev',
+  logError: errorLogFor(admin),
 }));

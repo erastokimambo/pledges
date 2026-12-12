@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { adminHandler } from '../_shared/admin.ts';
 import { masterKey } from '../_shared/crypto.ts';
 import { origins } from '../_shared/http.ts';
+import { errorLogFor } from '../_shared/errors.ts';
 import { storeFor } from '../_shared/integrations.ts';
 import { mgmtFor, projectRef } from '../_shared/mgmt.ts';
 
@@ -19,5 +20,6 @@ Deno.serve(adminHandler({
     return error ? null : data.user;
   },
   origins: origins(Deno.env.get('ALLOWED_ORIGINS')),
+  logError: errorLogFor(admin),
   mgmt: mgmtFor(Deno.env.get('PLEDGES_MANAGEMENT_TOKEN'), projectRef(Deno.env.get('SUPABASE_URL')!)),
 }));

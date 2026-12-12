@@ -6,6 +6,7 @@ import { theme } from './theme';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Layout } from './components/Layout';
 import { FeedbackProvider } from './components/feedback';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import Login from './pages/Login';
 import Events from './pages/Events';
 import Contacts from './pages/Contacts';
@@ -83,6 +84,7 @@ export default function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <FeedbackProvider>
+      <ErrorBoundary>
       <AuthProvider>
         <BrowserRouter>
           {IS_ADMIN_HOST ? (
@@ -130,6 +132,7 @@ export default function App() {
           )}
         </BrowserRouter>
       </AuthProvider>
+      </ErrorBoundary>
       </FeedbackProvider>
     </ThemeProvider>
   );

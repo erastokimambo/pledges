@@ -3,6 +3,7 @@
 // keeps the code, its expiry, wrong-try limits and resend limits.
 // Hook docs: https://supabase.com/docs/guides/auth/auth-hooks/send-sms-hook
 import type { Send, Settings } from './providers.ts';
+import { serverFailure, type ErrorLog } from './errors.ts';
 
 /** What smsRouter gives the hook: send through the gateways in order, then wait for state writes. */
 export interface HookRouter { send(msg: { phone: string; body: string }): Promise<unknown>; flush(): Promise<unknown> }
@@ -21,6 +22,8 @@ export interface HookDeps {
   settings?(): Promise<Settings>;
   send?: Send;
   host?: string;
+  /** Super admin → Errors: a sign-in text that didn't go out is recorded there (and texted to the admin). */
+  logError?: ErrorLog;
 }
 
 const hookError = (status: number, message: string) =>
@@ -47,7 +50,9 @@ export function smsHookHandler(deps: HookDeps) {
         await deps.send!(await deps.settings!(), msg);
       }
     } catch (e) {
-      console.error(`sign-in text to ${String(phone).slice(0, 6)}… failed: ${(e as Error)?.message ?? e}`);
+      // Never the whole number or the code in the log: the first digits are enough to spot a country problem.
+      const why = String((e as Error)?.message ?? e).replaceAll(otp, '******');
+      await serverFailure(deps.logError, why, `Sign-in code to ${String(phone).slice(0, 6)}…`, "A sign-in code text didn't go out");
       return hookError(502, 'The text did not go out');
     }
     return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });

@@ -20,6 +20,7 @@ import AdminOrders from './AdminOrders';
 import AdminVendors from './AdminVendors';
 import AdminSetup from './AdminSetup';
 import AdminSecrets from './AdminSecrets';
+import AdminErrors from './AdminErrors';
 import { PROVIDER_SPECS, type ProviderId } from './secretSpecs';
 import { adminPath } from '../site/host';
 import { ADMIN_SECTIONS, type AdminSectionId as SectionId } from './adminSections';
@@ -77,6 +78,8 @@ export default function Admin() {
       {is('vendors') && <AdminVendors events={events} />}
 
       {is('prices') && <AdminPricing />}
+
+      {is('errors') && <AdminErrors />}
 
       {is('setup') && (live ? <AdminSetup />
         : <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('admin.notLive')}</Alert>)}
