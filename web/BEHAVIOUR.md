@@ -28,7 +28,8 @@ Use the shared pieces below instead of building new ones per page.
 Never use the browser's `alert()`, `confirm()` or `prompt()`.
 
 ## Rules left out on purpose (and why)
-- **Trust this computer, passkeys, per-person code rate limits, sign-in email layout (2.8, 2.14–2.16):** sign-in codes are sent and checked by Supabase Auth (SMS hook → Beem); its own rate limits and templates apply. Revisit if we move codes to our own Edge Function.
+- **Passkeys (2.14), now built:** uses Supabase Auth passkeys (beta): add, rename and remove from the profile menu, "Sign in with a passkey" on the sign-in page. Not in the Android app (its https://localhost origin can't own a website passkey). Super admin actions still need the authenticator code.
+- **Trust this computer, per-person code rate limits, sign-in email layout (2.8, 2.15–2.16):** sign-in codes are sent and checked by Supabase Auth (SMS hook → Beem); its own rate limits and templates apply. Revisit if we move codes to our own Edge Function.
 - **Hidden form names, save-only addresses, data-open attributes (3.10, 13.4, 10.1):** this is a single-page React app; there are no posted forms or POST addresses. Dialogs open from React state instead.
 - **Keep-alive ping (3.7):** supabase-js refreshes the session on its own while the page is open.
 - **Tab bars, ⋮ hide tabs, second tab row (1.7–1.10 partly):** areas don't have sub-sections yet; Super admin uses side-menu items. Status filters use pills with counts (Pledges); two views of one list use toggle buttons (Payments).
