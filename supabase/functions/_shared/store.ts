@@ -9,6 +9,8 @@ export interface Store {
   saveIntegration(provider: string, fields: Record<string, Box>, by: string): Promise<void>;
   allIntegrations(): Promise<Record<string, Record<string, Box>>>;
   totpSecret(userId: string): Promise<string | null>;
+  /** First-time authenticator setup. Must not replace an existing secret (resolves false then). */
+  addTotpSecret?(userId: string, secret: string): Promise<boolean>;
   audit(actorId: string, action: string, target: string): Promise<void>;
 }
 

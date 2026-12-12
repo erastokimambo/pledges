@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertMatch } from 'jsr:@std/assert@1';
-import { decrypt, encrypt, totp, verifyTotp, type Box } from '../_shared/crypto.ts';
+import { base32Decode, decrypt, encrypt, newTotpSecret, totp, verifyTotp, type Box } from '../_shared/crypto.ts';
+import { mgmtFor, projectRef, type Mgmt } from '../_shared/mgmt.ts';
 import { sms, toMsisdn, hasKeys, type Send } from '../_shared/providers.ts';
 import { adminHandler } from '../_shared/admin.ts';
 import { smsHookHandler, smsText } from '../_shared/smsHook.ts';
@@ -57,8 +58,8 @@ function memoryStore(init: Record<string, Record<string, Box>> = {}) {
   return { store, data, audits };
 }
 
-function handler(store: Store, users: Record<string, AuthUser>, providers?: Record<string, Send>, now = 1_765_000_000_000) {
-  return adminHandler({ store, key: () => KEY, userFor: (t) => Promise.resolve(users[t] ?? null), origins: [ORIGIN], providers, now: () => now });
+function handler(store: Store, users: Record<string, AuthUser>, providers?: Record<string, Send>, now = 1_765_000_000_000, mgmt: Mgmt | null = null) {
+  return adminHandler({ store, key: () => KEY, userFor: (t) => Promise.resolve(users[t] ?? null), origins: [ORIGIN], providers, now: () => now, mgmt });
 }
 
 const req = (method: string, path: string, opts: { token?: string; otp?: string; body?: unknown } = {}) =>
@@ -133,4 +134,64 @@ Deno.test('SMS hook: signed requests only; texts the code with the autofill line
   const r = await down(new Request('https://x', { method: 'POST', body }));
   assertEquals(r.status, 502);
   assertEquals((await r.json()).error.http_code, 502);
+});
+
+Deno.test('new authenticator secrets are 32 base32 characters (160 bits)', () => {
+  const s = newTotpSecret();
+  assertMatch(s, /^[A-Z2-7]{32}$/);
+  assertEquals(base32Decode(s).length, 20);
+});
+
+Deno.test('admin 2FA: first-time setup only, for super admins', async () => {
+  const secrets: Record<string, string> = {};
+  const { store } = memoryStore();
+  store.totpSecret = (id) => Promise.resolve(secrets[id] ?? null);
+  store.addTotpSecret = (id, s) => { if (secrets[id]) return Promise.resolve(false); secrets[id] = s; return Promise.resolve(true); };
+  const other: AuthUser = { id: 'x', email: 'x@example.com', email_confirmed_at: 'y' };
+  const h = handler(store, { a: ADMIN, x: other });
+  assertEquals((await h(req('POST', '/admin/2fa/setup', { token: 'x' }))).status, 403);
+  assertEquals(await (await h(req('GET', '/admin/2fa', { token: 'a' }))).json(), { enrolled: false });
+  const res = await h(req('POST', '/admin/2fa/setup', { token: 'a' }));
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(secrets[ADMIN.id], body.secret);
+  assertEquals(body.otpauth, `otpauth://totp/Pledges%3Akimambo.erasto%40gmail.com?secret=${body.secret}&issuer=Pledges`);
+  assertEquals((await h(req('POST', '/admin/2fa/setup', { token: 'a' }))).status, 409, 'cannot replace an existing authenticator');
+  assertEquals(secrets[ADMIN.id], body.secret);
+  assertEquals(await (await h(req('GET', '/admin/2fa', { token: 'a' }))).json(), { enrolled: true });
+});
+
+Deno.test('admin SMTP: read without the password, save with a fresh code', async () => {
+  const { store, audits } = memoryStore();
+  const now = 1_765_000_000_000;
+  const patches: Record<string, unknown>[] = [];
+  const mgmt: Mgmt = {
+    getAuthConfig: () => Promise.resolve({ smtp_host: 'smtp.hostinger.com', smtp_port: '465', smtp_user: 'no-reply@x.tz', smtp_pass: 'secret', smtp_admin_email: 'no-reply@x.tz', smtp_sender_name: 'Pledges' }),
+    patchAuthConfig: (b) => { patches.push(b); return Promise.resolve(); },
+  };
+  const h = handler(store, { a: ADMIN }, undefined, now, mgmt);
+  const got = await (await h(req('GET', '/admin/smtp', { token: 'a' }))).json();
+  assertEquals(got, { host: 'smtp.hostinger.com', port: '465', user: 'no-reply@x.tz', adminEmail: 'no-reply@x.tz', senderName: 'Pledges', set: true });
+  assertEquals((await h(req('PUT', '/admin/smtp', { token: 'a', body: { host: 'h' } }))).status, 401);
+  assertEquals((await h(req('PUT', '/admin/smtp', { token: 'a', otp: totp(SECRET, now), body: { port: 'abc' } }))).status, 400);
+  const ok = await h(req('PUT', '/admin/smtp', { token: 'a', otp: totp(SECRET, now), body: { host: ' smtp.x ', port: '587', pass: 'p', bogus: 'z', user: '' } }));
+  assertEquals(ok.status, 200);
+  assertEquals(patches, [{ smtp_host: 'smtp.x', smtp_port: '587', smtp_pass: 'p' }]);
+  assertEquals(audits, ['update_smtp:smtp.x']);
+  const none = handler(store, { a: ADMIN });
+  assertEquals((await none(req('GET', '/admin/smtp', { token: 'a' }))).status, 503);
+});
+
+Deno.test('Management API client: project ref, auth header, errors', async () => {
+  assertEquals(projectRef('https://zxxhsiklfjsgodenpgqu.supabase.co'), 'zxxhsiklfjsgodenpgqu');
+  assertEquals(mgmtFor(undefined, 'r'), null);
+  const calls: [string, RequestInit][] = [];
+  const f = ((u: string, i: RequestInit) => { calls.push([u, i]); return Promise.resolve(new Response('{}', { status: i?.method === 'PATCH' ? 400 : 200 })); }) as unknown as typeof fetch;
+  const m = mgmtFor('tok', 'ref1', f)!;
+  await m.getAuthConfig();
+  assertEquals(calls[0][0], 'https://api.supabase.com/v1/projects/ref1/config/auth');
+  assertEquals((calls[0][1].headers as Record<string, string>).Authorization, 'Bearer tok');
+  let err = '';
+  try { await m.patchAuthConfig({ smtp_host: 'h' }); } catch (e) { err = (e as Error).message; }
+  assertMatch(err, /Supabase settings 400/);
 });

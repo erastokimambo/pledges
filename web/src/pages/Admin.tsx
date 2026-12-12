@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography, Chip } from '@mui/material';
 import { API_URL, LIVE, MODE, store } from '../data';
-import { idToken } from '../auth/AuthContext';
+import { adminApi } from '../data/adminApi';
 import { useCollection } from '../data/hooks';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { resetDemo } from '../data/local';
 import { useTranslation } from 'react-i18next';
 import AdminPricing from './AdminPricing';
 import AdminOrders from './AdminOrders';
+import AdminSetup from './AdminSetup';
 import { PLAN_IDS, planOf } from '../domain/plans';
 import type { PlanId } from '../domain/types';
 
@@ -35,15 +36,8 @@ const PROVIDERS: { id: string; canTest?: boolean; fields: Field[] }[] = [
 
 type Masked = Record<string, Record<string, string>>; // provider -> field -> "••••1234"
 
-async function api(path: string, init?: RequestInit, otp?: string) {
-  const token = await idToken();
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(otp ? { 'X-OTP': otp } : {}), ...init?.headers },
-  });
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
-  return res.json();
-}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const api = (path: string, init?: RequestInit, otp?: string) => adminApi<any>(path, init, otp);
 
 export default function Admin() {
   const { t } = useTranslation();
@@ -87,6 +81,8 @@ export default function Admin() {
 
       <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('admin.prices')}</Typography>
       <AdminPricing />
+
+      {live && <AdminSetup otp={otp} onMessage={setMsg} />}
 
       <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('admin.keys')}</Typography>
       {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('admin.notLive')}</Alert>}

@@ -54,24 +54,27 @@ Tests: `cd supabase/functions && deno task test` (CI job `Edge Function tests` a
 
 ### One-time setup on the hosted project
 
-1. **Deploy**: `supabase functions deploy admin send-sms send-messages --project-ref zxxhsiklfjsgodenpgqu`
-   (`verify_jwt = false` for all three comes from `config.toml`; each checks its caller itself).
-2. **Function secrets** (Dashboard → Edge Functions → Secrets, or `supabase secrets set`):
-   - `MASTER_KEY` = output of `openssl rand -base64 32`. Keep a copy somewhere safe: losing it means re-entering the keys.
-   - `SEND_MESSAGES_SECRET` = output of `openssl rand -hex 32` (pg_cron sends it; see step 7).
-   - `SEND_SMS_HOOK_SECRETS` = the secret shown when you create the hook in step 3 (`v1,whsec_…`).
-   - optional `ALLOWED_ORIGINS` (default: `https://pledges-8xs.pages.dev,http://localhost:5173`, branch previews always allowed) and `SITE_HOST` (default `pledges-8xs.pages.dev`, used in the code-autofill line).
-3. **Auth → Hooks → Send SMS hook**: type HTTPS, URL `https://zxxhsiklfjsgodenpgqu.supabase.co/functions/v1/send-sms`, generate the secret, enable.
-4. **Auth → Sign In / Providers → Phone**: enable phone sign-in (the hook replaces the SMS provider). Set SMS OTP expiry to 600 seconds and length 6.
-5. **2FA for each super admin**: in the SQL editor run `select private.setup_2fa('kimambo.erasto@gmail.com');` and add the returned `otpauth://` link to Google Authenticator or Authy.
-6. On the app's **Super admin** page, enter the Beem keys and press **Send test**.
-7. **Turn on bulk sending**: in the SQL editor, store the send job's address and secret in Vault, so the
-   every-minute pg_cron job can call `send-messages` (it does nothing until both exist):
-   ```sql
-   select vault.create_secret('https://zxxhsiklfjsgodenpgqu.supabase.co/functions/v1/send-messages', 'send_messages_url');
-   select vault.create_secret('<the same value as SEND_MESSAGES_SECRET>', 'send_messages_secret');
-   ```
-   Check it runs: `select * from cron.job_run_details order by start_time desc limit 5;`
+Almost all of it is automatic. After each deploy, `scripts/configure-auth.mjs` (last step of
+`.github/workflows/supabase-deploy.yml`) uses the `SUPABASE_ACCESS_TOKEN` secret to:
+- create the function secret `MASTER_KEY` once (encrypts the keys saved on the Super admin page; never replaced),
+- store the access token as `PLEDGES_MANAGEMENT_TOKEN` (the admin function uses it, behind super admin + 2FA,
+  to save the email settings),
+- point the **Send SMS hook** at `send-sms` with a fresh `SEND_SMS_HOOK_SECRETS`, turn on **phone sign-in**,
+  6-digit codes valid 600 seconds,
+- set the **Site URL** and redirect URLs (live site, branch previews, localhost),
+- turn on **bulk sending**: `SEND_MESSAGES_SECRET` plus the Vault entries `send_messages_url` and
+  `send_messages_secret` that the every-minute pg_cron job reads.
+
+What is left is done on the app's **Super admin** page (only when the app runs on Supabase):
+1. **Set up authenticator**: shows a QR code once per super admin; scan it with Google Authenticator or Authy.
+   (Fallback: `select private.setup_2fa('<email>');` in the SQL editor.)
+2. **Email sending (SMTP)**: host, port, user, password, sender. Supabase's built-in email only reaches project
+   team members, so sign-up confirmations need this.
+3. **Beem keys**, then **Send test**.
+
+Check the cron job: `select * from cron.job_run_details order by start_time desc limit 5;`
+Optional function secrets: `ALLOWED_ORIGINS` (default `https://pledges-8xs.pages.dev,http://localhost:5173`,
+branch previews always allowed) and `SITE_HOST` (default `pledges-8xs.pages.dev`, used in the code-autofill line).
 
 ### Message credits
 
