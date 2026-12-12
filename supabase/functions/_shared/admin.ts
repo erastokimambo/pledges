@@ -9,6 +9,9 @@
 //   A Send test on an SMS gateway records whether it works; with automatic switching on, a gateway that
 //   passes takes over from one in use that has no keys or isn't known to work (see smsRouter.ts).
 //   PUT  /admin/users/:id/roles               set platform roles { roles } (X-OTP); owners can't be changed
+//   POST /admin/users/invite                  { phone, name, roles, lang } invite staff by SMS (X-OTP): roles now if
+//                                             that phone has a confirmed account, else when they sign up with it
+//   DELETE /admin/users/invites/:id           cancel an open invite (X-OTP)
 //   GET  /admin/2fa                           { enrolled }
 //   POST /admin/2fa/setup                     first-time authenticator setup; refused once set up
 //   POST /admin/2fa/verify                    check a code (X-OTP) without changing anything
@@ -36,6 +39,36 @@ export interface AdminDeps {
   mgmt?: Mgmt | null;
   /** Super admin → Errors: where a failure is recorded under its support reference. */
   logError?: ErrorLog;
+  /** Sends one SMS through the gateways in use (smsRouter); for staff invites. */
+  sms?: () => { send(msg: { phone: string; body: string }): Promise<unknown>; flush?(): Promise<unknown> };
+}
+
+const ROLE_NAME: Record<'sw' | 'en', Record<string, string>> = {
+  en: { super_admin: 'Super admin', support: 'Support', finance: 'Finance' },
+  sw: { super_admin: 'Msimamizi mkuu', support: 'Huduma kwa wateja', finance: 'Fedha' },
+};
+
+/** The invite text: one SMS. granted = they already have an account, so the role works at their next sign-in. */
+export function inviteText(o: { name: string; roles: string[]; link: string; lang: 'sw' | 'en'; granted: boolean }): string {
+  const first = o.name.trim().split(/\s+/)[0] ?? '';
+  const role = o.roles.map((r) => ROLE_NAME[o.lang][r] ?? r).join(o.lang === 'sw' ? ' na ' : ' and ');
+  const hi = o.lang === 'sw' ? (first ? `Habari ${first}, ` : 'Habari, ') : (first ? `Hi ${first}, ` : 'Hi, ');
+  if (o.lang === 'sw') {
+    return o.granted
+      ? `${hi}sasa una nafasi ya ${role} kwenye Michango. Ingia kwa namba hii: ${o.link}`
+      : `${hi}umealikwa kuwa ${role} kwenye Michango. Jisajili kwa namba hii: ${o.link}`;
+  }
+  return o.granted
+    ? `${hi}you now have ${role} access on Michango. Sign in with this number: ${o.link}`
+    : `${hi}you are invited as ${role} on Michango. Sign up with this number: ${o.link}`;
+}
+
+/** A phone as +<digits>, 9 to 15 digits; null when it isn't one. The app sends it already normalised (+255…). */
+export function cleanPhone(raw: unknown): string | null {
+  const d = String(raw ?? '').replace(/[^\d+]/g, '');
+  const digits = d.replace(/^\+/, '');
+  if (!/^\d{9,15}$/.test(digits)) return null;
+  return '+' + (digits.length === 9 ? '255' + digits : digits.startsWith('0') && digits.length === 10 ? '255' + digits.slice(1) : digits);
 }
 
 const masked = (fields: Record<string, Box>) => Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, mask(v)]));
@@ -173,6 +206,41 @@ export function adminHandler(deps: AdminDeps) {
         if (order) await deps.store.audit(user!.id, 'set_sms_gateway', order.map(gatewayName).join(' → '));
         if (auto != null) await deps.store.audit(user!.id, 'set_sms_auto_switch', auto ? 'on' : 'off');
         return reply(200, await gatewayView());
+      }
+
+      // POST /admin/users/invite { phone, name, roles, lang } — staff invite by SMS.
+      if (section === 'users' && req.method === 'POST' && provider === 'invite' && !action) {
+        if (!deps.store.inviteStaff) return reply(503, { error: 'Invites are not available here.' });
+        const body = await req.json().catch(() => ({}));
+        const phone = cleanPhone(body?.phone);
+        if (!phone) return reply(400, { error: 'Enter a phone number.', field: 'phone' });
+        const name = String(body?.name ?? '').trim().slice(0, 80);
+        const roles: string[] = Array.isArray(body?.roles) ? [...new Set<string>(body.roles.map(String))] : [];
+        if (!roles.length || roles.some((r) => !(PLATFORM_ROLES as readonly string[]).includes(r))) {
+          return reply(400, { error: `Pick at least one role: ${PLATFORM_ROLES.join(', ')}.`, field: 'roles' });
+        }
+        const out = await deps.store.inviteStaff(phone, name, roles, user!.id);
+        await deps.store.audit(user!.id, out.status === 'granted' ? 'set_roles' : 'staff_invite', `${phone}: ${roles.join(', ')}`);
+        const lang = body?.lang === 'en' ? 'en' : 'sw';
+        const origin = h['Access-Control-Allow-Origin'] || 'https://pledges-8xs.pages.dev';
+        let smsError: string | null = null;
+        try {
+          if (!deps.sms) throw new Error('SMS sending is not set up.');
+          const router = deps.sms();
+          await router.send({ phone, body: inviteText({ name, roles, link: `${origin}/login`, lang, granted: out.status === 'granted' }) });
+          await router.flush?.();
+        } catch (e) {
+          smsError = String((e as Error)?.message ?? e);
+        }
+        return reply(200, { ...out, phone, sms: !smsError, smsError });
+      }
+
+      // DELETE /admin/users/invites/:id — cancel an invite nobody has used yet.
+      if (section === 'users' && req.method === 'DELETE' && provider === 'invites' && action) {
+        if (!deps.store.cancelInvite) return reply(503, { error: 'Invites are not available here.' });
+        if (!(await deps.store.cancelInvite(action))) return reply(404, { error: 'No open invite with that id.' });
+        await deps.store.audit(user!.id, 'staff_invite.cancelled', action);
+        return reply(200, { ok: true });
       }
 
       // PUT /admin/users/:id/roles { roles: [...] } — platform roles; owners always stay super admin.

@@ -15,7 +15,7 @@ export function cors(req: Request, allowed: string[]): Record<string, string> {
     ? {
       'Access-Control-Allow-Origin': o,
       'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-otp',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       Vary: 'Origin',
     }
     : {};

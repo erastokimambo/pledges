@@ -20,6 +20,10 @@ export interface Store {
   setPlatformRoles?(userId: string, roles: string[], by: string): Promise<void>;
   /** The account behind an id, or null. */
   userById?(userId: string): Promise<AuthUser | null>;
+  /** public.invite_staff(): roles now if a confirmed account has the phone, else an open invite. */
+  inviteStaff?(phone: string, name: string, roles: string[], by: string): Promise<{ status: 'granted' | 'invited'; userId: string | null; inviteId: string | null }>;
+  /** Removes an open (not yet accepted) invite; false when there is none with that id. */
+  cancelInvite?(id: string): Promise<boolean>;
 }
 
 export async function settingsFor(store: Pick<Store, 'integration'>, key: Uint8Array, provider: string): Promise<Settings> {
