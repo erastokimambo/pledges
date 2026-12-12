@@ -6,6 +6,7 @@ import { DataTable, date } from '../components/ui';
 import { CAN_PAY } from '../components/Upgrade';
 import type { EventDoc, OrderDoc } from '../domain/types';
 import { tzs } from '../site/pricing';
+import { useFeedback } from '../components/feedback';
 
 // Super admin: payments customers made to the platform's Lipa number for a plan or SMS bundle.
 // Check the money arrived (in the M-Pesa / Mixx / Airtel / HaloPesa statement), then confirm.
@@ -16,26 +17,34 @@ export default function AdminOrders({ events }: { events: EventDoc[] }) {
   const { t } = useTranslation();
   const [orders, setOrders] = useState<OrderDoc[]>([]);
   const [onlyPending, setOnlyPending] = useState(true);
-  const [msg, setMsg] = useState<{ sev: 'success' | 'error'; text: string } | null>(null);
+  const fb = useFeedback();
+  const setMsg = (m: { sev: 'success' | 'error'; text: string }) => fb.toast({ kind: m.sev, text: m.text });
   const [busy, setBusy] = useState<string | null>(null);
   const eventName = (id: string) => events.find((e) => e.id === id)?.name ?? id;
 
   const load = useCallback(() => {
-    store.listOrders?.(onlyPending).then(setOrders).catch((e) => setMsg({ sev: 'error', text: (e as Error).message }));
-  }, [onlyPending]);
+    store.listOrders?.(onlyPending).then(setOrders).catch(fb.fail);
+  }, [onlyPending, fb.fail]);
   useEffect(load, [load]);
 
   async function decide(o: OrderDoc, d: 'paid' | 'rejected') {
     const what = o.kind === 'plan' ? t('orders.whatPlan', { event: eventName(o.eventId), plan: o.plan }) : t('orders.whatSms', { sms: o.sms, event: eventName(o.eventId) });
-    if (d === 'paid' && !confirm(t('orders.confirmAsk', { amount: tzs(o.amount), reference: o.reference, what }))) return;
-    const note = d === 'rejected' ? prompt(t('orders.why'), t('orders.notReceived')) ?? undefined : undefined;
+    if (!fb.online()) return;
+    if (d === 'paid' && !await fb.confirm({ title: t('orders.confirmAsk', { amount: tzs(o.amount), reference: o.reference, what }), confirmLabel: t('orders.confirm') })) return;
+    // A rejection needs a reason; it is asked for here and sent with the action.
+    let note: string | undefined;
+    if (d === 'rejected') {
+      const why = await fb.askReason({ title: t('orders.why'), defaultValue: t('orders.notReceived'), confirmLabel: t('orders.reject'), destructive: true });
+      if (why == null) return;
+      note = why;
+    }
     setBusy(o.id);
     try {
       await store.decideOrder!(o.id, d, note);
       setMsg({ sev: 'success', text: d === 'paid' ? t('orders.confirmed', { what }) : t('orders.rejected', { reference: o.reference }) });
       load();
     } catch (e) {
-      setMsg({ sev: 'error', text: (e as Error).message });
+      fb.fail(e);
     } finally {
       setBusy(null);
     }
@@ -57,7 +66,6 @@ export default function AdminOrders({ events }: { events: EventDoc[] }) {
         </ToggleButtonGroup>
         <Button size="small" onClick={load}>{t('orders.refresh')}</Button>
       </Stack>
-      {msg && <Alert severity={msg.sev} onClose={() => setMsg(null)} sx={{ mb: 2 }}>{msg.text}</Alert>}
       <DataTable
         rows={orders}
         empty={onlyPending ? t('orders.emptyWaiting') : t('orders.empty')}
@@ -74,7 +82,7 @@ export default function AdminOrders({ events }: { events: EventDoc[] }) {
                 <Button size="small" variant="contained" disabled={busy === o.id} onClick={() => decide(o, 'paid')}>{t('orders.confirm')}</Button>
                 <Button size="small" color="error" disabled={busy === o.id} onClick={() => decide(o, 'rejected')}>{t('orders.reject')}</Button>
               </Stack>
-            ) : <Chip size="small" variant="outlined" label={o.status === 'paid' ? 'Confirmed' : 'Rejected'} color={o.status === 'paid' ? 'success' : 'error'} title={o.note} />,
+            ) : <Chip size="small" variant="outlined" label={o.status === 'paid' ? t('orders.confirmedChip') : t('orders.rejectedChip')} color={o.status === 'paid' ? 'success' : 'error'} title={o.note} />,
           },
         ]}
       />

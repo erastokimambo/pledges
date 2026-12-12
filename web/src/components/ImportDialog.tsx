@@ -1,3 +1,4 @@
+import { TABLE_DENSE } from './ui';
 import { useEffect, useState } from 'react';
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Step, StepLabel, Stepper,
@@ -107,7 +108,7 @@ export function ImportDialog({
               <Chip color="error" variant="outlined" label={t('importer.withErrors', { count: preview.filter((r) => r.errors.length).length })} />
             </Stack>
             <Box sx={{ maxHeight: 360, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
-              <Table size="small" stickyHeader>
+              <Table size="small" stickyHeader sx={TABLE_DENSE}>
                 <TableHead><TableRow><TableCell>#</TableCell>{fields.map((f) => <TableCell key={f.key}>{fieldLabel(f)}</TableCell>)}<TableCell>{t('importer.check')}</TableCell></TableRow></TableHead>
                 <TableBody>
                   {preview.map((r) => (

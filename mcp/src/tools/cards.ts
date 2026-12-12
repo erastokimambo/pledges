@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { shortCode } from '../../../web/src/data/repo';
+import { makeCardCode } from '../../../web/src/domain/cardCode';
 import type { CardDoc } from '../../../web/src/domain/types';
 import { audit, cardUrl, clean, list, loadEvent, loadInEvent, loadOpenEvent, ToolError } from '../context';
 import { eventId, tool } from './types';
@@ -50,7 +50,7 @@ export const cardTools = [
       if (wanted) for (const id of wanted) if (!contacts.some((c) => c.id === id)) throw new ToolError(`No contact ${id} in this event.`);
       const targets = contacts.filter((c) => (!wanted || wanted.has(c.id)) && !has.has(c.id));
       const docs = targets.map((c) => {
-        const code = shortCode();
+        const code = makeCardCode();
         return clean({
           id: code, code, eventId, contactId: c.id, type, headcount: headcount ?? DEFAULT_HEADCOUNT[type],
           side: c.group === 'in_laws' ? 'in_laws' as const : side, rsvp: 'pending' as const, checkedIn: 0,

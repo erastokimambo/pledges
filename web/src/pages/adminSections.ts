@@ -3,6 +3,7 @@
 export const ADMIN_SECTIONS = [
   { id: 'events', labelKey: 'allEvents' },
   { id: 'orders', labelKey: 'orders' },
+  { id: 'vendors', labelKey: 'vendors' },
   { id: 'prices', labelKey: 'prices' },
   { id: 'setup', labelKey: 'setup.title' },
   { id: 'keys', labelKey: 'keys' },

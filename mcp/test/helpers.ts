@@ -43,7 +43,7 @@ export function memoryStore(db: DB = emptyDb()): DataStore & { db: DB } {
   };
 }
 
-export const emptyDb = (): DB => ({ events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [] });
+export const emptyDb = (): DB => ({ events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [], moneyIn: [], vendorPayments: [] });
 
 export const COMMITTEE: McpUser = { uid: 'u-asha', email: 'asha@example.com', phone: '', name: 'Asha', emailVerified: true, verified: true, superAdmin: false };
 export const OUTSIDER: McpUser = { uid: 'u-other', email: 'other@example.com', phone: '', name: 'Other', emailVerified: true, verified: true, superAdmin: false };

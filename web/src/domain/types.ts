@@ -21,8 +21,17 @@ export interface EventDoc {
   /** Plan the event is on (missing = free). Only a confirmed payment or a super admin changes it. */
   plan?: PlanId;
   planChangedAt?: string;
+  /** Meetings: default video provider and the organiser's own room links. */
+  videoSettings?: VideoSettings;
+  /** Agreed look of the day: colours, dress code, style. Shown on the report and in Settings. */
+  theme?: EventTheme;
+  /** Committee roles this event added itself. */
+  customRoles?: CustomRole[];
   createdAt: string;
 }
+
+export type VideoProvider = 'none' | 'meet' | 'zoom';
+export interface VideoSettings { provider?: VideoProvider; zoomLink?: string; meetLink?: string }
 
 export type PlanId = 'free' | 'event' | 'plus';
 
@@ -53,11 +62,22 @@ export interface MemberDoc {
   id: ID;
   eventId: ID;
   userId?: ID;
+  /** Invites go by phone (+255…) first; email still works. One of the two is set. */
   email: string;
+  phone?: string;
   name: string;
+  /** The main role (owner checks use it). */
   role: Role;
+  /** Every role this person holds (built-in or the event's own 'c_…' ids); missing on older rows = just `role`. */
+  roles?: string[];
   createdAt: string;
 }
+
+/** All roles a member holds, main one first. */
+export const memberRoles = (m: { role: Role; roles?: string[] }): string[] => (m.roles?.length ? m.roles : [m.role]);
+
+/** A role an event made up itself, e.g. "Transport". */
+export interface CustomRole { id: string; name: string; can?: string }
 
 export const CONTACT_GROUPS = ['family', 'friends', 'colleagues', 'church', 'in_laws', 'other'] as const;
 export type ContactGroup = (typeof CONTACT_GROUPS)[number];
@@ -107,18 +127,41 @@ export interface PaymentDoc {
 }
 
 export const BUDGET_CATEGORIES = [
-  'venue', 'catering', 'decoration', 'transport', 'mc', 'sound', 'photography', 'dress', 'cake', 'other',
+  'venue', 'catering', 'drinks', 'decoration', 'transport', 'mc', 'sound', 'photography', 'dress', 'cake', 'other',
 ] as const;
 export type BudgetCategory = (typeof BUDGET_CATEGORIES)[number];
+/** What a venue package covers (food = catering is part of it, so no separate caterer is needed). */
+export const VENUE_INCLUDES = ['food', 'drinks', 'decoration', 'sound', 'tables', 'tent'] as const;
+/** What a catering price may or may not cover. Food and serving staff usually are; the rest often costs extra. */
+export const CATERING_INCLUDES = ['food', 'staff', 'drinks', 'cake', 'plates', 'tables', 'tent'] as const;
 
 export interface BudgetItemDoc {
   id: ID;
   eventId: ID;
-  category: BudgetCategory;
+  /** A built-in BudgetCategory, or the event's own item name ("+ Add item"), shown as typed. */
+  category: BudgetCategory | (string & {});
   description: string;
   vendor?: string;
+  /** Vendor details: contact person, phone (+255…), whether that phone is on WhatsApp, area, email, notes. */
+  vendorContact?: string;
+  vendorPhone?: string;
+  vendorWhatsapp?: boolean;
+  vendorLocation?: string;
+  vendorEmail?: string;
+  vendorNotes?: string;
   agreedAmount: number;
   paidAmount: number; // deposit + later payments
+  /** Part of paidAmount paid straight from the hosts' own pocket (groom, bride, family), not from pledges. */
+  hostPaid?: number;
+  /** Catering: quoted per guest; agreed = pricePerPlate × guests. */
+  pricePerPlate?: number;
+  guests?: number;
+  /** Last day to give the caterer the final number (usually a week before); `headcountConfirmed` once given. */
+  headcountDueOn?: string;
+  headcountConfirmed?: boolean;
+  /** What the price covers (CATERING_INCLUDES ids); the rest is charged on top. */
+  includes?: string[];
+  tastingOn?: string;
   balanceDueOn?: string;
   importBatchId?: ID;
   createdAt: string;
@@ -190,6 +233,8 @@ export interface MeetingDoc {
   title: string;
   startsAt: string; // ISO date-time
   place: string;
+  /** Zoom / Google Meet / other video-call link, if the meeting is online too. */
+  videoUrl?: string;
   agenda: string;
   minutes: string;
   status: MeetingStatus;
@@ -217,6 +262,16 @@ export interface ThankYouPlanDoc {
   createdAt: string;
 }
 
+export interface ThemeColor { name: string; hex: string }
+export interface EventTheme {
+  /** e.g. "Royal garden", "Kitenge elegance". */
+  name?: string;
+  colors?: ThemeColor[];
+  /** e.g. "Men: black suit, gold tie. Ladies: emerald kitenge." */
+  dressCode?: string;
+  notes?: string;
+}
+
 export interface CollectionMap {
   events: EventDoc;
   members: MemberDoc;
@@ -230,5 +285,39 @@ export interface CollectionMap {
   orders: OrderDoc;
   meetings: MeetingDoc;
   thankYouPlans: ThankYouPlanDoc;
+  moneyIn: MoneyInDoc;
+  vendorPayments: VendorPaymentDoc;
+}
+
+/** Where money that is not a pledge came from: the hosts (groom, bride, family) or anyone else. */
+export type MoneySource = 'hosts' | 'other';
+
+/** Money given to the event that isn't a pledge (e.g. the groom's family hands over TZS 2,000,000). */
+export interface MoneyInDoc {
+  id: ID;
+  eventId: ID;
+  amount: number;
+  source: MoneySource;
+  fromName: string;
+  receivedOn: string; // YYYY-MM-DD
+  method: PaymentMethod;
+  reference?: string;
+  note?: string;
+  createdAt: string;
+}
+
+/** One payment to a vendor against a budget line. Recording it also raises the line's paidAmount (and hostPaid). */
+export interface VendorPaymentDoc {
+  id: ID;
+  eventId: ID;
+  budgetItemId: ID;
+  amount: number;
+  paidOn: string; // YYYY-MM-DD
+  /** 'pledges' = out of the event's collected money; 'hosts' = the hosts paid the vendor directly. */
+  source: 'pledges' | 'hosts';
+  method: PaymentMethod;
+  reference?: string;
+  note?: string;
+  createdAt: string;
 }
 export type CollectionName = keyof CollectionMap;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { meetingIcs, meetingShareText, openActions, splitMeetings } from './meetings';
+import { meetingIcs, meetingShareText, monthGrid, openActions, splitMeetings, videoKind } from './meetings';
 import type { MeetingDoc } from './types';
 
 const m = (id: string, startsAt: string, extra: Partial<MeetingDoc> = {}): MeetingDoc => ({
@@ -47,5 +47,24 @@ describe('meetings', () => {
     const text = meetingShareText(m('a', '2027-01-20T15:00:00Z', { place: 'Nyumbani', agenda: 'Bajeti' }), 'Harusi', 'Jumatano 20 Jan, 18:00',
       { when: 'Lini', where: 'Wapi', agenda: 'Ajenda' });
     expect(text).toBe('*Kikao a* · Harusi\nLini: Jumatano 20 Jan, 18:00\nWapi: Nyumbani\n\nAjenda:\nBajeti');
+  });
+});
+
+describe('meeting video links and calendar', () => {
+  it('names the video service of a link', () => {
+    expect(videoKind('https://meet.google.com/abc-defg-hij')).toBe('meet');
+    expect(videoKind('https://us02web.zoom.us/j/123')).toBe('zoom');
+    expect(videoKind('https://teams.microsoft.com/l/x')).toBe('teams');
+    expect(videoKind('https://example.com/call')).toBe('other');
+    expect(videoKind('meet.google.com/abc')).toBeNull();
+    expect(videoKind('javascript:alert(1)')).toBeNull();
+    expect(videoKind('')).toBeNull();
+  });
+  it('lays a month out in Monday-first weeks', () => {
+    const w = monthGrid(new Date('2026-12-15T12:00:00'));
+    expect(w[0][0]).toBe('2026-11-30'); // 1 Dec 2026 is a Tuesday
+    expect(w.every((x) => x.length === 7)).toBe(true);
+    expect(w.flat()).toContain('2026-12-31');
+    expect(w[w.length - 1][6]).toBe('2027-01-03');
   });
 });

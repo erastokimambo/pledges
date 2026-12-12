@@ -1,17 +1,21 @@
 import { useMemo, useState } from 'react';
 import {
-  Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography,
+  Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography,
   ToggleButton, ToggleButtonGroup, Table, TableBody, TableCell, TableHead, TableRow, Box,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useEventData, audit } from '../data/event';
 import { store } from '../data';
 import { useAuth } from '../auth/AuthContext';
-import { DataTable, PageHeader, StatusChip, date, money } from '../components/ui';
+import { DataTable, TABLE_DENSE, PageHeader, StatusChip, date, money } from '../components/ui';
 import { parseMoneySms, splitMessages, type ParsedPayment } from '../domain/sms';
 import { matchPayment, isDuplicateReference, type MatchResult } from '../domain/match';
 import { formatPhone } from '../domain/phone';
 import type { ContactDoc, PaymentDoc, PaymentMethod } from '../domain/types';
+import { ActionButton, FormDialog, NewButton, useDirty, useNewParam } from '../components/actions';
+import { ContactPicker, MoneyField } from '../components/fields';
+import { useFeedback } from '../components/feedback';
+
 
 const METHODS: PaymentMethod[] = ['mpesa', 'mixx', 'airtel', 'halopesa', 'bank', 'cash', 'other'];
 const reasonKey = (r: string) => `payments.reasons.${r.replace(/ /g, '_')}`;
@@ -26,7 +30,10 @@ export default function Payments() {
   const { limits } = usePlan(event);
   const up = useUpgrade(event);
   const [view, setView] = useState<'all' | 'review'>('all');
-  const [manual, setManual] = useState<{ contact: ContactDoc | null; amount: string; method: PaymentMethod; reference: string } | null>(null);
+  const [manual, setManual] = useState<{ contact: ContactDoc | null; amount: number | null; method: PaymentMethod; reference: string } | null>(null);
+  const fb = useFeedback();
+  const dirty = useDirty(manual, !!manual);
+  useNewParam(() => setManual({ contact: null, amount: null, method: 'cash', reference: '' }));
   const [pasteOpen, setPasteOpen] = useState(false);
   const [assign, setAssign] = useState<PaymentDoc | null>(null);
 
@@ -39,7 +46,7 @@ export default function Payments() {
   const pledgeOf = (contactId: string) => pledges.find((p) => p.contactId === contactId)?.id;
 
   async function saveManual() {
-    if (!manual?.contact || !Number(manual.amount)) return;
+    if (!manual?.contact || !manual.amount) return;
     await store.create('payments', {
       eventId, contactId: manual.contact.id, pledgeId: pledgeOf(manual.contact.id), amount: Number(manual.amount), method: manual.method,
       reference: manual.reference || undefined, receivedAt: new Date().toISOString(), status: 'matched',
@@ -47,6 +54,7 @@ export default function Payments() {
     });
     await audit(eventId, user!.uid, 'record_payment', `${manual.contact.name}: ${manual.amount}`);
     setManual(null);
+    fb.toast({ kind: 'success', text: t('ui.saved') });
   }
 
   return (
@@ -56,7 +64,7 @@ export default function Payments() {
         subtitle={t('payments.subtitle')}
         actions={<>
           <Button variant="outlined" onClick={() => (limits.smsMatching ? setPasteOpen(true) : up.upgrade('smsMatching'))}>{t('payments.pasteSms')}</Button>
-          <Button variant="contained" onClick={() => setManual({ contact: null, amount: '', method: 'cash', reference: '' })}>{t('payments.record')}</Button>
+          <NewButton what="payment" onClick={() => setManual({ contact: null, amount: null, method: 'cash', reference: '' })} />
         </>}
       />
       {up.dialog}
@@ -69,10 +77,10 @@ export default function Payments() {
         onRowClick={(p) => p.status !== 'matched' && setAssign(p)}
         empty={view === 'review' ? t('payments.nothingToReview') : t('payments.empty')}
         columns={[
-          { key: 'date', label: t('common.date'), render: (p) => date(p.receivedAt) },
+          { key: 'date', label: t('common.date'), render: (p) => date(p.receivedAt), sort: (p) => p.receivedAt },
           { key: 'who', label: t('payments.matchedTo'), render: (p) => (p.contactId ? contactById.get(p.contactId)?.name : '—'), text: (p) => (p.contactId ? contactById.get(p.contactId)?.name ?? '' : '') },
           { key: 'payer', label: t('payments.sender'), render: (p) => [p.payerName, p.payerPhone && formatPhone(p.payerPhone)].filter(Boolean).join(' · ') || '—', text: (p) => `${p.payerName ?? ''} ${p.payerPhone ?? ''}` },
-          { key: 'amount', label: t('common.amount'), align: 'right', render: (p) => money(p.amount) },
+          { key: 'amount', label: t('common.amount'), align: 'right', render: (p) => money(p.amount), sort: (p) => p.amount },
           { key: 'method', label: t('payments.via'), render: (p) => t(`payments.methods.${p.method}`, { defaultValue: p.method }) },
           { key: 'ref', label: t('more.reference'), render: (p) => p.reference ?? '', text: (p) => p.reference ?? '' },
           { key: 'st', label: t('common.status'), render: (p) => <StatusChip status={p.status} label={t(`status.${p.status}`)} /> },
@@ -80,25 +88,19 @@ export default function Payments() {
       />
 
       {/* Manual / cash */}
-      <Dialog open={!!manual} onClose={() => setManual(null)} fullWidth maxWidth="xs">
-        <DialogTitle>{t('payments.recordTitle')}</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <Autocomplete options={contacts} getOptionLabel={(c) => `${c.name} · ${formatPhone(c.phone)}`} value={manual?.contact ?? null}
-              onChange={(_, v) => setManual(manual && { ...manual, contact: v })} renderInput={(p) => <TextField {...p} label={t('payments.whoPaid')} />} />
-            <TextField label={t('more.amountTzs')} type="number" value={manual?.amount ?? ''} onChange={(e) => setManual(manual && { ...manual, amount: e.target.value })} />
-            <TextField select label={t('payments.paidVia')} value={manual?.method ?? 'cash'} onChange={(e) => setManual(manual && { ...manual, method: e.target.value as PaymentMethod })}>
-              {METHODS.map((v) => <MenuItem key={v} value={v}>{t(`payments.methods.${v}`)}</MenuItem>)}
-            </TextField>
-            {manual?.method !== 'cash' && <TextField label={t('payments.txRef')} value={manual?.reference ?? ''} onChange={(e) => setManual(manual && { ...manual, reference: e.target.value })}
-              error={isDuplicateReference(manual?.reference, payments)} helperText={isDuplicateReference(manual?.reference, payments) ? t('payments.dupRef') : ' '} />}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setManual(null)}>{t('common.cancel')}</Button>
-          <Button variant="contained" onClick={saveManual} disabled={!manual?.contact || !Number(manual?.amount) || isDuplicateReference(manual?.reference, payments)}>{t('common.save')}</Button>
-        </DialogActions>
-      </Dialog>
+      <FormDialog open={!!manual} dirty={dirty} onClose={() => setManual(null)} onSave={saveManual} title={t('payments.recordTitle')}
+        saveDisabled={!manual?.contact || !manual?.amount || isDuplicateReference(manual?.reference, payments)}>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          <ContactPicker contacts={contacts} value={manual?.contact ?? null} onChange={(v) => setManual(manual && { ...manual, contact: v })} label={t('payments.whoPaid')} autoFocus />
+          <MoneyField label={t('more.amountTzs')} value={manual?.amount} onChange={(v) => setManual(manual && { ...manual, amount: v })} />
+          <TextField select label={t('payments.paidVia')} value={manual?.method ?? 'cash'} onChange={(e) => setManual(manual && { ...manual, method: e.target.value as PaymentMethod })}>
+            {METHODS.map((v) => <MenuItem key={v} value={v}>{t(`payments.methods.${v}`)}</MenuItem>)}
+          </TextField>
+          {manual?.method !== 'cash' && <TextField label={t('payments.txRef')} value={manual?.reference ?? ''} onChange={(e) => setManual(manual && { ...manual, reference: e.target.value })}
+            error={isDuplicateReference(manual?.reference, payments)} helperText={isDuplicateReference(manual?.reference, payments) ? t('payments.dupRef') : ' '}
+            slotProps={{ htmlInput: { 'aria-invalid': isDuplicateReference(manual?.reference, payments) || undefined } }} />}
+        </Stack>
+      </FormDialog>
 
       <PasteSmsDialog open={pasteOpen} onClose={() => setPasteOpen(false)} />
       <AssignDialog payment={assign} onClose={() => setAssign(null)} />
@@ -112,7 +114,7 @@ function PasteSmsDialog({ open, onClose }: { open: boolean; onClose: () => void 
   const { eventId, payments, contacts, pledges, contactById } = useEventData();
   const [text, setText] = useState('');
   const [parsed, setParsed] = useState<{ p: ParsedPayment; m: MatchResult; dup: boolean }[] | null>(null);
-  const [done, setDone] = useState('');
+  const fb = useFeedback();
 
   function read() {
     const msgs = splitMessages(text);
@@ -131,17 +133,16 @@ function PasteSmsDialog({ open, onClose }: { open: boolean; onClose: () => void 
       source: 'pasted_sms' as const, rawText: p.raw, recordedBy: user!.uid,
     })));
     await audit(eventId, user!.uid, 'paste_sms', `${fresh.length} payments`);
-    setDone(t('payments.paste.added', { count: fresh.length, review: fresh.filter((x) => x.m.status !== 'matched').length }));
+    fb.toast({ kind: 'success', text: t('payments.paste.added', { count: fresh.length, review: fresh.filter((x) => x.m.status !== 'matched').length }) });
     setParsed(null); setText('');
   }
 
-  const close = () => { setParsed(null); setText(''); setDone(''); onClose(); };
+  const close = () => { setParsed(null); setText(''); onClose(); };
 
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="md">
+    <Dialog open={open} onClose={(_, why) => { if (why === 'backdropClick' && (text.trim() || parsed)) return; close(); }} fullWidth maxWidth="md">
       <DialogTitle>{t('payments.paste.title')}</DialogTitle>
       <DialogContent>
-        {done && <Alert severity="success" sx={{ mb: 2 }}>{done}</Alert>}
         {!parsed ? (
           <>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{t('payments.paste.help')}</Typography>
@@ -150,7 +151,7 @@ function PasteSmsDialog({ open, onClose }: { open: boolean; onClose: () => void 
         ) : (
           <Box sx={{ overflow: 'auto' }}>
             {!parsed.length && <Alert severity="warning">{t('payments.paste.none')}</Alert>}
-            <Table size="small">
+            <Table size="small" sx={TABLE_DENSE}>
               <TableHead><TableRow><TableCell>{t('payments.sender')}</TableCell><TableCell align="right">{t('common.amount')}</TableCell><TableCell>{t('more.reference')}</TableCell><TableCell>{t('payments.paste.match')}</TableCell></TableRow></TableHead>
               <TableBody>
                 {parsed.map(({ p, m, dup }, i) => (
@@ -169,7 +170,7 @@ function PasteSmsDialog({ open, onClose }: { open: boolean; onClose: () => void 
       <DialogActions>
         <Button onClick={close}>{t('common.close')}</Button>
         {!parsed ? <Button variant="contained" onClick={read} disabled={!text.trim()}>{t('payments.paste.read')}</Button>
-          : <Button variant="contained" onClick={commit} disabled={!parsed.some((x) => !x.dup)}>{t('payments.paste.add', { count: parsed.filter((x) => !x.dup).length })}</Button>}
+          : <ActionButton kind="save" variant="contained" run={commit} disabled={!parsed.some((x) => !x.dup)}>{t('payments.paste.add', { count: parsed.filter((x) => !x.dup).length })}</ActionButton>}
       </DialogActions>
     </Dialog>
   );
@@ -180,6 +181,7 @@ function AssignDialog({ payment, onClose }: { payment: PaymentDoc | null; onClos
   const { user } = useAuth();
   const { eventId, contacts, pledges, contactById } = useEventData();
   const [contact, setContact] = useState<ContactDoc | null>(null);
+  const fb = useFeedback();
   const current = contact ?? (payment?.contactId ? contactById.get(payment.contactId) ?? null : null);
   return (
     <Dialog open={!!payment} onClose={() => { setContact(null); onClose(); }} fullWidth maxWidth="xs">
@@ -189,18 +191,22 @@ function AssignDialog({ payment, onClose }: { payment: PaymentDoc | null; onClos
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Typography variant="body2">{t('payments.assign.from', { amount: money(payment.amount), name: payment.payerName || t('payments.assign.unknown') })} {payment.payerPhone && `(${formatPhone(payment.payerPhone)})`}</Typography>
             {payment.rawText && <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>{payment.rawText}</Typography>}
-            <Autocomplete options={contacts} getOptionLabel={(c) => `${c.name} · ${formatPhone(c.phone)}`} value={current} onChange={(_, v) => setContact(v)} renderInput={(p) => <TextField {...p} label={t('more.contact')} />} />
+            <ContactPicker contacts={contacts} value={current} onChange={setContact} label={t('more.contact')} />
           </Stack>
         )}
       </DialogContent>
       <DialogActions>
-        <Button color="error" sx={{ mr: 'auto' }} onClick={async () => { await store.remove('payments', payment!.id); await audit(eventId, user!.uid, 'delete_payment', payment!.id); onClose(); }}>{t('common.delete')}</Button>
+        <Button color="error" sx={{ mr: 'auto' }} onClick={async () => {
+          const what = `${money(payment!.amount)}${payment!.reference ? ` (${payment!.reference})` : ''}`;
+          if (!await fb.confirm({ title: t('ui.deletePayment', { what }), confirmLabel: t('common.delete'), destructive: true })) return;
+          try { await store.remove('payments', payment!.id); await audit(eventId, user!.uid, 'delete_payment', payment!.id); onClose(); fb.toast({ kind: 'success', text: t('ui.deleted') }); } catch (e) { fb.fail(e); }
+        }}>{t('common.delete')}</Button>
         <Button onClick={() => { setContact(null); onClose(); }}>{t('common.cancel')}</Button>
-        <Button variant="contained" disabled={!current} onClick={async () => {
+        <ActionButton kind="save" variant="contained" disabled={!current} run={async () => {
           await store.update('payments', payment!.id, { contactId: current!.id, pledgeId: pledges.find((p) => p.contactId === current!.id)?.id, status: 'matched' });
           await audit(eventId, user!.uid, 'confirm_payment', `${current!.name}: ${payment!.amount}`);
           setContact(null); onClose();
-        }}>{t('payments.assign.confirm')}</Button>
+        }}>{t('payments.assign.confirm')}</ActionButton>
       </DialogActions>
     </Dialog>
   );

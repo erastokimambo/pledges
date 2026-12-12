@@ -3,7 +3,7 @@
 
 import type { CollectionMap, CollectionName, ID } from '../domain/types';
 import { type DataStore, type NewDoc, newId, queueMessagesLocally } from './repo';
-import { seedDemo } from './seed';
+import { seedDemo, seedMeetings, seedMessages, seedVendorDetails } from './seed';
 import { thankYouKey, thankYouRecipients } from '../domain/thankYou';
 import { messageCredits } from '../domain/messages';
 import { cleanReference, planOf, upgradeCost } from '../domain/plans';
@@ -15,15 +15,33 @@ const date = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', 
 type DB = { [K in CollectionName]: CollectionMap[K][] };
 
 const empty = (): DB => ({
-  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [],
+  events: [], members: [], contacts: [], pledges: [], payments: [], budgetItems: [], cards: [], messages: [], audit: [], orders: [], meetings: [], thankYouPlans: [], moneyIn: [], vendorPayments: [],
 });
 
 function load(): DB {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...empty(), ...JSON.parse(raw) };
+    if (raw) {
+      const db: DB = { ...empty(), ...JSON.parse(raw) };
+      // Demo data saved before sample meetings existed: add them once.
+      if (!localStorage.getItem(`${KEY}-meetings-v1`)) {
+        localStorage.setItem(`${KEY}-meetings-v1`, '1');
+        if (db.events.some((e) => e.id === 'demo-wedding') && !db.meetings.some((m) => m.eventId === 'demo-wedding')) { seedMeetings(db); save(db); }
+      }
+      if (!localStorage.getItem(`${KEY}-vendors-v1`)) {
+        localStorage.setItem(`${KEY}-vendors-v1`, '1');
+        seedVendorDetails(db); save(db);
+      }
+      if (!localStorage.getItem(`${KEY}-messages-v1`)) {
+        localStorage.setItem(`${KEY}-messages-v1`, '1');
+        seedMessages(db); save(db);
+      }
+      return db;
+    }
   } catch { /* storage unavailable */ }
   const db = seedDemo(empty());
+  seedMessages(db);
+  try { localStorage.setItem(`${KEY}-meetings-v1`, '1'); localStorage.setItem(`${KEY}-vendors-v1`, '1'); localStorage.setItem(`${KEY}-messages-v1`, '1'); } catch { /* ignore */ }
   save(db);
   return db;
 }

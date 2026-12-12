@@ -4,12 +4,17 @@ import { API_URL, LIVE, MODE, store } from '../data';
 import { adminApi } from '../data/adminApi';
 import { useCollection } from '../data/hooks';
 import { DataTable, PageHeader, date } from '../components/ui';
+import { useFeedback } from '../components/feedback';
+import { PhoneField } from '../components/fields';
+import { normalizePhone } from '../domain/phone';
 import { resetDemo } from '../data/local';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useParams } from 'react-router-dom';
 import AdminPricing from './AdminPricing';
 import AdminOrders from './AdminOrders';
+import AdminVendors from './AdminVendors';
 import AdminSetup from './AdminSetup';
+import { adminPath } from '../site/host';
 import { ADMIN_SECTIONS, type AdminSectionId as SectionId } from './adminSections';
 import { PLAN_IDS, planOf } from '../domain/plans';
 import type { PlanId } from '../domain/types';
@@ -50,7 +55,9 @@ export default function Admin() {
   const [draft, setDraft] = useState<Record<string, Record<string, string>>>({});
   const [otp, setOtp] = useState('');
   const [testPhone, setTestPhone] = useState('');
-  const [msg, setMsg] = useState<{ sev: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const fb = useFeedback();
+  // Outcomes go to the toast region, never a banner that pushes the page down.
+  const setMsg = (m: { sev: 'success' | 'error' | 'info'; text: string } | null) => { if (m) fb.toast({ kind: m.sev, text: m.text }); };
   const live = LIVE && !!API_URL;
 
   useEffect(() => { if (live) api('/admin/integrations').then(setMasked).catch((e) => setMsg({ sev: 'error', text: String(e.message) })); }, [live]);
@@ -68,7 +75,7 @@ export default function Admin() {
 
   async function sendTest(provider: string) {
     try {
-      await api(`/admin/integrations/${provider}/test`, { method: 'POST', body: JSON.stringify({ phone: testPhone }) }, otp);
+      await api(`/admin/integrations/${provider}/test`, { method: 'POST', body: JSON.stringify({ phone: normalizePhone(testPhone) ?? testPhone }) }, otp);
       setMsg({ sev: 'success', text: t('admin.testSent', { phone: testPhone }) });
     } catch (e) {
       setMsg({ sev: 'error', text: (e as Error).message });
@@ -76,7 +83,7 @@ export default function Admin() {
   }
 
   const current = ADMIN_SECTIONS.find((s) => s.id === section);
-  if (!current) return <Navigate to="/admin/events" replace />;
+  if (!current) return <Navigate to={adminPath('events')} replace />;
   const is = (id: SectionId) => current.id === id;
   const otpField = (
     <TextField label={t('admin.otp')} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} sx={{ maxWidth: 240, mb: 3 }}
@@ -86,9 +93,10 @@ export default function Admin() {
   return (
     <>
       <PageHeader title={t(`admin.${current.labelKey}`)} subtitle={t('nav.admin')} />
-      {msg && <Alert severity={msg.sev} onClose={() => setMsg(null)} sx={{ mb: 2 }}>{msg.text}</Alert>}
 
       {is('orders') && <Box sx={{ mb: 3 }}><AdminOrders events={events} /></Box>}
+
+      {is('vendors') && <AdminVendors events={events} />}
 
       {is('prices') && <AdminPricing />}
 
@@ -99,8 +107,8 @@ export default function Admin() {
       {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('admin.notLive')}</Alert>}
       <Paper sx={{ p: 3, mb: 3 }}>
         {otpField}
-        <TextField label={t('admin.testPhone')} value={testPhone} onChange={(e) => setTestPhone(e.target.value)} sx={{ maxWidth: 240, mb: 3, ml: { md: 2 } }}
-          placeholder="+2557…" helperText={t('admin.testPhoneHelp')} />
+        <PhoneField label={t('admin.testPhone')} value={testPhone} onChange={setTestPhone} sx={{ maxWidth: 300, mb: 3, ml: { md: 2 } }}
+          helperText={t('admin.testPhoneHelp')} />
         <Stack spacing={3}>
           {PROVIDERS.map((p) => (
             <Box key={p.id}>
@@ -135,7 +143,7 @@ export default function Admin() {
               <TextField select size="small" value={planOf(e)} disabled={!store.setEventPlan} sx={{ minWidth: 100 }}
                 onChange={async (ev) => {
                   const p = ev.target.value as PlanId;
-                  if (!confirm(t('admin.planConfirm', { event: e.name, plan: p }))) return;
+                  if (!await fb.confirm({ title: t('admin.planConfirm', { event: e.name, plan: p }), confirmLabel: t('common.confirm') })) return;
                   try { await store.setEventPlan!(e.id, p); setMsg({ sev: 'success', text: t('admin.planSet', { event: e.name, plan: p }) }); }
                   catch (err) { setMsg({ sev: 'error', text: (err as Error).message }); }
                 }}>
@@ -156,7 +164,7 @@ export default function Admin() {
           },
         ]}
       />
-      {MODE === 'demo' && <Button sx={{ mt: 2 }} color="error" onClick={() => confirm(t('admin.confirmReset')) && resetDemo()}>{t('admin.resetDemo')}</Button>}
+      {MODE === 'demo' && <Button sx={{ mt: 2 }} color="error" onClick={async () => { if (await fb.confirm({ title: t('admin.confirmReset'), confirmLabel: t('admin.resetDemo'), destructive: true })) resetDemo(); }}>{t('admin.resetDemo')}</Button>}
       </>}
     </>
   );

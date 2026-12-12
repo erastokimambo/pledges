@@ -1,7 +1,7 @@
 // Venue check-in logic with no browser or backend in it, so it can be tested and reused offline.
 // The phone keeps the guest list and a queue of scans; the queue is replayed to the backend when online.
 
-/** Card codes use this alphabet (see shortCode in data/repo.ts): no 0/O/1/I. */
+/** Card codes use this alphabet (see domain/cardCode.ts): no 0/O/1/I. New codes are 8 long with a check character. */
 const CODE_RE = /^[A-Z2-9]{4,16}$/;
 
 /**

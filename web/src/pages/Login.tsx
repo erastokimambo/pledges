@@ -1,12 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Paper, Stack, TextField, Typography, Alert, Link, Divider, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Box, Button, CircularProgress, Paper, Stack, TextField, Typography, Alert, Link, Divider, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useAuth, OtpError, AuthFailure, PHONE_SIGNIN } from '../auth/AuthContext';
 import { MODE } from '../data';
 import { setLang } from '../i18n';
 import { formatPhone } from '../domain/phone';
 import { OtpInput } from '../components/OtpInput';
+import { PasswordField, PhoneField } from '../components/fields';
+
+/** A refused attempt gives the form a small shake (none under reduced motion: the CSS turns it off). */
+function shake(el: HTMLElement | null) {
+  if (!el) return;
+  el.classList.remove('pledges-shake');
+  void el.offsetWidth;
+  el.classList.add('pledges-shake');
+}
+
+/** Submit button that turns into a spinner and can't be pressed twice. */
+function Submit({ busy, disabled, children }: { busy: boolean; disabled?: boolean; children: React.ReactNode }) {
+  return (
+    <Button type="submit" variant="contained" size="large" disabled={busy || disabled} aria-busy={busy || undefined}
+      startIcon={busy ? <CircularProgress size={18} color="inherit" /> : undefined}>{children}</Button>
+  );
+}
 
 type Mode = 'signin' | 'signup' | 'reset';
 type Step = 'number' | 'code' | 'name';
@@ -90,6 +107,9 @@ function PhoneSignIn({ onNaming, onHolding }: { onNaming(v: boolean): void; onHo
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Going Back to this page clears a stuck spinner.
+  useEffect(() => { const f = () => setBusy(false); window.addEventListener('pageshow', f); return () => window.removeEventListener('pageshow', f); }, []);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -102,10 +122,13 @@ function PhoneSignIn({ onNaming, onHolding }: { onNaming(v: boolean): void; onHo
       if (x.code === 'wait' && x.wait) setWait(x.wait);
       setErr(t(`auth.otpErrors.${x.code}`, { s: x.wait ?? RESEND_S, defaultValue: t('auth.otpErrors.server') }));
     } else setErr(t('auth.otpErrors.server'));
+    shake(formRef.current);
   };
 
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
+    if (busy) return;
+    if (step === 'number' && !typed.trim()) { setErr(t('auth.otpErrors.bad_phone')); shake(formRef.current); return; }
     setErr(''); setBusy(true);
     try {
       const p = await sendPhoneCode(step === 'number' ? typed : phone);
@@ -132,23 +155,24 @@ function PhoneSignIn({ onNaming, onHolding }: { onNaming(v: boolean): void; onHo
   }
 
   if (step === 'name') return (
-    <Stack spacing={2} component="form" onSubmit={saveName}>
+    <Stack spacing={2} component="form" noValidate onSubmit={saveName}>
       <Typography variant="h5">{t('auth.nameTitle')}</Typography>
       <Typography variant="body2" color="text.secondary">{t('auth.nameNote')}</Typography>
       <TextField label={t('auth.name')} value={name} onChange={(e) => setNameValue(e.target.value)} autoComplete="name" required autoFocus />
-      <Button type="submit" variant="contained" size="large" disabled={busy || !name.trim()}>{t('auth.continue')}</Button>
+      <Submit busy={busy} disabled={!name.trim()}>{t('auth.continue')}</Submit>
     </Stack>
   );
 
   if (step === 'code') return (
-    <Stack spacing={2.5} component="form" onSubmit={(e) => { e.preventDefault(); verify(); }}>
+    <Stack spacing={2.5} component="form" noValidate ref={formRef} onSubmit={(e) => { e.preventDefault(); verify(); }}>
       <Box>
         <Typography variant="h5" sx={{ mb: 0.5 }}>{t('auth.codeTitle')}</Typography>
         <Typography variant="body2" color="text.secondary">{t('auth.codeSent', { phone: formatPhone(phone) })}</Typography>
       </Box>
       {err && <Alert severity="error">{err}</Alert>}
-      <OtpInput label={t('auth.codeLabel')} value={code} onChange={setCode} onComplete={verify} disabled={busy} error={!!err} />
-      <Button type="submit" variant="contained" size="large" disabled={busy || code.length !== 6}>{t('auth.verify')}</Button>
+      {/* The red clears as soon as the code is retyped. */}
+      <OtpInput label={t('auth.codeLabel')} value={code} onChange={(v) => { setCode(v); if (err) setErr(''); }} onComplete={verify} disabled={busy} error={!!err} />
+      <Submit busy={busy} disabled={code.length !== 6}>{t('auth.verify')}</Submit>
       <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
         <Link component="button" type="button" variant="body2" disabled={busy || wait > 0} onClick={() => send()}
           sx={wait > 0 ? { color: 'text.disabled', textDecoration: 'none', cursor: 'default' } : undefined}>
@@ -162,15 +186,14 @@ function PhoneSignIn({ onNaming, onHolding }: { onNaming(v: boolean): void; onHo
   );
 
   return (
-    <Stack spacing={2} component="form" onSubmit={send}>
+    <Stack spacing={2} component="form" noValidate ref={formRef} onSubmit={send}>
       <Box>
         <Typography variant="h5" sx={{ mb: 0.5 }}>{t('auth.phoneTitle')}</Typography>
         <Typography variant="body2" color="text.secondary">{t('auth.phoneNote')}</Typography>
       </Box>
       {err && <Alert severity="error">{err}</Alert>}
-      <TextField label={t('auth.phone')} value={typed} onChange={(e) => setTyped(e.target.value)} type="tel" inputMode="tel"
-        autoComplete="tel-national" required autoFocus helperText={t('auth.phoneHint')} />
-      <Button type="submit" variant="contained" size="large" disabled={busy || !typed.trim()}>{t('auth.sendCode')}</Button>
+      <PhoneField label={t('auth.phone')} value={typed} onChange={(v) => { setTyped(v); if (err) setErr(''); }} required autoFocus helperText={t('auth.phoneHint')} error={!!err} />
+      <Submit busy={busy} disabled={!typed.trim()}>{t('auth.sendCode')}</Submit>
     </Stack>
   );
 }
@@ -186,6 +209,9 @@ function EmailSignIn() {
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => { const f = () => setBusy(false); window.addEventListener('pageshow', f); return () => window.removeEventListener('pageshow', f); }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -199,25 +225,35 @@ function EmailSignIn() {
         await resetPassword(email);
         setInfo(t('auth.resetSent'));
       }
-    } catch (x) { setErr(t(`auth.errors.${emailError(x)}`)); } finally { setBusy(false); }
+    } catch (x) {
+      const k = emailError(x);
+      if (k === 'invalid-credential') setWrong((n) => n + 1);
+      setErr(t(`auth.errors.${k}`));
+      shake(formRef.current);
+    } finally { setBusy(false); }
   }
 
   return (
-    <Stack spacing={2} component="form" onSubmit={submit}>
+    <Stack spacing={2} component="form" noValidate ref={formRef} onSubmit={submit}>
       <Box>
         <Typography variant="h5" sx={{ mb: 0.5 }}>{t(`auth.${mode}`)}</Typography>
         <Typography variant="body2" color="text.secondary">{t('auth.tagline')}</Typography>
       </Box>
       {err && <Alert severity="error">{err}</Alert>}
+      {/* After repeated wrong tries, help comes before any lock-out. */}
+      {mode === 'signin' && wrong >= 3 && (
+        <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => { setMode('reset'); setErr(''); }}>{t('auth.forgot')}</Button>}>{t('ui.manyTries')}</Alert>
+      )}
       {info && <Alert severity="success">{info}</Alert>}
       {mode === 'signup' && <TextField label={t('auth.name')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />}
-      <TextField label={t('auth.email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+      <TextField label={t('auth.email')} type="email" value={email} onChange={(e) => { setEmail(e.target.value); if (err) setErr(''); }} autoComplete="email" required
+        error={!!err && mode !== 'signup'} />
       {mode !== 'reset' && (
-        <TextField label={t('auth.password')} type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required
+        <PasswordField label={t('auth.password')} value={password} onChange={(v) => { setPassword(v); if (err) setErr(''); }}
+          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required error={!!err && mode === 'signin'}
           helperText={mode === 'signup' ? t('auth.passwordHint') : ' '} />
       )}
-      <Button type="submit" variant="contained" size="large" disabled={busy}>{mode === 'reset' ? t('auth.sendReset') : t(`auth.${mode}`)}</Button>
+      <Submit busy={busy}>{mode === 'reset' ? t('auth.sendReset') : t(`auth.${mode}`)}</Submit>
       <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
         {mode === 'signin' ? (
           <>

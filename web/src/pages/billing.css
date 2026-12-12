@@ -1,0 +1,96 @@
+.billing-root .billing-hero {
+  border-radius: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.billing-wallets {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.billing-root .billing-wallet {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+.billing-root .billing-wallet:first-child {
+  background: #edf4ec;
+  border-color: #cbdccc;
+}
+
+.billing-root .billing-balance {
+  margin-top: 0.875rem;
+  font: 400 clamp(2rem, 12cqi, 3.75rem)/1.05 Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.billing-wallet-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid var(--report-border);
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.billing-wallet-footer > :first-child {
+  flex: 1 1 12rem;
+}
+
+.billing-wallet > p:last-of-type {
+  padding-bottom: 0.875rem;
+}
+
+.billing-root .billing-prepaid {
+  color: #4f675e;
+  margin: 0.75rem 0 1.5rem;
+}
+
+.billing-section,
+.billing-plan {
+  margin-bottom: 1rem;
+}
+
+.billing-plan > .MuiPaper-root {
+  border: 1px solid var(--report-border);
+  border-radius: 0.875rem;
+  background: #fffdf8;
+  box-shadow: none;
+}
+
+.billing-root .billing-usage-header {
+  align-items: flex-start;
+}
+
+.billing-rates {
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.625rem;
+  background: var(--report-inset);
+}
+
+.billing-root .billing-filter {
+  margin: 0 0 1rem;
+  min-inline-size: 0;
+}
+
+.billing-filter legend {
+  padding-inline: 0.5rem;
+}
+
+.billing-filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.billing-filter-fields .MuiTextField-root {
+  flex: 0 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+}

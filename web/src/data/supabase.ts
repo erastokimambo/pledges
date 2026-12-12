@@ -10,6 +10,7 @@ import { NotEnoughCredits } from '../domain/messages';
 export const TABLE: Record<CollectionName, string> = {
   events: 'events', members: 'members', contacts: 'contacts', pledges: 'pledges', payments: 'payments',
   budgetItems: 'budget_items', cards: 'cards', messages: 'messages', audit: 'audit', orders: 'orders', meetings: 'meetings', thankYouPlans: 'thank_you_plans',
+  moneyIn: 'money_in', vendorPayments: 'vendor_payments',
 };
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());

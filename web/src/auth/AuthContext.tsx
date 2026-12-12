@@ -56,12 +56,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setReady(true);
       return;
     }
+    // Local only: VITE_DEV_EMAIL + VITE_DEV_PASSWORD in web/.env.local sign this account in by itself,
+    // so `npm run dev` runs on the real backend without the sign-in screen. Never in a built site.
+    const devEmail = import.meta.env.DEV ? (import.meta.env.VITE_DEV_EMAIL as string | undefined) : undefined;
+    const devPassword = import.meta.env.DEV ? (import.meta.env.VITE_DEV_PASSWORD as string | undefined) : undefined;
+    let triedDev = false;
     return backend.watch((u) => {
+      if (!u && devEmail && devPassword && !triedDev) {
+        triedDev = true;
+        // Hold the loading screen until it's done, so the link you opened stays open.
+        backend!.signInEmail(devEmail, devPassword).catch((e) => {
+          console.warn('Dev sign-in failed, showing the sign-in screen:', e);
+          setUser(pendingUser()); setReady(true);
+        });
+        return;
+      }
       if (u) setPending(null);
       setUser(u ?? pendingUser());
       setReady(true);
-      // Join any events this email was invited to.
-      if (u?.emailVerified && u.email) store.claimInvites?.(u.uid, u.email).catch(() => undefined);
+      // Join any events this email or phone was invited to.
+      if (u?.verified) store.claimInvites?.(u.uid, u.emailVerified ? u.email : '').catch(() => undefined);
     });
   }, []);
 
