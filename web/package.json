@@ -25,6 +25,7 @@
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@supabase/supabase-js": "^2.120.0",
+    "fflate": "^0.8.4",
     "firebase": "^13.5.0",
     "i18next": "^27.2.12",
     "jsqr": "^1.4.0",
