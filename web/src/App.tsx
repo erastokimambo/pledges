@@ -59,6 +59,7 @@ export default function App() {
             <Route element={<Private><Layout /></Private>}>
               <Route path="/events" element={<Events />} />
               <Route path="/admin" element={<Private admin><Admin /></Private>} />
+              <Route path="/admin/:section" element={<Private admin><Admin /></Private>} />
               <Route path="/e/:eventId">
                 <Route index element={<Dashboard />} />
                 <Route path="contacts" element={<Contacts />} />

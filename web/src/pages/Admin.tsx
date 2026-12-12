@@ -6,9 +6,11 @@ import { useCollection } from '../data/hooks';
 import { DataTable, PageHeader, date } from '../components/ui';
 import { resetDemo } from '../data/local';
 import { useTranslation } from 'react-i18next';
+import { Navigate, useParams } from 'react-router-dom';
 import AdminPricing from './AdminPricing';
 import AdminOrders from './AdminOrders';
 import AdminSetup from './AdminSetup';
+import { ADMIN_SECTIONS, type AdminSectionId as SectionId } from './adminSections';
 import { PLAN_IDS, planOf } from '../domain/plans';
 import type { PlanId } from '../domain/types';
 
@@ -34,6 +36,7 @@ const PROVIDERS: { id: string; canTest?: boolean; fields: Field[] }[] = [
   ] },
 ];
 
+
 type Masked = Record<string, Record<string, string>>; // provider -> field -> "••••1234"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -41,6 +44,7 @@ const api = (path: string, init?: RequestInit, otp?: string) => adminApi<any>(pa
 
 export default function Admin() {
   const { t } = useTranslation();
+  const { section } = useParams();
   const { rows: events } = useCollection('events', null);
   const [masked, setMasked] = useState<Masked>({});
   const [draft, setDraft] = useState<Record<string, Record<string, string>>>({});
@@ -71,24 +75,30 @@ export default function Admin() {
     }
   }
 
+  const current = ADMIN_SECTIONS.find((s) => s.id === section);
+  if (!current) return <Navigate to="/admin/events" replace />;
+  const is = (id: SectionId) => current.id === id;
+  const otpField = (
+    <TextField label={t('admin.otp')} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} sx={{ maxWidth: 240, mb: 3 }}
+      helperText={t('admin.otpHelp')} />
+  );
+
   return (
     <>
-      <PageHeader title={t('nav.admin')} subtitle={t('admin.subtitle')} />
+      <PageHeader title={t(`admin.${current.labelKey}`)} subtitle={t('nav.admin')} />
       {msg && <Alert severity={msg.sev} onClose={() => setMsg(null)} sx={{ mb: 2 }}>{msg.text}</Alert>}
 
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('admin.orders')}</Typography>
-      <Box sx={{ mb: 3 }}><AdminOrders events={events} /></Box>
+      {is('orders') && <Box sx={{ mb: 3 }}><AdminOrders events={events} /></Box>}
 
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('admin.prices')}</Typography>
-      <AdminPricing />
+      {is('prices') && <AdminPricing />}
 
-      {live && <AdminSetup otp={otp} onMessage={setMsg} />}
+      {is('setup') && (live ? <><Box>{otpField}</Box><AdminSetup otp={otp} onMessage={setMsg} /></>
+        : <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('admin.notLive')}</Alert>)}
 
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('admin.keys')}</Typography>
+      {is('keys') && <>
       {!live && <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>{t('admin.notLive')}</Alert>}
       <Paper sx={{ p: 3, mb: 3 }}>
-        <TextField label={t('admin.otp')} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} sx={{ maxWidth: 240, mb: 3 }}
-          helperText={t('admin.otpHelp')} />
+        {otpField}
         <TextField label={t('admin.testPhone')} value={testPhone} onChange={(e) => setTestPhone(e.target.value)} sx={{ maxWidth: 240, mb: 3, ml: { md: 2 } }}
           placeholder="+2557…" helperText={t('admin.testPhoneHelp')} />
         <Stack spacing={3}>
@@ -111,8 +121,9 @@ export default function Admin() {
           ))}
         </Stack>
       </Paper>
+      </>}
 
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('admin.allEvents')}</Typography>
+      {is('events') && <>
       <DataTable
         rows={events}
         columns={[
@@ -146,6 +157,7 @@ export default function Admin() {
         ]}
       />
       {MODE === 'demo' && <Button sx={{ mt: 2 }} color="error" onClick={() => confirm(t('admin.confirmReset')) && resetDemo()}>{t('admin.resetDemo')}</Button>}
+      </>}
     </>
   );
 }
