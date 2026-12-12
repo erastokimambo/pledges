@@ -47,7 +47,7 @@ function RolePicker({ value, onChange, custom, onAdd }: { value: string[]; onCha
       </FormGroup>
       {adding ? (
         <Stack spacing={1} sx={{ mt: 1, p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1 }}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(); } if (e.key === 'Escape') { e.stopPropagation(); setAdding(null); } }}>
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); void add(); } if (e.key === 'Escape') { e.stopPropagation(); setAdding(null); } }}>
           <TextField autoFocus label={t('member.roleName')} placeholder={t('member.roleNameHint')} value={adding.name}
             error={clash} helperText={clash ? t('member.roleExists') : undefined}
             onChange={(e) => setAdding({ ...adding, name: e.target.value })} />
