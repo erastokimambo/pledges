@@ -45,7 +45,7 @@ Super admins are listed in `private.is_super_admin()`; keep `web/src/auth/admins
 |---|---|---|
 | `admin` | Super admin integration keys: list (masked), save (encrypted with `MASTER_KEY`), Send test. Every save/test needs a fresh authenticator code. | `server/` `/admin/integrations*` |
 | `send-messages` | Bulk send job: pg_cron calls it every minute; it sends queued messages through Beem SMS and records sent/failed (a failed message gets its credits back). WhatsApp messages stay queued until the WhatsApp provider is chosen. | `server/` `/jobs/send-messages` |
-| `send-sms` | Supabase Auth **Send SMS hook**: texts sign-in codes through Beem (sender "Mdala") with the keys saved on the Super admin page. | `server/src/otp.js` |
+| `send-sms` | Supabase Auth **Send SMS hook**: texts sign-in codes through Beem (sender "Velaro Events") with the keys saved on the Super admin page. | `server/src/otp.js` |
 
 Shared code is in `functions/_shared/`. Other functions read decrypted keys with
 `getIntegration(serviceRoleClient, 'sms' | 'whatsapp' | 'payments')` from `_shared/integrations.ts`.

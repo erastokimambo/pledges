@@ -32,13 +32,13 @@ Deno.test('TOTP matches RFC 6238 (SHA-1 vector) and allows one step of drift', (
   assert(!verifyTotp(SECRET, 'abc123', t));
 });
 
-Deno.test('Beem SMS request: Mdala sender, msisdn, basic auth; errors surface', async () => {
+Deno.test('Beem SMS request: Velaro Events sender, msisdn, basic auth; errors surface', async () => {
   let sent: { url: string; init: RequestInit } | null = null;
   const ok = ((url: string, init: RequestInit) => { sent = { url, init }; return Promise.resolve(new Response(JSON.stringify({ successful: true, code: 100 }))); }) as unknown as typeof fetch;
   await sms({ apiKey: 'k', secretKey: 's' }, { phone: '0712 345 678', body: 'Habari' }, ok);
   const body = JSON.parse(String(sent!.init.body));
   assertEquals(sent!.url, 'https://apisms.beem.africa/v1/send');
-  assertEquals(body.source_addr, 'Mdala');
+  assertEquals(body.source_addr, 'Velaro Events');
   assertEquals(body.recipients[0].dest_addr, '255712345678');
   assertEquals((sent!.init.headers as Record<string, string>).Authorization, 'Basic ' + btoa('k:s'));
   const bad = (() => Promise.resolve(new Response(JSON.stringify({ successful: false, code: 111, message: 'Invalid Sender Id' }), { status: 200 }))) as unknown as typeof fetch;
@@ -101,7 +101,7 @@ Deno.test('admin: saving keys needs a fresh code, stores them encrypted, returns
   assertEquals(data.sms.apiKey.at, new Date(now).toISOString());
   assertEquals(audits, ['update_integration:sms: apiKey, secretKey']);
   // A badly named extra secret is refused, nothing is saved.
-  const bad = await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: totp(SECRET, now), body: { 'bad name!': 'x', senderId: 'Mdala' } }));
+  const bad = await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: totp(SECRET, now), body: { 'bad name!': 'x', senderId: 'Velaro Events' } }));
   assertEquals(bad.status, 400);
   assertEquals(data.sms.senderId, undefined);
   assertEquals((await h(req('PUT', '/admin/integrations/sms', { token: 'a', otp: totp(SECRET, now), body: { apiKey: '  ' } }))).status, 400);
@@ -134,13 +134,13 @@ Deno.test('admin: secrets work like GitHub secrets: add by name, list with time,
 Deno.test('NextSMS request: bearer token, exact sender, msisdn; rejected numbers fail', async () => {
   let sent: { url: string; init: RequestInit } | null = null;
   const ok = ((url: string, init: RequestInit) => { sent = { url, init }; return Promise.resolve(new Response(JSON.stringify({ messages: [{ to: '255712345678', status: { groupName: 'PENDING', name: 'ENROUTE (SENT)' }, messageId: 1 }] }))); }) as unknown as typeof fetch;
-  await nextsms({ apiToken: 'tok', senderId: 'Mdala' }, { phone: '0712 345 678', body: 'Habari' }, ok);
+  await nextsms({ apiToken: 'tok', senderId: 'Velaro Events' }, { phone: '0712 345 678', body: 'Habari' }, ok);
   assertEquals(sent!.url, 'https://messaging-service.co.tz/api/sms/v2/text/single');
   assertEquals((sent!.init.headers as Record<string, string>).Authorization, 'Bearer tok');
-  assertEquals(JSON.parse(String(sent!.init.body)), { from: 'Mdala', to: '255712345678', text: 'Habari' });
+  assertEquals(JSON.parse(String(sent!.init.body)), { from: 'Velaro Events', to: '255712345678', text: 'Habari' });
   // The sms channel routes by gateway.
   sent = null;
-  await sms({ gateway: 'nextsms', apiToken: 'tok', senderId: 'Mdala' }, { phone: '0712345678', body: 'x' }, ok);
+  await sms({ gateway: 'nextsms', apiToken: 'tok', senderId: 'Velaro Events' }, { phone: '0712345678', body: 'x' }, ok);
   assertEquals(sent!.url, 'https://messaging-service.co.tz/api/sms/v2/text/single');
   const rejected = (() => Promise.resolve(new Response(JSON.stringify({ messages: [{ to: '255712345678', status: { groupName: 'REJECTED', description: 'Invalid sender id' } }] })))) as unknown as typeof fetch;
   let err = '';
@@ -153,7 +153,7 @@ Deno.test('NextSMS request: bearer token, exact sender, msisdn; rejected numbers
 });
 
 Deno.test('admin: choose the SMS gateway (code needed); the sms channel then uses its keys', async () => {
-  const { store, audits } = memoryStore({ sms: { apiKey: encrypt(KEY, 'beem-k'), secretKey: encrypt(KEY, 'beem-s') }, nextsms: { apiToken: encrypt(KEY, 'tok'), senderId: encrypt(KEY, 'Mdala') } });
+  const { store, audits } = memoryStore({ sms: { apiKey: encrypt(KEY, 'beem-k'), secretKey: encrypt(KEY, 'beem-s') }, nextsms: { apiToken: encrypt(KEY, 'tok'), senderId: encrypt(KEY, 'Velaro Events') } });
   const now = 1_765_000_000_000;
   const h = handler(store, { a: ADMIN }, undefined, now);
   assertEquals(await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json(),
@@ -163,7 +163,7 @@ Deno.test('admin: choose the SMS gateway (code needed); the sms channel then use
   assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', otp: totp(SECRET, now), body: { gateway: 'other' } }))).status, 400);
   assertEquals((await h(req('PUT', '/admin/sms-gateway', { token: 'a', otp: totp(SECRET, now), body: { gateway: 'nextsms' } }))).status, 200);
   assertEquals((await (await h(req('GET', '/admin/sms-gateway', { token: 'a' }))).json()).order, ['nextsms', 'beem']);
-  assertEquals(await channelSettings(store, KEY, 'sms'), { apiToken: 'tok', senderId: 'Mdala', gateway: 'nextsms' });
+  assertEquals(await channelSettings(store, KEY, 'sms'), { apiToken: 'tok', senderId: 'Velaro Events', gateway: 'nextsms' });
   // The choice is not listed as a provider.
   const list = await (await h(req('GET', '/admin/integrations', { token: 'a' }))).json();
   assertEquals(Object.keys(list).sort(), ['nextsms', 'sms']);
@@ -297,7 +297,7 @@ Deno.test('Management API client: project ref, auth header, errors', async () =>
 
 // ---------------------------------------------------------------- automatic gateway choice and failover
 
-const BOTH = () => ({ sms: { apiKey: encrypt(KEY, 'beem-k'), secretKey: encrypt(KEY, 'beem-s') }, nextsms: { apiToken: encrypt(KEY, 'tok'), senderId: encrypt(KEY, 'Mdala') } });
+const BOTH = () => ({ sms: { apiKey: encrypt(KEY, 'beem-k'), secretKey: encrypt(KEY, 'beem-s') }, nextsms: { apiToken: encrypt(KEY, 'tok'), senderId: encrypt(KEY, 'Velaro Events') } });
 const reply = (status: number, body: unknown) => (() => Promise.resolve(new Response(JSON.stringify(body), { status }))) as unknown as typeof fetch;
 
 Deno.test('gateway errors: refusals are retryable elsewhere, unclear answers are not', async () => {

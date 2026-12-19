@@ -178,7 +178,7 @@ const en = {
     resetDemo: 'Reset demo data', confirmReset: 'Reset all demo data?',
     providers: { sms: 'Beem Africa SMS', nextsms: 'NextSMS', whatsapp: 'WhatsApp Business API', payments: 'Payment aggregator (later)' },
     fields: {
-      apiKey: 'API key', secretKey: 'Secret key', senderId: 'Sender name', senderHelp: 'Leave empty to use Mdala. Must be approved in Beem.',
+      apiKey: 'API key', secretKey: 'Secret key', senderId: 'Sender name', senderHelp: 'Leave empty to use Velaro Events. Must match the sender name approved by the SMS provider.',
       accessToken: 'Access token', phoneNumberId: 'Phone number ID', verifyToken: 'Webhook verify token', clientId: 'Client ID', clientSecret: 'Client secret',
       endpoint: 'API address', endpointHelp: 'Leave empty to use https://apisms.beem.africa/v1/send.',
       apiKeyHelp: 'Beem dashboard → Profile → Authentication information.',
@@ -475,7 +475,7 @@ const sw: typeof en = {
     resetDemo: 'Anza upya data ya mfano', confirmReset: 'Futa data yote ya mfano na kuanza upya?',
     providers: { sms: 'Beem Africa SMS', nextsms: 'NextSMS', whatsapp: 'WhatsApp Business API', payments: 'Mkusanyaji wa malipo (baadaye)' },
     fields: {
-      apiKey: 'API key', secretKey: 'Secret key', senderId: 'Jina la mtumaji', senderHelp: 'Acha wazi kutumia Mdala. Lazima liidhinishwe na Beem.',
+      apiKey: 'API key', secretKey: 'Secret key', senderId: 'Jina la mtumaji', senderHelp: 'Acha wazi kutumia Velaro Events. Lazima lilingane na jina lililoidhinishwa na mtoa huduma wa SMS.',
       accessToken: 'Access token', phoneNumberId: 'Phone number ID', verifyToken: 'Webhook verify token', clientId: 'Client ID', clientSecret: 'Client secret',
       endpoint: 'Anwani ya API', endpointHelp: 'Acha wazi kutumia https://apisms.beem.africa/v1/send.',
       apiKeyHelp: 'Dashibodi ya Beem → Profile → Authentication information.',

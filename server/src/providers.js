@@ -2,7 +2,7 @@
 // Super admin page (never env vars or code), and throws on any failure.
 
 /** Sender name shown on SMS. It must be registered and approved in the Beem Africa dashboard. */
-export const DEFAULT_SMS_SENDER = 'Mdala';
+export const DEFAULT_SMS_SENDER = 'Velaro Events';
 export const BEEM_SMS_URL = 'https://apisms.beem.africa/v1/send';
 
 /** 07xx / +2557xx / 2557xx -> 2557xx (digits only, as Beem and WhatsApp expect). */
@@ -14,7 +14,7 @@ export function toMsisdn(phone) {
 }
 
 export const providers = {
-  /** Beem Africa SMS (https://beem.africa). Keys: apiKey, secretKey; senderId defaults to "Mdala". */
+  /** Beem Africa SMS (https://beem.africa). Keys: apiKey, secretKey; senderId defaults to "Velaro Events". */
   async sms(settings, { phone, body }, fetchFn = fetch) {
     if (!settings?.apiKey || !settings?.secretKey) throw new Error('Beem SMS keys not set');
     const res = await fetchFn(settings.endpoint || BEEM_SMS_URL, {
