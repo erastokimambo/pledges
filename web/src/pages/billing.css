@@ -16,8 +16,8 @@
 }
 
 .billing-root .billing-wallet:first-child {
-  background: #edf4ec;
-  border-color: #cbdccc;
+  background: #f6eedc;
+  border-color: #e3d1aa;
 }
 
 .billing-root .billing-balance {
@@ -47,7 +47,7 @@
 }
 
 .billing-root .billing-prepaid {
-  color: #4f675e;
+  color: #5c574e;
   margin: 0.75rem 0 1.5rem;
 }
 
@@ -59,7 +59,7 @@
 .billing-plan > .MuiPaper-root {
   border: 1px solid var(--report-border);
   border-radius: 0.875rem;
-  background: #fffdf8;
+  background: #FAF8F5;
   box-shadow: none;
 }
 

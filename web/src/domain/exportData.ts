@@ -114,14 +114,14 @@ export function printableHtml(snap: EventSnapshot, l: PrintLabels, lang: string)
   return `<!DOCTYPE html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(snap.event.name)} · ${esc(l.title)}</title>
 <style>
   @page { size: A4; margin: 14mm; }
-  body { font: 11px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #132620; margin: 0; }
-  h1 { font-size: 22px; margin: 0 0 2px; color: #0B4F3E; } h2 { font-size: 14px; margin: 22px 0 6px; color: #0B4F3E; }
+  body { font: 11px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #141414; margin: 0; }
+  h1 { font-size: 22px; margin: 0 0 2px; color: #141414; } h2 { font-size: 14px; margin: 22px 0 6px; color: #141414; }
   .muted { color: #4A5D56; } .meta { margin-bottom: 14px; }
   .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .card { border: 1px solid #E2E8E4; border-radius: 8px; padding: 8px 10px; } .card b { display: block; font-size: 13px; }
   table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #E2E8E4; vertical-align: top; }
   th { background: #EAF1EC; font-weight: 600; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  tfoot td { font-weight: 700; border-top: 2px solid #132620; } tr { break-inside: avoid; }
+  tfoot td { font-weight: 700; border-top: 2px solid #141414; } tr { break-inside: avoid; }
 </style></head><body>
 <h1>${esc(snap.event.name)}</h1>
 <div class="meta muted">${esc(l.title)} · ${esc(l.date)}: ${esc(formatDate(snap.event.date) || '—')} · ${esc(l.venue)}: ${esc(snap.event.venue || '—')} · ${esc(l.generated)} ${esc(formatDate(today()))}</div>

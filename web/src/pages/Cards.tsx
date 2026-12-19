@@ -280,10 +280,10 @@ export function CardPreview({ card, event, guest }: { card: CardDoc; event: Even
   const [qr, setQr] = useState('');
   // Only https links are ever saved (the database checks), so this is safe to open.
   const venueUrl = [event.venueUrl, card.venueUrl].find((u) => u && /^https:\/\//.test(u));
-  useEffect(() => { QRCode.toDataURL(cardUrl(card.code), { margin: 1, width: 360, color: { dark: '#0b2349', light: '#ffffff' } }).then(setQr); }, [card.code]);
+  useEffect(() => { QRCode.toDataURL(cardUrl(card.code), { margin: 1, width: 360, color: { dark: '#141414', light: '#ffffff' } }).then(setQr); }, [card.code]);
   return (
     // The card is paper-coloured in dark mode too: it is what guests see and print.
-    <Paper data-mui-color-scheme="light" sx={{ p: 4, width: { xs: '100%', sm: 380 }, textAlign: 'center', bgcolor: '#f6f2ea', borderColor: '#0b2349' }}>
+    <Paper data-mui-color-scheme="light" sx={{ p: 4, width: { xs: '100%', sm: 380 }, textAlign: 'center', bgcolor: '#FAF8F5', borderColor: '#C5A059' }}>
       <Typography variant="overline" color="secondary">Kadi ya mwaliko · Invitation</Typography>
       <Typography variant="h5" sx={{ my: 1 }}>{event.name}</Typography>
       <Typography variant="body2" color="text.secondary">{date(event.date)} · {event.venue}</Typography>
@@ -292,9 +292,9 @@ export function CardPreview({ card, event, guest }: { card: CardDoc; event: Even
       {qr && <Box component="img" src={qr} alt="QR code" sx={{ width: 180, height: 180, mt: 2, bgcolor: '#fff', p: 1 }} />}
       {/* At the door the usher scans the QR, or finds the guest by name or by this number (Check-in page). */}
       <Box sx={{ mt: 1.5 }}>
-        <Typography variant="overline" sx={{ display: 'block', lineHeight: 1.6, color: '#0b2349', opacity: 0.75 }}>Namba ya kadi · Card number</Typography>
+        <Typography variant="overline" sx={{ display: 'block', lineHeight: 1.6, color: '#141414', opacity: 0.75 }}>Namba ya kadi · Card number</Typography>
         <Typography component="p" aria-label={`Card number ${card.code.split('').join(' ')}`}
-          sx={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 24, fontWeight: 700, letterSpacing: '0.14em', color: '#0b2349', fontVariantNumeric: 'tabular-nums' }}>
+          sx={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 24, fontWeight: 700, letterSpacing: '0.14em', color: '#141414', fontVariantNumeric: 'tabular-nums' }}>
           {formatCardCode(card.code)}
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textWrap: 'pretty' }}>
@@ -303,7 +303,7 @@ export function CardPreview({ card, event, guest }: { card: CardDoc; event: Even
       </Box>
       {venueUrl && (
         <Button href={venueUrl} target="_blank" rel="noopener noreferrer" variant="outlined" startIcon={<DirectionsOutlined />}
-          sx={{ mt: 2, minHeight: 44, borderColor: '#0b2349', color: '#0b2349', displayPrint: 'none' }}>
+          sx={{ mt: 2, minHeight: 44, borderColor: '#C5A059', color: '#141414', displayPrint: 'none' }}>
           Njia · Directions
         </Button>
       )}
