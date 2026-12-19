@@ -12,8 +12,9 @@
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  color: #fffaf1;
-  background: #103d32;
+  color: #FAF8F5;
+  background: #141414;
+  border-bottom: 1px solid #C5A059;
   border-radius: 1.25rem 1.25rem 0 0;
 }
 
@@ -22,7 +23,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: repeating-radial-gradient(ellipse at 97% 145%, transparent 0 26px, #e5cf9926 27px 28px);
+  background: repeating-radial-gradient(ellipse at 97% 145%, transparent 0 26px, #C5A05926 27px 28px);
   mask-image: linear-gradient(90deg, transparent 35%, #000);
   pointer-events: none;
 }
@@ -33,7 +34,7 @@
 
 .report-hero .report-eyebrow {
   margin-bottom: 0.5rem;
-  color: #e5cf99;
+  color: #C5A059;
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -53,7 +54,7 @@
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.875rem;
-  color: #e1ece5;
+  color: #ddd6ca;
   font-size: 0.875rem;
 }
 
@@ -62,13 +63,13 @@
 }
 
 .report-hero .report-export {
-  background: #fffaf1;
-  color: #103d32;
+  background: #FAF8F5;
+  color: #141414;
   box-shadow: none;
 }
 
 .report-hero .report-export:hover {
-  background: #efe4ce;
+  background: #C5A059;
 }
 
 .report-root .report-progress {
@@ -88,8 +89,8 @@
 }
 
 .report-root .report-metric:nth-child(2) {
-  background: #e8f4ed;
-  border-color: #bddac9;
+  background: #f6eedc;
+  border-color: #e3d1aa;
 }
 
 @media print {
@@ -113,29 +114,29 @@
 }
 
 .report-root {
-  --report-ink: #173d32;
-  --report-border: #e5ded0;
-  --report-inset: #f6f2e8;
+  --report-ink: #141414;
+  --report-border: #e6dcc8;
+  --report-inset: #f5f1ea;
 }
 
 .report-root .report-section,
 .report-root .report-metric,
 .report-root .report-progress {
-  background: #fffdf8;
+  background: #FAF8F5;
   border: 1px solid var(--report-border);
   box-shadow: none;
 }
 
 .report-root .report-section {
-  --card-accent: #285644;
-  --card-tint: #e8f0e9;
+  --card-accent: #141414;
+  --card-tint: #efebe3;
   padding: clamp(0.875rem, 2.5cqi, 1.5rem);
   min-width: 0;
 }
 
 .report-root [data-accent="gold"] {
-  --card-accent: #735326;
-  --card-tint: #f4eadd;
+  --card-accent: #7a5a1e;
+  --card-tint: #f6eedc;
 }
 
 .report-root [data-accent="rose"] {
@@ -188,12 +189,12 @@
 }
 
 .report-root .report-metric:nth-child(2) {
-  background: #e8f4ed;
-  border-color: #bddac9;
+  background: #f6eedc;
+  border-color: #e3d1aa;
 }
 
 .report-root .report-metric-label {
-  color: #4f675e;
+  color: #5c574e;
   font-weight: 600;
 }
 
@@ -232,7 +233,7 @@
 }
 
 .report-export-gate > .MuiPaper-root {
-  background: #fffdf8;
+  background: #FAF8F5;
   border-color: var(--report-border);
 }
 

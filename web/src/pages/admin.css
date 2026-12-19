@@ -1,21 +1,21 @@
 .admin-workspace {
   container-type: inline-size;
-  --admin-ink: #172f38;
-  --admin-border: #d7e3e5;
-  --admin-muted: #4b626a;
+  --admin-ink: #141414;
+  --admin-border: #e6dcc8;
+  --admin-muted: #5c574e;
 }
 
 .admin-heading {
   border-radius: 1rem;
   padding: clamp(1.25rem, 0.75rem + 2.5cqi, 2.75rem);
-  color: #fff;
-  background: linear-gradient(115deg, #122731, #21464b);
-  border-bottom: 3px solid #82c8ae;
+  color: #FAF8F5;
+  background: #141414;
+  border-bottom: 2px solid #C5A059;
   margin-bottom: 1.25rem;
 }
 
 .admin-heading .admin-heading-label {
-  color: #b8dfd2;
+  color: #C5A059;
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -29,7 +29,7 @@
 }
 
 .admin-heading .admin-heading-description {
-  color: #e0eceb;
+  color: #ddd6ca;
   margin-top: 0.625rem;
   max-width: 55ch;
 }
@@ -44,7 +44,7 @@
 .admin-metric {
   padding: clamp(0.75rem, 2cqi, 1.25rem);
   min-width: 0;
-  background: #fff;
+  background: #FAF8F5;
   border: 1px solid var(--admin-border);
   border-radius: 0.75rem;
 }
@@ -65,8 +65,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 0.5rem;
-  color: #26604e;
-  background: #e8f4ee;
+  color: #7a5a1e;
+  background: #f6eedc;
 }
 
 .admin-metric-icon svg {
@@ -85,7 +85,7 @@
 .admin-directory {
   min-width: 0;
   border: 1px solid var(--admin-border);
-  background: #fff;
+  background: #FAF8F5;
   border-radius: 0.875rem;
 }
 
@@ -107,7 +107,7 @@
 }
 
 .admin-directory .MuiTableCell-head {
-  background: #edf4f5;
+  background: #f5f1ea;
   color: var(--admin-ink);
 }
 
@@ -132,7 +132,7 @@
 }
 
 .admin-keys .admin-key-verification {
-  background: #f0f6f6;
+  background: #f5f1ea;
 }
 
 .admin-key-heading {

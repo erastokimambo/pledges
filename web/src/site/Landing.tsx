@@ -20,15 +20,16 @@ import { COPY } from './copy';
 import { LEGAL_UI } from './legal';
 import { tzs, usePricing, type Lang, type Pricing } from './pricing';
 
-// Brand: "Progress" (Dec 2026). Gold is a fill colour only; on ivory it is too faint for text.
-export const C = { emerald: '#0B4F3E', gold: '#D4AF37', ivory: '#FAF8F5', ink: '#132620', mist: '#EAF1EC', muted: '#4A5D56', line: '#E2E8E4' };
+// Velaro palette (19 Dec 2026): ivory, obsidian, muted champagne gold. Gold is for fills, thin borders and icons;
+// on ivory it is too faint for text (2.3:1), so gold buttons carry obsidian text.
+export const C = { obsidian: '#141414', gold: '#C5A059', goldHover: '#B08B47', ivory: '#FAF8F5', cream: '#F2EEE6', ink: '#141414', mist: '#F3ECDD', muted: '#5C574E', line: '#E6DCC8' };
 export const HEAD = "'Space Grotesk', 'Inter', system-ui, sans-serif";
 
 export const siteTheme = createTheme({
   palette: {
-    primary: { main: C.emerald, contrastText: C.ivory },
+    primary: { main: C.obsidian, contrastText: C.ivory },
     secondary: { main: C.gold, contrastText: C.ink },
-    background: { default: C.ivory, paper: '#FFFFFF' },
+    background: { default: C.ivory, paper: C.ivory },
     text: { primary: C.ink, secondary: C.muted },
     divider: C.line,
   },
@@ -45,7 +46,17 @@ export const siteTheme = createTheme({
   },
   shadows: Array(25).fill('none') as never,
   components: {
-    MuiButton: { defaultProps: { disableElevation: true }, styleOverrides: { sizeLarge: { padding: '12px 22px', fontSize: 16 } } },
+    MuiButton: {
+      defaultProps: { disableElevation: true },
+      styleOverrides: {
+        sizeLarge: { padding: '12px 22px', fontSize: 16 },
+      },
+      variants: [
+        { props: { variant: 'contained', color: 'primary' }, style: { backgroundColor: C.gold, color: C.obsidian, '&:hover': { backgroundColor: C.goldHover } } },
+        { props: { variant: 'outlined', color: 'primary' }, style: { borderColor: C.gold, '&:hover': { borderColor: C.goldHover, backgroundColor: 'rgba(197,160,89,0.10)' } } },
+        { props: { variant: 'text', color: 'primary' }, style: { '&:hover': { backgroundColor: 'rgba(197,160,89,0.10)' } } },
+      ],
+    },
     MuiPaper: { defaultProps: { elevation: 0 }, styleOverrides: { root: { border: `1px solid ${C.line}`, backgroundImage: 'none' } } },
     MuiAccordion: { styleOverrides: { root: { '&:before': { display: 'none' } } } },
   },
@@ -124,7 +135,7 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
         <Container maxWidth="lg" sx={{ pt: { xs: 6, md: 10 }, pb: { xs: 8, md: 12 } }}>
           <Grid container spacing={{ xs: 6, md: 8 }} sx={{ alignItems: 'center' }}>
             <Grid size={{ xs: 12, md: 7 }}>
-              <Chip label={c.hero.eyebrow} sx={{ bgcolor: C.mist, color: C.emerald, fontWeight: 500, mb: 3, height: 'auto', py: 0.75, '& .MuiChip-label': { whiteSpace: 'normal' } }} />
+              <Chip label={c.hero.eyebrow} sx={{ bgcolor: C.mist, color: C.obsidian, fontWeight: 500, mb: 3, height: 'auto', py: 0.75, '& .MuiChip-label': { whiteSpace: 'normal' } }} />
               <Typography variant="h1" sx={{ fontSize: { xs: 40, sm: 52, md: 60 }, lineHeight: 1.05, mb: 3 }}>{c.hero.title}</Typography>
               <Typography sx={{ fontSize: { xs: 17, md: 19 }, color: C.muted, maxWidth: 560, mb: 4, lineHeight: 1.6 }}>{c.hero.body}</Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
@@ -140,7 +151,7 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
         </Container>
 
         {/* Features */}
-        <Box id="features" sx={{ bgcolor: '#FFFFFF', borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, py: { xs: 8, md: 12 }, scrollMarginTop: 64 }}>
+        <Box id="features" sx={{ bgcolor: C.cream, borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}`, py: { xs: 8, md: 12 }, scrollMarginTop: 64 }}>
           <Container maxWidth="lg">
             <Typography variant="h2" sx={{ fontSize: { xs: 30, md: 40 }, maxWidth: 640, mb: 6 }}>{c.features.title}</Typography>
             <Grid container spacing={3}>
@@ -149,7 +160,7 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
                 return (
                   <Grid key={f.t} size={{ xs: 12, sm: 6, md: 4 }}>
                     <Box sx={{ height: '100%' }}>
-                      <Box sx={{ width: 44, height: 44, borderRadius: '50%', bgcolor: C.mist, color: C.emerald, display: 'grid', placeItems: 'center', mb: 2 }}>
+                      <Box sx={{ width: 44, height: 44, borderRadius: '50%', bgcolor: C.mist, color: C.obsidian, display: 'grid', placeItems: 'center', mb: 2 }}>
                         <Icon />
                       </Box>
                       <Typography variant="h6" sx={{ mb: 1 }}>{f.t}</Typography>
@@ -168,7 +179,7 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
           <Grid container spacing={4}>
             {c.how.steps.map((s, i) => (
               <Grid key={s.t} size={{ xs: 12, md: 4 }}>
-                <Typography sx={{ fontFamily: HEAD, fontWeight: 600, fontSize: 48, color: C.emerald, lineHeight: 1, mb: 2 }}>{i + 1}</Typography>
+                <Typography sx={{ fontFamily: HEAD, fontWeight: 600, fontSize: 48, color: C.obsidian, lineHeight: 1, mb: 2 }}>{i + 1}</Typography>
                 <Typography variant="h6" sx={{ mb: 1 }}>{s.t}</Typography>
                 <Typography color="text.secondary" sx={{ lineHeight: 1.6 }}>{s.b}</Typography>
               </Grid>
@@ -177,7 +188,7 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
         </Container>
 
         {/* Pricing */}
-        <Box id="pricing" sx={{ bgcolor: C.emerald, color: C.ivory, py: { xs: 8, md: 12 }, scrollMarginTop: 64 }}>
+        <Box id="pricing" sx={{ bgcolor: C.obsidian, color: C.ivory, py: { xs: 8, md: 12 }, scrollMarginTop: 64 }}>
           <Container maxWidth="lg">
             <Typography variant="h2" sx={{ fontSize: { xs: 30, md: 40 }, mb: 1.5 }}>{c.pricing.title}</Typography>
             <Typography sx={{ fontSize: 18, opacity: 0.85, mb: 6 }}>{c.pricing.body}</Typography>
@@ -202,7 +213,7 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
                     <Stack spacing={1.25} sx={{ mb: 4, flex: 1 }}>
                       {p.features.map((f, i) => (
                         <Stack key={i} direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
-                          <CheckRoundedIcon sx={{ color: C.emerald, fontSize: 20, mt: '2px' }} />
+                          <CheckRoundedIcon sx={{ color: C.obsidian, fontSize: 20, mt: '2px' }} />
                           <Typography>{f[lang]}</Typography>
                         </Stack>
                       ))}
@@ -306,12 +317,12 @@ function HeroCard({ lang }: { lang: Lang }) {
         </Box>
       </Stack>
       <Box sx={{ bgcolor: C.mist, borderRadius: 2, p: 2 }}>
-        <Typography variant="caption" sx={{ color: C.emerald, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{c.latest}</Typography>
+        <Typography variant="caption" sx={{ color: C.obsidian, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{c.latest}</Typography>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mt: 0.5 }}>
           <Typography sx={{ fontWeight: 500 }}>{c.from}</Typography>
           <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap', ml: 1 }}>{tzs(150_000)}</Typography>
         </Stack>
-        <Chip label={c.paid} size="small" sx={{ mt: 1, bgcolor: C.emerald, color: C.ivory }} />
+        <Chip label={c.paid} size="small" sx={{ mt: 1, bgcolor: C.obsidian, color: C.ivory }} />
       </Box>
     </Paper>
   );
@@ -323,7 +334,7 @@ function Ring({ pct }: { pct: number }) {
   return (
     <Box component="svg" viewBox="0 0 64 64" sx={{ width: 64, height: 64, flexShrink: 0 }}>
       <circle cx="32" cy="32" r={r} fill="none" stroke={C.mist} strokeWidth="8" />
-      <circle cx="32" cy="32" r={r} fill="none" stroke={C.emerald} strokeWidth="8" strokeLinecap="round"
+      <circle cx="32" cy="32" r={r} fill="none" stroke={C.obsidian} strokeWidth="8" strokeLinecap="round"
         strokeDasharray={`${(len * pct) / 100} ${len}`} transform="rotate(-90 32 32)" />
       <text x="32" y="37" textAnchor="middle" fontSize="14" fontWeight="600" fill={C.ink} fontFamily={HEAD}>{pct}%</text>
     </Box>

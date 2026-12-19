@@ -111,8 +111,8 @@ function printCss(footer: string, page: string) {
   html, body { background: #fff !important; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   .report-root { zoom: 0.8; }
-  .report-root .MuiPaper-root { box-shadow: none !important; border: 1px solid #e3e6ea; }
-  .report-root .report-card h6, .report-root .report-card .MuiTypography-subtitle1 { color: #0B4F3E; }
+  .report-root .MuiPaper-root { box-shadow: none !important; border: 1px solid #e6dcc8; }
+  .report-root .report-card h6, .report-root .report-card .MuiTypography-subtitle1 { color: #141414; }
   .report-root table { font-size: 12px !important; }
   .report-root table td, .report-root table th { white-space: normal !important; padding: 5px 6px !important; }
   .report-root thead { display: table-header-group; }
@@ -126,18 +126,18 @@ function PrintHeader({ name, when, printedBy }: { name: string; when: string; pr
   const { t } = useTranslation();
   return (
     <Box sx={{ display: 'none', displayPrint: 'block', mb: 3 }}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', bgcolor: '#0B4F3E', color: '#FAF8F5', px: 3, py: 1.5, borderRadius: '8px 8px 0 0' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', bgcolor: '#141414', color: '#FAF8F5', px: 3, py: 1.5, borderRadius: '8px 8px 0 0' }}>
         <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25 }}>
-          <Box sx={{ width: 26, height: 26, borderRadius: '50%', border: '3px solid #D4AF37', borderRightColor: 'transparent', transform: 'rotate(-45deg)' }} />
+          <Box sx={{ width: 26, height: 26, borderRadius: '50%', border: '3px solid #C5A059', borderRightColor: 'transparent', transform: 'rotate(-45deg)' }} />
           <Typography sx={{ fontWeight: 700, fontSize: 18, letterSpacing: '0.02em' }}>Pledges</Typography>
           <Typography sx={{ fontSize: 13, opacity: 0.75 }}>· Michango</Typography>
         </Stack>
-        <Typography sx={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.12em', color: '#D4AF37', fontWeight: 600 }}>{t('report.printTitle')}</Typography>
+        <Typography sx={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C5A059', fontWeight: 600 }}>{t('report.printTitle')}</Typography>
       </Stack>
-      <Box sx={{ height: 4, bgcolor: '#D4AF37' }} />
-      <Box sx={{ px: 3, pt: 2, pb: 1.5, border: '1px solid #e3e6ea', borderTop: 0, borderRadius: '0 0 8px 8px', bgcolor: '#FAF8F5' }}>
-        <Typography sx={{ fontSize: 26, fontWeight: 700, color: '#132620', lineHeight: 1.2 }}>{name}</Typography>
-        <Typography sx={{ fontSize: 14, color: '#132620', mt: 0.5 }}>{when}</Typography>
+      <Box sx={{ height: 4, bgcolor: '#C5A059' }} />
+      <Box sx={{ px: 3, pt: 2, pb: 1.5, border: '1px solid #e6dcc8', borderTop: 0, borderRadius: '0 0 8px 8px', bgcolor: '#FAF8F5' }}>
+        <Typography sx={{ fontSize: 26, fontWeight: 700, color: '#141414', lineHeight: 1.2 }}>{name}</Typography>
+        <Typography sx={{ fontSize: 14, color: '#141414', mt: 0.5 }}>{when}</Typography>
         <Typography sx={{ fontSize: 11.5, color: '#6b7280', mt: 1 }}>{printedBy}</Typography>
       </Box>
     </Box>
