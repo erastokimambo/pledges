@@ -10,14 +10,14 @@ test('phone numbers become 255... digits', () => {
   assert.throws(() => toMsisdn('123'));
 });
 
-test('Beem SMS: basic auth, sender "Mdala" by default, 255 number', async () => {
+test('Beem SMS: basic auth, sender "Velaro Events" by default, 255 number', async () => {
   await providers.sms({ apiKey: 'k', secretKey: 's' }, { phone: '+255712345678', body: 'Asante' },
     reply(200, { successful: true, code: 100, message: 'Message Submitted Successfully' }));
   const { url, init } = reply.last;
   assert.equal(url, 'https://apisms.beem.africa/v1/send');
   assert.equal(init.headers.Authorization, 'Basic ' + Buffer.from('k:s').toString('base64'));
   const b = JSON.parse(init.body);
-  assert.equal(b.source_addr, 'Mdala');
+  assert.equal(b.source_addr, 'Velaro Events');
   assert.equal(b.message, 'Asante');
   assert.deepEqual(b.recipients, [{ recipient_id: 1, dest_addr: '255712345678' }]);
 });

@@ -30,9 +30,9 @@ A signed-in user with a **verified email** in `SUPER_ADMIN_EMAILS` (`src/index.j
 
 `PORT` is set by Cloud Run. Firestore and Firebase Auth use the service's own Google identity, so no key file is needed.
 
-## SMS: Beem Africa, sender "Mdala"
+## SMS: Beem Africa, sender "Velaro Events"
 
-`src/providers.js` sends through Beem's `https://apisms.beem.africa/v1/send` with Basic auth (`apiKey:secretKey`). The sender name is **Mdala** unless another is saved on the Super admin page. Beem only delivers from a sender name that is registered and approved in your Beem account, so request "Mdala" there first (Beem dashboard → Sender names). Numbers are sent as `2557…`.
+`src/providers.js` sends through Beem's `https://apisms.beem.africa/v1/send` with Basic auth (`apiKey:secretKey`). The sender name is **Velaro Events** unless another is saved on the Super admin page. Beem only delivers from a sender name that is registered and approved in your Beem account, so request "Velaro Events" there first (Beem dashboard → Sender names). Numbers are sent as `2557…`.
 
 Message flow: the web app writes `messages` with `status: "queued"`. Every run of `/jobs/send-messages` claims each one (`queued → sending`) so overlapping runs never double-send, then marks it `sent` or `failed` with the reason. If a channel has no keys yet, its messages stay `queued` and go out once keys are saved.
 
@@ -120,7 +120,7 @@ GOOGLE_CLOUD_PROJECT=pledges-c87df node scripts/setup-2fa.js you@example.com
 
 Scan the printed link in Google Authenticator or Authy, then sign out and back in to the web app.
 
-**9. Enter the keys.** Web app → Super admin → type the 6-digit authenticator code → fill **Beem Africa SMS** (API key, secret key; sender name empty means "Mdala") → Save → enter your phone in "Test phone number" → **Send test**. Do the same for WhatsApp once a provider is chosen.
+**9. Enter the keys.** Web app → Super admin → type the 6-digit authenticator code → fill **Beem Africa SMS** (API key, secret key; sender name empty means "Velaro Events") → Save → enter your phone in "Test phone number" → **Send test**. Do the same for WhatsApp once a provider is chosen.
 
 ## Still open
 

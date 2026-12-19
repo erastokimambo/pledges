@@ -71,6 +71,6 @@ Ported from The Table, with code autofill from Mifumo. The sign-in page has **Ph
 ## Still to do
 
 - Deploy `server/` to Cloud Run: step-by-step in [server/README.md](server/README.md) (Blaze plan, secrets, deploy, scheduler, `VITE_API_URL`, 2FA, keys). Until then, messages queue in the outbox and integration keys cannot be saved.
-- SMS goes through Beem Africa with sender name "Mdala" (register it in Beem). WhatsApp provider still to be chosen.
+- SMS goes through Beem Africa with sender name "Velaro Events" (register it in Beem). WhatsApp provider still to be chosen.
 - Custom domain on Cloudflare Pages, then add it to Firebase Auth authorized domains
 - Phase 2: Android companion app, venue check-in scanner, committee meetings, thank-you automation

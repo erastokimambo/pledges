@@ -18,7 +18,7 @@ export const isRefused = (e: unknown): boolean => !!(e as Refused)?.refused;
 const verdict = (status: number, message: string) => (status >= 500 ? new Error(message) : new Refused(message));
 
 /** Sender name shown on SMS. It must be registered and approved in the Beem Africa dashboard. */
-export const DEFAULT_SMS_SENDER = 'Mdala';
+export const DEFAULT_SMS_SENDER = 'Velaro Events';
 /** A gateway that has not answered by then counts as "unknown" (never retried on another gateway). */
 export const GATEWAY_TIMEOUT_MS = 20_000;
 export const BEEM_SMS_URL = 'https://apisms.beem.africa/v1/send';
@@ -31,7 +31,7 @@ export function toMsisdn(phone: string): string {
   return d;
 }
 
-/** Beem Africa SMS (https://beem.africa). Keys: apiKey, secretKey; senderId defaults to "Mdala". */
+/** Beem Africa SMS (https://beem.africa). Keys: apiKey, secretKey; senderId defaults to "Velaro Events". */
 export const beem: Send = async (settings, { phone, body }, fetchFn = fetch) => {
   if (!settings?.apiKey || !settings?.secretKey) throw new Refused('Beem SMS keys not set');
   const res = await fetchFn(settings.endpoint || BEEM_SMS_URL, {
