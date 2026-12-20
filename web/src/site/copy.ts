@@ -4,7 +4,7 @@
 const en = {
   // Search results and link previews (WhatsApp, Facebook). Title about 60 characters, description about 155.
   meta: {
-    title: 'Michango: pledges and contributions app for wedding committees',
+    title: 'Velaro Events: pledges and contributions app for wedding committees',
     description: 'Track pledges, match M-Pesa and mobile-money payments, send invitation cards and SMS reminders, and keep the budget for wedding and send-off committees in Tanzania. Start free.',
     locale: 'en_TZ',
   },
@@ -12,7 +12,7 @@ const en = {
   hero: {
     eyebrow: 'For wedding, send-off and event committees in Tanzania',
     title: 'Every pledge, every payment, in one place.',
-    body: 'Michango keeps your committee’s pledges, mobile-money payments, invitation cards and budget together, so you always know who has paid and what is left to collect.',
+    body: 'Velaro Events keeps your committee’s pledges, mobile-money payments, invitation cards and budget together, so you always know who has paid and what is left to collect.',
     primary: 'Start free', secondary: 'See pricing',
     note: 'Sign in with your mobile number. No password needed.',
   },
@@ -21,7 +21,7 @@ const en = {
     title: 'Everything your committee does, without the notebook',
     items: [
       { t: 'Pledges', b: 'Record each contributor’s ahadi and see who has paid, who has part paid, and who has not started.' },
-      { t: 'Mobile-money matching', b: 'Paste or import M-Pesa, Mixx, Airtel Money and HaloPesa messages. Michango reads them and matches each payment to the right person.' },
+      { t: 'Mobile-money matching', b: 'Paste or import M-Pesa, Mixx, Airtel Money and HaloPesa messages. Velaro Events reads them and matches each payment to the right person.' },
       { t: 'Invitation cards', b: 'Send digital cards with a QR code. Guests RSVP from their phone and you check them in at the door.' },
       { t: 'Budget', b: 'Plan the budget, record what you pay vendors, and compare it with what has come in.' },
       { t: 'SMS reminders', b: 'Send thank-you notes and polite reminders to everyone with a balance, in Swahili or English.' },
@@ -48,19 +48,19 @@ const en = {
   faq: {
     title: 'Questions',
     items: [
-      { q: 'Does Michango hold our money?', a: 'No. Contributors pay into your committee’s own M-Pesa, bank or other account as they do today. Michango only records and matches the payments.' },
+      { q: 'Does Velaro Events hold our money?', a: 'No. Contributors pay into your committee’s own M-Pesa, bank or other account as they do today. Velaro Events only records and matches the payments.' },
       { q: 'Do contributors need the app?', a: 'No. They receive SMS and card links on any phone. Only the committee signs in.' },
       { q: 'Can several committee members work on it?', a: 'Yes. Each member signs in with their own number and sees the same, up-to-date lists.' },
       { q: 'What happens when we run out of SMS?', a: 'Top up your SMS balance and send again. Everything else keeps working in the meantime.' },
     ],
   },
   cta: { title: 'Get your committee organised today', body: 'Start free with your mobile number. Upgrade when your event grows.', button: 'Start free' },
-  footer: { rights: 'Michango · Pledges. Made in Tanzania.' },
+  footer: { rights: 'Velaro Events. Made in Tanzania.' },
 };
 
 const sw: typeof en = {
   meta: {
-    title: 'Michango: ahadi na michango ya harusi kwa kamati, Tanzania',
+    title: 'Velaro Events: ahadi na michango ya harusi kwa kamati, Tanzania',
     description: 'Fuatilia ahadi, tambua malipo ya M-Pesa na simu, tuma kadi za mwaliko na vikumbusho vya SMS, na panga bajeti ya kamati ya harusi au send-off. Anza bure.',
     locale: 'sw_TZ',
   },
@@ -68,7 +68,7 @@ const sw: typeof en = {
   hero: {
     eyebrow: 'Kwa kamati za harusi, send-off na shughuli nyingine Tanzania',
     title: 'Kila ahadi, kila malipo, mahali pamoja.',
-    body: 'Michango inaweka pamoja ahadi za kamati yako, malipo ya simu, kadi za mwaliko na bajeti, ili ujue wakati wote nani amelipa na kiasi gani bado hakijakusanywa.',
+    body: 'Velaro Events inaweka pamoja ahadi za kamati yako, malipo ya simu, kadi za mwaliko na bajeti, ili ujue wakati wote nani amelipa na kiasi gani bado hakijakusanywa.',
     primary: 'Anza bure', secondary: 'Angalia bei',
     note: 'Ingia kwa namba yako ya simu. Hakuna nenosiri.',
   },
@@ -77,7 +77,7 @@ const sw: typeof en = {
     title: 'Kazi zote za kamati yako, bila daftari',
     items: [
       { t: 'Ahadi', b: 'Andika ahadi ya kila mchangiaji na uone nani amelipa, nani amelipa sehemu, na nani bado hajaanza.' },
-      { t: 'Kutambua malipo ya simu', b: 'Bandika au ingiza SMS za M-Pesa, Mixx, Airtel Money na HaloPesa. Michango inazisoma na kuunganisha kila malipo na mtu sahihi.' },
+      { t: 'Kutambua malipo ya simu', b: 'Bandika au ingiza SMS za M-Pesa, Mixx, Airtel Money na HaloPesa. Velaro Events inazisoma na kuunganisha kila malipo na mtu sahihi.' },
       { t: 'Kadi za mwaliko', b: 'Tuma kadi za kidijitali zenye QR. Wageni wanathibitisha kuhudhuria kwa simu, nawe unawapokea mlangoni.' },
       { t: 'Bajeti', b: 'Panga bajeti, andika malipo kwa watoa huduma, na linganisha na makusanyo.' },
       { t: 'Ujumbe wa SMS', b: 'Tuma shukrani na vikumbusho vya heshima kwa wote wenye salio, kwa Kiswahili au Kiingereza.' },
@@ -104,14 +104,14 @@ const sw: typeof en = {
   faq: {
     title: 'Maswali',
     items: [
-      { q: 'Je, Michango inashika pesa zetu?', a: 'Hapana. Wachangiaji wanalipa kwenye akaunti ya kamati yenu ya M-Pesa, benki au nyingine kama kawaida. Michango inaandika na kutambua malipo tu.' },
+      { q: 'Je, Velaro Events inashika pesa zetu?', a: 'Hapana. Wachangiaji wanalipa kwenye akaunti ya kamati yenu ya M-Pesa, benki au nyingine kama kawaida. Velaro Events inaandika na kutambua malipo tu.' },
       { q: 'Je, wachangiaji wanahitaji programu?', a: 'Hapana. Wanapokea SMS na viungo vya kadi kwenye simu yoyote. Kamati pekee ndiyo inaingia.' },
       { q: 'Wanakamati kadhaa wanaweza kufanya kazi pamoja?', a: 'Ndiyo. Kila mwanakamati anaingia kwa namba yake na wote wanaona orodha ileile iliyo sasa.' },
       { q: 'SMS zikiisha inakuwaje?', a: 'Ongeza salio la SMS kisha utume tena. Huduma nyingine zote zinaendelea kufanya kazi.' },
     ],
   },
   cta: { title: 'Panga kamati yako leo', body: 'Anza bure kwa namba yako ya simu. Panda kifurushi shughuli ikikua.', button: 'Anza bure' },
-  footer: { rights: 'Michango · Pledges. Imetengenezwa Tanzania.' },
+  footer: { rights: 'Velaro Events. Imetengenezwa Tanzania.' },
 };
 
 export const COPY = { en, sw };

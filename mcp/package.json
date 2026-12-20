@@ -2,7 +2,7 @@
   "name": "pledges-mcp",
   "version": "0.1.0",
   "private": true,
-  "description": "MCP server for Pledges (Michango): manage events, pledges, payments and more from an AI assistant, as a signed-in user.",
+  "description": "MCP server for Velaro Events: manage events, pledges, payments and more from an AI assistant, as a signed-in user.",
   "type": "module",
   "bin": {
     "pledges-mcp": "dist/index.js"

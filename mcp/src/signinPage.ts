@@ -1,4 +1,4 @@
-// The "Sign in to Michango" page an MCP app (Claude, ChatGPT, Cursor...) opens when someone connects.
+// The "Sign in to Velaro Events" page an MCP app (Claude, ChatGPT, Cursor...) opens when someone connects.
 // One page does sign-in and consent: it names the app asking and where access goes, then signs the
 // person in with a texted code (default) or email and password. Brand: Progress ring, emerald/gold/ivory.
 
@@ -65,16 +65,16 @@ function shell(title: string, body: string) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
 <style>${CSS}</style></head><body><main class="card">
-<img class="logo logo-light" src="/brand/lockup-ink.svg" alt="michango">
-<img class="logo logo-dark" src="/brand/lockup-reversed.svg" alt="michango">
+<img class="logo logo-light" src="/brand/lockup-ink.svg" alt="Velaro Events">
+<img class="logo logo-dark" src="/brand/lockup-reversed.svg" alt="Velaro Events">
 ${body}
-<p class="foot">Michango · Pledges. The app gets the same access you have in Michango, for your own events only. You can disconnect it any time in the app's settings.</p>
+<p class="foot">Velaro Events. The app gets the same access you have in Velaro Events, for your own events only. You can disconnect it any time in the app's settings.</p>
 </main><script>${JS}</script></body></html>`;
 }
 
 export function signInPage(m: PageModel): string {
   const app = esc(m.clientName);
-  const who = `<div class="who"><strong>${app}</strong> wants to use your Michango account.<br>
+  const who = `<div class="who"><strong>${app}</strong> wants to use your Velaro Events account.<br>
 ${m.clientDomain ? `Published by <strong>${esc(m.clientDomain)}</strong>. ` : 'This app named itself; the name is not verified. '}Access goes to <strong>${esc(m.redirectHost)}</strong>.</div>
 ${m.redirectIsLoopback ? '<p class="warn">This sends access to an app on your own computer. Continue only if you just started connecting from it.</p>' : ''}`;
   const hidden = `<input type="hidden" name="handle" value="${esc(m.handle)}">`;
@@ -103,7 +103,7 @@ ${err(true)}<button class="btn" data-busy="Signing in…">Allow and connect</but
 ${err(true)}<button class="btn" data-busy="Sending…">Text me a code</button></form>
 <form method="post">${hidden}<input type="hidden" name="step" value="email"><button class="link">Use email instead</button></form>`;
   }
-  return shell(`Connect ${m.clientName} to Michango`, `<h1>Sign in to connect</h1>${who}${form}${deny}`);
+  return shell(`Connect ${m.clientName} to Velaro Events`, `<h1>Sign in to connect</h1>${who}${form}${deny}`);
 }
 
 export function messagePage(title: string, text: string): string {

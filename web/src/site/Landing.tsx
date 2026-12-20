@@ -110,8 +110,8 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
         {/* Header */}
         <Box component="header" sx={{ position: 'sticky', top: 0, zIndex: 10, bgcolor: 'rgba(250,248,245,0.92)', backdropFilter: 'blur(8px)', borderBottom: `1px solid ${C.line}` }}>
           <Container maxWidth="lg" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 }, py: 1.5 }}>
-            <Link component={RouterLink} to={lang === 'sw' ? '/sw' : '/'} aria-label="Michango" sx={{ display: 'flex' }}>
-              <Box component="img" src="/brand/lockup-ink.svg" alt="Michango" sx={{ height: { xs: 22, sm: 28 }, width: 'auto' }} />
+            <Link component={RouterLink} to={lang === 'sw' ? '/sw' : '/'} aria-label="Velaro Events" sx={{ display: 'flex' }}>
+              <Box component="img" src="/brand/lockup-ink.svg" alt="Velaro Events" sx={{ height: { xs: 22, sm: 28 }, width: 'auto' }} />
             </Link>
             <Stack direction="row" spacing={3} component="nav" sx={{ ml: 4, display: { xs: 'none', md: 'flex' } }}>
               {([['features', c.nav.features], ['how', c.nav.how], ['pricing', c.nav.pricing], ['faq', c.nav.faq]] as const).map(([id, label]) => (
@@ -276,7 +276,7 @@ export function LandingPage({ lang, signedIn, pricing }: { lang: Lang; signedIn:
 
         <Divider />
         <Container maxWidth="lg" component="footer" sx={{ py: 4, display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
-          <Box component="img" src="/brand/lockup-ink.svg" alt="Michango" sx={{ height: 22, width: 'auto' }} />
+          <Box component="img" src="/brand/lockup-ink.svg" alt="Velaro Events" sx={{ height: 22, width: 'auto' }} />
           <Stack direction="row" component="nav" spacing={2.5} aria-label={LEGAL_UI[lang].privacy + ', ' + LEGAL_UI[lang].terms}>
             {(['privacy', 'terms', 'contact'] as const).map((k) => (
               <Link key={k} component={RouterLink} to={`/${k}${lang === 'sw' ? '?lang=sw' : ''}`} underline="hover" color="text.secondary" variant="body2">{LEGAL_UI[lang][k]}</Link>

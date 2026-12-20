@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // appId is permanent once the first build is uploaded to Google Play.
 const config: CapacitorConfig = {
   appId: 'com.mdala.michango',
-  appName: 'Michango',
+  appName: 'Velaro Events',
   webDir: 'dist',
   android: {
     // Keep the app on https://localhost so Supabase, cookies and the camera behave like the website.

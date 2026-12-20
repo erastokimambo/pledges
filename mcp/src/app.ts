@@ -41,7 +41,7 @@ export function createApp({ publicUrl, provider, ctxFor }: AppDeps) {
     issuerUrl: publicUrl,
     resourceServerUrl: mcpUrl,
     scopesSupported: [SCOPE],
-    resourceName: 'Pledges (Michango)',
+    resourceName: 'Velaro Events',
   }));
 
   const formBody = express.urlencoded({ extended: false, limit: '10kb' });

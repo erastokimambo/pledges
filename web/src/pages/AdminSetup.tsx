@@ -172,7 +172,7 @@ function EmailSending() {
   }, []);
 
   const openEdit = () => {
-    setDraft({ host: smtp?.host ?? '', port: smtp?.port ?? '465', user: smtp?.user ?? '', pass: '', adminEmail: smtp?.adminEmail ?? '', senderName: smtp?.senderName ?? 'Michango' });
+    setDraft({ host: smtp?.host ?? '', port: smtp?.port ?? '465', user: smtp?.user ?? '', pass: '', adminEmail: smtp?.adminEmail ?? '', senderName: smtp?.senderName ?? 'Velaro Events' });
     setCode(''); setErr({}); setOpen(true);
   };
 

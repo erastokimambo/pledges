@@ -29,7 +29,7 @@ export default function Legal({ page }: { page: Page }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = `${title} · Michango`;
+    document.title = `${title} · Velaro Events`;
   }, [lang, title]);
 
   const switchLang = (v: Lang) => { setLang(v); setParams(v === 'sw' ? { lang: 'sw' } : {}, { replace: true }); };
@@ -40,8 +40,8 @@ export default function Legal({ page }: { page: Page }) {
       <Box sx={{ bgcolor: C.ivory, color: C.ink, minHeight: '100vh' }}>
         <Box component="header" sx={{ borderBottom: `1px solid ${C.line}` }}>
           <Container maxWidth="md" sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1.5 }}>
-            <Link component={RouterLink} to={lang === 'sw' ? '/sw' : '/'} aria-label="Michango" sx={{ display: 'flex' }}>
-              <Box component="img" src="/brand/lockup-ink.svg" alt="Michango" sx={{ height: { xs: 22, sm: 26 }, width: 'auto' }} />
+            <Link component={RouterLink} to={lang === 'sw' ? '/sw' : '/'} aria-label="Velaro Events" sx={{ display: 'flex' }}>
+              <Box component="img" src="/brand/lockup-ink.svg" alt="Velaro Events" sx={{ height: { xs: 22, sm: 26 }, width: 'auto' }} />
             </Link>
             <Box sx={{ flex: 1 }} />
             <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, v) => v && switchLang(v)} aria-label="Language">

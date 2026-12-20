@@ -33,8 +33,8 @@ export const en = {
     waitingNote: 'Waiting for them to sign in with {{who}}. Nothing else is needed: the sign-in code is sent to them when they sign in.',
     resend: 'Send the invite again', resendHelp: 'Goes from your own phone or email, with the link to sign in.',
     email: 'Email', copy: 'Copy invite',
-    msgPhone: 'Hi {{name}}, you are invited to help run {{event}} on Michango as {{role}}. Open {{link}} and sign in with this number ({{who}}).',
-    msgEmail: 'Hi {{name}}, you are invited to help run {{event}} on Michango as {{role}}. Open {{link}} and sign in with this email ({{who}}).',
+    msgPhone: 'Hi {{name}}, you are invited to help run {{event}} on Velaro Events as {{role}}. Open {{link}} and sign in with this number ({{who}}).',
+    msgEmail: 'Hi {{name}}, you are invited to help run {{event}} on Velaro Events as {{role}}. Open {{link}} and sign in with this email ({{who}}).',
     subject: 'Invite: {{event}} committee', saveRole: 'Save roles', pickRole: 'Tick at least one role.', newRole: 'Add new role', addRole: 'Add role', roleName: 'Role name', roleNameHint: 'Like Transport or Decorations', roleCan: 'What they do (optional)', roleCanHint: 'Like Arranges buses for guests', roleExists: 'There is already a role with this name.',
   },
   settings: {
@@ -44,7 +44,7 @@ export const en = {
     auditIntro: 'Every change anyone on the committee makes, newest first.',
   },
   report: {
-    allPaid: 'All paid', printTitle: 'Event report', printedOn: 'Printed {{date}}', printedBy: 'by {{name}}', printFooter: 'Made with Pledges · Michango', page: 'Page',
+    allPaid: 'All paid', printTitle: 'Event report', printedOn: 'Printed {{date}}', printedBy: 'by {{name}}', printFooter: 'Made with Velaro Events', page: 'Page',
     export: 'Export', exportHint: 'Spreadsheet (CSV), opens in Excel', print: 'Print or save as PDF', locked: 'Exports are on paid plans',
     collected: 'Collected', ofPledged: '{{pct}}% of pledged', outstanding: 'Still to come', spent: 'Paid to vendors', cash: 'Cash in hand', cashHint: 'Collected and other money in, minus what was paid out of it',
     progress: 'Where the pledges stand', people_one: '{{count}} person', people_other: '{{count}} people',
@@ -200,8 +200,8 @@ export const sw: typeof en = {
     waitingNote: 'Tunasubiri aingie kwa {{who}}. Hakuna kingine kinachohitajika: namba ya kuingia hutumwa kwake anapoingia.',
     resend: 'Tuma mwaliko tena', resendHelp: 'Unatumwa kutoka simu au barua pepe yako, pamoja na kiungo cha kuingia.',
     email: 'Barua pepe', copy: 'Nakili mwaliko',
-    msgPhone: 'Habari {{name}}, umealikwa kusaidia kusimamia {{event}} kwenye Michango kama {{role}}. Fungua {{link}} na uingie kwa namba hii ({{who}}).',
-    msgEmail: 'Habari {{name}}, umealikwa kusaidia kusimamia {{event}} kwenye Michango kama {{role}}. Fungua {{link}} na uingie kwa barua pepe hii ({{who}}).',
+    msgPhone: 'Habari {{name}}, umealikwa kusaidia kusimamia {{event}} kwenye Velaro Events kama {{role}}. Fungua {{link}} na uingie kwa namba hii ({{who}}).',
+    msgEmail: 'Habari {{name}}, umealikwa kusaidia kusimamia {{event}} kwenye Velaro Events kama {{role}}. Fungua {{link}} na uingie kwa barua pepe hii ({{who}}).',
     subject: 'Mwaliko: kamati ya {{event}}', saveRole: 'Hifadhi majukumu', pickRole: 'Chagua angalau jukumu moja.', newRole: 'Ongeza jukumu jipya', addRole: 'Ongeza jukumu', roleName: 'Jina la jukumu', roleNameHint: 'Mfano Usafiri au Mapambo', roleCan: 'Anachofanya (si lazima)', roleCanHint: 'Mfano Anapanga mabasi ya wageni', roleExists: 'Tayari kuna jukumu lenye jina hili.',
   },
   settings: {
@@ -211,7 +211,7 @@ export const sw: typeof en = {
     auditIntro: 'Kila mabadiliko yanayofanywa na mtu yeyote wa kamati, ya karibuni kwanza.',
   },
   report: {
-    allPaid: 'Yote yamelipwa', printTitle: 'Ripoti ya shughuli', printedOn: 'Imechapishwa {{date}}', printedBy: 'na {{name}}', printFooter: 'Imetengenezwa na Pledges · Michango', page: 'Ukurasa',
+    allPaid: 'Yote yamelipwa', printTitle: 'Ripoti ya shughuli', printedOn: 'Imechapishwa {{date}}', printedBy: 'na {{name}}', printFooter: 'Imetengenezwa na Velaro Events', page: 'Ukurasa',
     export: 'Pakua', exportHint: 'Jedwali (CSV), linafunguka kwenye Excel', print: 'Chapisha au hifadhi kama PDF', locked: 'Kupakua kunapatikana kwenye vifurushi vya kulipia',
     collected: 'Yaliyokusanywa', ofPledged: '{{pct}}% ya ahadi', outstanding: 'Bado kuja', spent: 'Yaliyolipwa kwa watoa huduma', cash: 'Fedha mkononi', cashHint: 'Yaliyokusanywa na fedha nyingine, ukitoa yaliyolipwa kutoka humo',
     progress: 'Hali ya ahadi', people_one: 'Mtu {{count}}', people_other: 'Watu {{count}}',

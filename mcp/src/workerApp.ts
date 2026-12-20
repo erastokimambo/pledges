@@ -69,7 +69,7 @@ export async function exchange(opts: TokenExchangeCallbackOptions<Env>) {
   if (opts.grantType === 'refresh_token') {
     const { data, error } = await anonClient(supabaseConfig(opts.env)).auth.refreshSession({ refresh_token: props.rt });
     if (error || !data.session) {
-      throw new OAuthError('invalid_grant', { description: 'Your Michango sign-in has ended. Connect again to sign in.' });
+      throw new OAuthError('invalid_grant', { description: 'Your Velaro Events sign-in has ended. Connect again to sign in.' });
     }
     const next = propsOf(data.session);
     return { newProps: next, accessTokenProps: next, accessTokenTTL: ttlFor(next) };
@@ -90,7 +90,7 @@ const mcpHandler = {
       toolCtx = await contextForToken(supabaseConfig(env), props.at, new URL(request.url).origin);
     } catch (e) {
       console.error('[pledges-mcp] session failed', e);
-      return Response.json({ jsonrpc: '2.0', error: { code: -32000, message: 'Could not open your Michango session. Connect again.' }, id: null }, { status: 401 });
+      return Response.json({ jsonrpc: '2.0', error: { code: -32000, message: 'Could not open your Velaro Events session. Connect again.' }, id: null }, { status: 401 });
     }
     const server = buildServer(toolCtx, { jsonSchemaValidator: new CfWorkerJsonSchemaValidator() });
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
@@ -117,7 +117,7 @@ const ERRORS: Record<string, string> = {
   wait: 'A code was sent a moment ago. Wait a minute, then ask for a new one.',
   send_failed: 'We could not text a code just now. Try again, or use email instead.',
   too_many_requests: 'Too many tries. Wait a few minutes and try again.',
-  network: 'Michango could not be reached. Try again.',
+  network: 'Velaro Events could not be reached. Try again.',
   server: 'Something went wrong. Try again.',
   wrong_code: 'That code is wrong or has expired. Check the SMS, or send a new code.',
   bad_code: 'Enter the 6-digit code from the SMS.',
@@ -251,7 +251,7 @@ export function providerFor(origin: string) {
       resourceMetadata: {
         resource: `${origin}/mcp`,
         authorization_servers: [origin],
-        resource_name: 'Michango (Pledges)',
+        resource_name: 'Velaro Events',
       },
     });
     providers.set(origin, p);

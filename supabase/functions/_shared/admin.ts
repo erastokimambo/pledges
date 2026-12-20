@@ -55,12 +55,12 @@ export function inviteText(o: { name: string; roles: string[]; link: string; lan
   const hi = o.lang === 'sw' ? (first ? `Habari ${first}, ` : 'Habari, ') : (first ? `Hi ${first}, ` : 'Hi, ');
   if (o.lang === 'sw') {
     return o.granted
-      ? `${hi}sasa una nafasi ya ${role} kwenye Michango. Ingia kwa namba hii: ${o.link}`
-      : `${hi}umealikwa kuwa ${role} kwenye Michango. Jisajili kwa namba hii: ${o.link}`;
+      ? `${hi}sasa una nafasi ya ${role} kwenye Velaro Events. Ingia kwa namba hii: ${o.link}`
+      : `${hi}umealikwa kuwa ${role} kwenye Velaro Events. Jisajili kwa namba hii: ${o.link}`;
   }
   return o.granted
-    ? `${hi}you now have ${role} access on Michango. Sign in with this number: ${o.link}`
-    : `${hi}you are invited as ${role} on Michango. Sign up with this number: ${o.link}`;
+    ? `${hi}you now have ${role} access on Velaro Events. Sign in with this number: ${o.link}`
+    : `${hi}you are invited as ${role} on Velaro Events. Sign up with this number: ${o.link}`;
 }
 
 /** A phone as +<digits>, 9 to 15 digits; null when it isn't one. The app sends it already normalised (+255…). */

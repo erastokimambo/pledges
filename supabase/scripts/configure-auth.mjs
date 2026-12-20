@@ -13,7 +13,7 @@
 //     only set PASSKEY_RP_ID on purpose (e.g. when moving to michango.co.tz) and tell people to add passkeys again.
 //   - bulk sending: SEND_MESSAGES_SECRET plus the two Vault secrets the every-minute pg_cron job reads
 //     (send_messages_url, send_messages_secret); made together, only when one of them is missing
-//   - sign-in emails (confirm, reset password, magic link, email change, invite, code): Michango-branded,
+//   - sign-in emails (confirm, reset password, magic link, email change, invite, code): Velaro Events-branded,
 //     Swahili + English (supabase/functions/_shared/authEmails.mjs). On the free plan Supabase only takes them
 //     once custom SMTP is set, so a refusal is a warning, not a failure; the Super admin SMTP save applies them too.
 // Email sending (SMTP) is left alone: it is set on the Super admin page.
@@ -98,7 +98,7 @@ try {
   const origins = [...new Set(wanted.map((o) => o.trim().replace(/\/$/, '')).filter(fits))].slice(0, 5);
   await api('PATCH', '/config/auth', {
     passkey_enabled: true,
-    webauthn_rp_display_name: 'Michango',
+    webauthn_rp_display_name: 'Velaro Events',
     webauthn_rp_id: rp,
     webauthn_rp_origins: origins.join(','),
   });
@@ -110,7 +110,7 @@ console.log(auth.smtp_host ? `Email sending: ${auth.smtp_host}` : 'Email sending
 
 try {
   await api('PATCH', '/config/auth', authEmailConfig());
-  console.log('Sign-in emails: Michango templates (Swahili + English) set.');
+  console.log('Sign-in emails: Velaro Events templates (Swahili + English) set.');
 } catch (e) {
   const why = auth.smtp_host ? e.message : 'Supabase only accepts custom email templates once email sending (SMTP) is set up';
   console.log(`::warning::Sign-in emails not branded yet: ${why}. Saving SMTP on the Super admin page applies them.`);

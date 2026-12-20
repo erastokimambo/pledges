@@ -115,7 +115,7 @@ describe('hosted MCP on Cloudflare', () => {
     keepCookies(page);
     const html = await page.text();
     expect(html).toContain('/brand/lockup-ink.svg');
-    expect(html).toContain('<strong>Claude</strong> wants to use your Michango account');
+    expect(html).toContain('<strong>Claude</strong> wants to use your Velaro Events account');
     expect(html).toContain('claude.ai');
     const handle = handleOf(html);
 
@@ -151,7 +151,7 @@ describe('hosted MCP on Cloudflare', () => {
     const init = await rpc(tokens.access_token, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } });
     expect(init.status).toBe(200);
     const info = ((await init.json()) as { result: { serverInfo: { title: string; icons: { src: string }[] } } }).result.serverInfo;
-    expect(info.title).toBe('Michango (Pledges)');
+    expect(info.title).toBe('Velaro Events');
     expect(info.icons[0].src).toBe(`${ORIGIN}/brand/mark-ink.svg`);
 
     const list = await rpc(tokens.access_token, 'tools/list', {}, 2);

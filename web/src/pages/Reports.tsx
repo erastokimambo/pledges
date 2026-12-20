@@ -130,7 +130,7 @@ function PrintHeader({ name, when, printedBy }: { name: string; when: string; pr
         <Stack direction="row" sx={{ alignItems: 'center', gap: 1.25 }}>
           <Box sx={{ width: 26, height: 26, borderRadius: '50%', border: '3px solid #C5A059', borderRightColor: 'transparent', transform: 'rotate(-45deg)' }} />
           <Typography sx={{ fontWeight: 700, fontSize: 18, letterSpacing: '0.02em' }}>Pledges</Typography>
-          <Typography sx={{ fontSize: 13, opacity: 0.75 }}>· Michango</Typography>
+          <Typography sx={{ fontSize: 13, opacity: 0.75 }}>· Velaro Events</Typography>
         </Stack>
         <Typography sx={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.12em', color: '#C5A059', fontWeight: 600 }}>{t('report.printTitle')}</Typography>
       </Stack>
