@@ -57,7 +57,7 @@ export default function Login() {
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 2 }}>
       <Paper sx={{ p: 4, width: '100%', maxWidth: 420 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography variant="overline" color="secondary">Michango · Pledges</Typography>
+          <Typography variant="overline" color="secondary">Velaro Events</Typography>
           <ToggleButtonGroup size="small" exclusive value={i18n.language.startsWith('sw') ? 'sw' : 'en'} onChange={(_, v) => v && setLang(v)}>
             <ToggleButton value="sw" sx={{ py: 0.25 }}>SW</ToggleButton>
             <ToggleButton value="en" sx={{ py: 0.25 }}>EN</ToggleButton>

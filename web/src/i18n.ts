@@ -14,7 +14,7 @@ import * as lifecycle from './locales/lifecycle';
 export const DEFAULT_LANG = (import.meta.env.VITE_DEFAULT_LANG as string) || 'en';
 
 const en = {
-  app: 'Pledges',
+  app: 'Velaro Events',
   nav: { dashboard: 'Dashboard', contacts: 'Contacts', pledges: 'Pledges', payments: 'Payments', budget: 'Budget', cards: 'Cards', messages: 'Messages', reports: 'Reports', committee: 'Committee', events: 'My events', admin: 'Super admin' },
   common: { add: 'Add', save: 'Save', cancel: 'Cancel', delete: 'Delete', edit: 'Edit', import: 'Import', export: 'Export', search: 'Search', name: 'Name', phone: 'Phone', amount: 'Amount', status: 'Status', date: 'Date', total: 'Total', signOut: 'Sign out', confirm: 'Confirm', close: 'Close', undo: 'Undo' },
   totals: { pledged: 'Pledged', collected: 'Collected', outstanding: 'Outstanding', budget: 'Budget', spent: 'Paid to vendors', gap: 'Money in vs budget', unallocated: 'Not yet matched' },
@@ -23,7 +23,7 @@ const en = {
   more: { create: 'Create', download: 'Download', remove: 'Remove', invite: 'Invite', all: 'All', email: 'Email', role: 'Role', group: 'Group', type: 'Type', event: 'Event', venue: 'Venue', paid: 'Paid', balance: 'Balance', due: 'Due', dueOn: 'Due on', reference: 'Reference', contact: 'Contact', amountTzs: 'Amount (TZS)', preview: 'Preview', description: 'Description', vendor: 'Vendor', item: 'Item', copyLink: 'Copy link', share: 'Share', sms: 'SMS', whatsapp: 'WhatsApp' },
   table: { search: 'Search', filtered: 'Showing “{{q}}”', empty: 'Nothing here yet.' },
   layout: { event: 'Event', demo: 'Demo data', openMenu: 'Open menu' },
-  adminHost: { badge: 'Admin', openApp: 'Open the app', notAdmin: 'This address is for Michango super admins only. Sign out and use the app instead.' },
+  adminHost: { badge: 'Admin', openApp: 'Open the app', notAdmin: 'This address is for Velaro Events super admins only. Sign out and use the app instead.' },
   dashboard: { collectedSoFar: 'Collected so far', pctOfPledges: '{{pct}}% of pledges', toReview: 'Payments to review', vendorTitle: 'Vendor balances coming up', noVendor: 'No open vendor balances.', dueBy: '{{amount}} by {{date}}' },
   events: {
     subtitle: 'Each event stays active until 3 months after its date. Then you get a reminder to archive it.', new: 'New event', empty: 'No events yet. Create your first one.',
@@ -33,7 +33,7 @@ const en = {
   contacts: {
     people: '{{count}} people', fromPhone: 'Add from phone', exists: 'A contact with that phone number already exists.',
     pickerUnsupported: 'Picking from the phone works in the Android app and in Chrome on Android. On iPhone, share contacts as a vCard file and use Import.',
-    noPhoneAccess: 'No contacts read. Allow Contacts access for Michango in the phone settings and try again.',
+    noPhoneAccess: 'No contacts read. Allow Contacts access for Velaro Events in the phone settings and try again.',
     noPhoneNumbers: 'No contacts with a phone number found.',
     addedFromPhone: '{{count}} contacts added from the phone.', undone: 'Import undone: {{count}} contacts removed.', undoImport: 'Undo import',
     empty: 'No contacts yet. Add them one by one, import a file, or pick from the phone.', confirmRemove: 'Remove {{name}}?',
@@ -306,12 +306,12 @@ const en = {
     verifyTitle: 'Check your email',
     verifyBody: 'We sent a link to <b>{{email}}</b>. Open it to confirm your email, then come back and reload this page.',
     verifySentAgain: 'Sent again. Check spam too.', verifyDone: "I've confirmed it", verifyResend: 'Send again',
-    home: 'Back to the Michango home page',
+    home: 'Back to the Velaro Events home page',
   },
 };
 
 const sw: typeof en = {
-  app: 'Michango',
+  app: 'Velaro Events',
   nav: { dashboard: 'Muhtasari', contacts: 'Wachangiaji', pledges: 'Ahadi', payments: 'Malipo', budget: 'Bajeti', cards: 'Kadi', messages: 'Ujumbe', reports: 'Ripoti', committee: 'Kamati', events: 'Shughuli zangu', admin: 'Msimamizi mkuu' },
   common: { add: 'Ongeza', save: 'Hifadhi', cancel: 'Ghairi', delete: 'Futa', edit: 'Badilisha', import: 'Ingiza', export: 'Pakua', search: 'Tafuta', name: 'Jina', phone: 'Namba ya simu', amount: 'Kiasi', status: 'Hali', date: 'Tarehe', total: 'Jumla', signOut: 'Ondoka', confirm: 'Thibitisha', close: 'Funga', undo: 'Rudisha' },
   totals: { pledged: 'Ahadi', collected: 'Makusanyo', outstanding: 'Salio la ahadi', budget: 'Bajeti', spent: 'Malipo kwa watoa huduma', gap: 'Fedha zilizopo dhidi ya bajeti', unallocated: 'Bado hazijatambuliwa' },
@@ -320,7 +320,7 @@ const sw: typeof en = {
   more: { create: 'Tengeneza', download: 'Pakua', remove: 'Ondoa', invite: 'Alika', all: 'Zote', email: 'Barua pepe', role: 'Jukumu', group: 'Kundi', type: 'Aina', event: 'Shughuli', venue: 'Mahali', paid: 'Kilicholipwa', balance: 'Salio', due: 'Tarehe ya mwisho', dueOn: 'Tarehe ya mwisho', reference: 'Namba ya muamala', contact: 'Mchangiaji', amountTzs: 'Kiasi (TZS)', preview: 'Hakiki', description: 'Maelezo', vendor: 'Mtoa huduma', item: 'Kipengele', copyLink: 'Nakili kiungo', share: 'Shiriki', sms: 'SMS', whatsapp: 'WhatsApp' },
   table: { search: 'Tafuta', filtered: 'Inaonyesha “{{q}}”', empty: 'Bado hakuna kitu hapa.' },
   layout: { event: 'Shughuli', demo: 'Data ya mfano', openMenu: 'Fungua menyu' },
-  adminHost: { badge: 'Admin', openApp: 'Fungua programu', notAdmin: 'Anwani hii ni ya wasimamizi wakuu wa Michango pekee. Toka na utumie programu badala yake.' },
+  adminHost: { badge: 'Admin', openApp: 'Fungua programu', notAdmin: 'Anwani hii ni ya wasimamizi wakuu wa Velaro Events pekee. Toka na utumie programu badala yake.' },
   dashboard: { collectedSoFar: 'Makusanyo hadi sasa', pctOfPledges: '{{pct}}% ya ahadi', toReview: 'Malipo ya kuhakiki', vendorTitle: 'Salio za watoa huduma zinazokaribia', noVendor: 'Hakuna salio za watoa huduma.', dueBy: '{{amount}} kabla ya {{date}}' },
   events: {
     subtitle: 'Kila shughuli inaendelea hadi miezi 3 baada ya tarehe yake. Kisha utapata kikumbusho cha kuiweka kwenye kumbukumbu.', new: 'Shughuli mpya', empty: 'Bado hakuna shughuli. Anzisha ya kwanza.',
@@ -330,7 +330,7 @@ const sw: typeof en = {
   contacts: {
     people: 'Watu {{count}}', fromPhone: 'Ongeza kutoka simu', exists: 'Tayari kuna mchangiaji mwenye namba hii ya simu.',
     pickerUnsupported: 'Kuchagua kutoka simu kunafanya kazi kwenye programu ya Android na Chrome ya Android. Kwa iPhone, tuma mawasiliano kama faili la vCard kisha utumie Ingiza.',
-    noPhoneAccess: 'Hakuna mawasiliano yaliyosomwa. Ruhusu Michango kusoma Mawasiliano kwenye mipangilio ya simu, kisha jaribu tena.',
+    noPhoneAccess: 'Hakuna mawasiliano yaliyosomwa. Ruhusu Velaro Events kusoma Mawasiliano kwenye mipangilio ya simu, kisha jaribu tena.',
     noPhoneNumbers: 'Hakuna mawasiliano yenye namba ya simu.',
     addedFromPhone: 'Wachangiaji {{count}} wameongezwa kutoka simu.', undone: 'Uingizaji umerudishwa: wachangiaji {{count}} wameondolewa.', undoImport: 'Rudisha uingizaji',
     empty: 'Bado hakuna wachangiaji. Waongeze mmoja mmoja, ingiza faili, au chagua kutoka simu.', confirmRemove: 'Umwondoe {{name}}?',
@@ -603,7 +603,7 @@ const sw: typeof en = {
     verifyTitle: 'Angalia barua pepe yako',
     verifyBody: 'Tumetuma kiungo kwa <b>{{email}}</b>. Kifungue kuthibitisha barua pepe yako, kisha urudi na upakie ukurasa huu upya.',
     verifySentAgain: 'Imetumwa tena. Angalia pia kwenye spam.', verifyDone: 'Nimeshathibitisha', verifyResend: 'Tuma tena',
-    home: 'Rudi ukurasa wa mwanzo wa Michango',
+    home: 'Rudi ukurasa wa mwanzo wa Velaro Events',
   },
 };
 

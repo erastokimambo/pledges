@@ -21,7 +21,7 @@ export function serverInfo(appUrl: string) {
   const base = appUrl.replace(/\/$/, '');
   return {
     name: SERVER_NAME,
-    title: 'Michango (Pledges)',
+    title: 'Velaro Events',
     version: SERVER_VERSION,
     websiteUrl: base,
     icons: [
@@ -38,7 +38,7 @@ export function buildServer(ctx: Ctx, opts: BuildOptions = {}): McpServer {
     {
       ...(opts.jsonSchemaValidator ? { jsonSchemaValidator: opts.jsonSchemaValidator } : {}),
       instructions:
-        'Pledges (Michango) manages contributions for weddings and events in Tanzania: contacts, pledges (ahadi), payments, budget, invitation cards and messages. ' +
+        'Velaro Events manages contributions for weddings and events in Tanzania: contacts, pledges (ahadi), payments, budget, invitation cards and messages. ' +
         'Start with list_events to get an eventId. Amounts are whole Tanzanian shillings (TZS). Phone numbers are Tanzanian (+255). ' +
         'Before queue_messages or import_payment_sms, run them with dryRun: true and show the person the result.',
     },

@@ -1,4 +1,4 @@
-# Michango Android app
+# Velaro Events Android app
 
 The Android app is the same React app as the website, packaged with [Capacitor](https://capacitorjs.com).
 Every change to `web/` ships to both. The native project lives in `web/android/` and loads the built
@@ -61,7 +61,7 @@ These steps need your own Google account and cannot be done from the repository.
    `ANDROID_KEYSTORE_BASE64` (the pasted text), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`michango`),
    `ANDROID_KEY_PASSWORD`. Never commit the `.jks` file (it is git-ignored).
 4. **Run the workflow** (Actions → Android app → Run workflow) and download `michango-release`.
-5. **Create the app** in Play Console: name "Michango", default language Swahili or English, free.
+5. **Create the app** in Play Console: name "Velaro Events", default language Swahili or English, free.
    Turn on Play App Signing (default). Upload the `.aab` to **Internal testing** first and add your team's emails.
 6. **Store listing and policies**: short and full description, 512×512 icon (`web/public/icons/icon-512.png`),
    a 1024×500 feature graphic, at least 2 phone screenshots, a privacy policy URL, the Data safety form

@@ -1,4 +1,4 @@
-// Michango-branded sign-in emails (Supabase Auth), in Swahili first and then English.
+// Velaro Events-branded sign-in emails (Supabase Auth), in Swahili first and then English.
 // Used by supabase/scripts/configure-auth.mjs (every deploy) and by the Super admin page's
 // "Email sending" save (admin function), so the emails switch to these the moment SMTP is set.
 // Plain JS so both Node (deploy script) and Deno (Edge Function) can import it.
@@ -64,7 +64,7 @@ function page({ preheader, sw, en, action }) {
   <tr><td align="center" style="padding:24px 12px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#FFFFFF;border:1px solid ${C.line};border-radius:14px;overflow:hidden">
       <tr><td bgcolor="${C.emerald}" style="background:${C.emerald};padding:22px 32px">
-        <img src="{{ .SiteURL }}/brand/email-logo.png" width="180" height="33" alt="michango" style="display:block;border:0;outline:none;width:180px;height:auto;color:${C.ivory};font-family:${FONT};font-size:22px;font-weight:700">
+        <img src="{{ .SiteURL }}/brand/email-logo.png" width="198" height="24" alt="Velaro Events" style="display:block;border:0;outline:none;width:180px;height:auto;color:${C.ivory};font-family:${FONT};font-size:22px;font-weight:700">
       </td></tr>
       <tr><td bgcolor="${C.gold}" style="background:${C.gold};height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
       <tr><td style="padding:28px 32px 8px">
@@ -80,7 +80,7 @@ function page({ preheader, sw, en, action }) {
     </table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
       <tr><td align="center" style="padding:18px 12px 8px;font-family:${FONT};font-size:12px;line-height:18px;color:${C.muted}">
-        <strong style="color:${C.emerald}">michango</strong> · Ahadi, michango na bajeti za sherehe<br>
+        <strong style="color:${C.emerald}">Velaro Events</strong> · Ahadi, michango na bajeti za sherehe<br>
         Pledges, payments and budgets for celebrations in Tanzania<br>
         <a href="{{ .SiteURL }}" style="color:${C.muted}">{{ .SiteURL }}</a>
       </td></tr>
@@ -96,16 +96,16 @@ export const AUTH_EMAILS = {
   confirmation: {
     subject: 'Thibitisha barua pepe yako · Confirm your email',
     html: page({
-      preheader: 'Karibu Michango. Thibitisha barua pepe yako. Welcome to Michango, confirm your email.',
+      preheader: 'Karibu Velaro Events. Thibitisha barua pepe yako. Welcome to Velaro Events, confirm your email.',
       action: 'Thibitisha · Confirm email',
-      sw: { title: 'Karibu Michango!', body: ['Bonyeza kitufe hapa chini kuthibitisha barua pepe hii ili uanze kutumia akaunti yako.'] },
-      en: { title: 'Welcome to Michango!', body: ['Tap the button above to confirm this email address and start using your account.'] },
+      sw: { title: 'Karibu Velaro Events!', body: ['Bonyeza kitufe hapa chini kuthibitisha barua pepe hii ili uanze kutumia akaunti yako.'] },
+      en: { title: 'Welcome to Velaro Events!', body: ['Tap the button above to confirm this email address and start using your account.'] },
     }),
   },
   recovery: {
     subject: 'Weka nenosiri jipya · Reset your password',
     html: page({
-      preheader: 'Chagua nenosiri jipya la akaunti yako ya Michango. Choose a new password for your Michango account.',
+      preheader: 'Chagua nenosiri jipya la akaunti yako ya Velaro Events. Choose a new password for your Velaro Events account.',
       action: 'Weka nenosiri jipya · Reset password',
       sw: { title: 'Weka nenosiri jipya', body: ['Tumepokea ombi la kubadilisha nenosiri la akaunti yako. Bonyeza kitufe hapa chini kuchagua nenosiri jipya.'], note: 'Kiungo hiki kinatumika mara moja tu na kinaisha muda baada ya saa moja.' },
       en: { title: 'Reset your password', body: ['We received a request to reset the password for your account. Tap the button above to choose a new one.'], note: 'This link works once and expires after an hour.' },
@@ -116,10 +116,10 @@ export const AUTH_EMAILS = {
   magic_link: {
     subject: 'Namba yako ya uthibitisho · Your confirmation code',
     html: page({
-      preheader: 'Namba ya kuthibitisha kuwa ni wewe kwenye Michango. Your code to confirm it is you on Michango.',
+      preheader: 'Namba ya kuthibitisha kuwa ni wewe kwenye Velaro Events. Your code to confirm it is you on Velaro Events.',
       action: 'code',
-      sw: { title: 'Thibitisha kuwa ni wewe', body: ['Andika namba hii kwenye Michango kuthibitisha ombi lako (kwa mfano kufuta akaunti au shughuli):'], note: 'Kama hukuomba hili, puuza barua hii. Usimpe mtu yeyote namba hii.' },
-      en: { title: 'Confirm it is you', body: ['Enter this code in Michango to confirm your request (for example deleting an account or an event).'], note: 'If you did not ask for this, ignore this email. Never share this code with anyone.' },
+      sw: { title: 'Thibitisha kuwa ni wewe', body: ['Andika namba hii kwenye Velaro Events kuthibitisha ombi lako (kwa mfano kufuta akaunti au shughuli):'], note: 'Kama hukuomba hili, puuza barua hii. Usimpe mtu yeyote namba hii.' },
+      en: { title: 'Confirm it is you', body: ['Enter this code in Velaro Events to confirm your request (for example deleting an account or an event).'], note: 'If you did not ask for this, ignore this email. Never share this code with anyone.' },
     }),
   },
   email_change: {
@@ -132,21 +132,21 @@ export const AUTH_EMAILS = {
     }),
   },
   invite: {
-    subject: 'Umealikwa Michango · You are invited to Michango',
+    subject: 'Umealikwa Velaro Events · You are invited to Velaro Events',
     html: page({
       preheader: 'Kubali mwaliko na uweke akaunti yako. Accept the invite and set up your account.',
       action: 'Kubali mwaliko · Accept invite',
-      sw: { title: 'Umealikwa Michango', body: ['Umealikwa kujiunga na Michango, mahali pa kupanga ahadi, michango na bajeti za sherehe. Bonyeza kitufe hapa chini kukubali mwaliko na kuweka akaunti yako.'] },
-      en: { title: "You're invited to Michango", body: ['You have been invited to join Michango, where pledges, payments and budgets for celebrations are planned together. Tap the button above to accept and set up your account.'] },
+      sw: { title: 'Umealikwa Velaro Events', body: ['Umealikwa kujiunga na Velaro Events, mahali pa kupanga ahadi, michango na bajeti za sherehe. Bonyeza kitufe hapa chini kukubali mwaliko na kuweka akaunti yako.'] },
+      en: { title: "You're invited to Velaro Events", body: ['You have been invited to join Velaro Events, where pledges, payments and budgets for celebrations are planned together. Tap the button above to accept and set up your account.'] },
     }),
   },
   reauthentication: {
     subject: 'Namba yako ya uthibitisho · Your verification code',
     html: page({
-      preheader: 'Namba yako ya uthibitisho ya Michango. Your Michango verification code.',
+      preheader: 'Namba yako ya uthibitisho ya Velaro Events. Your Velaro Events verification code.',
       action: 'code',
-      sw: { title: 'Namba yako ya uthibitisho', body: ['Andika namba hii kwenye Michango kuthibitisha kuwa ni wewe:'], note: 'Usimpe mtu yeyote namba hii, hata akisema anatoka Michango.' },
-      en: { title: 'Your verification code', body: ['Enter the code above in Michango to confirm it is you.'], note: 'Never share this code with anyone, even someone who says they are from Michango.' },
+      sw: { title: 'Namba yako ya uthibitisho', body: ['Andika namba hii kwenye Velaro Events kuthibitisha kuwa ni wewe:'], note: 'Usimpe mtu yeyote namba hii, hata akisema anatoka Velaro Events.' },
+      en: { title: 'Your verification code', body: ['Enter the code above in Velaro Events to confirm it is you.'], note: 'Never share this code with anyone, even someone who says they are from Velaro Events.' },
     }),
   },
 };

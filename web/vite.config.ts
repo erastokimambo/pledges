@@ -39,8 +39,8 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'brand/*.svg'],
       manifest: {
-        name: 'Michango · Pledges',
-        short_name: 'Michango',
+        name: 'Velaro Events',
+        short_name: 'Velaro Events',
         description: 'Pledges, mobile-money payments, invitation cards and budgets for wedding and event committees.',
         lang: 'sw',
         start_url: '/events',

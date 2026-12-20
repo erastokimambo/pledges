@@ -1,6 +1,6 @@
 # Pledges MCP server
 
-Lets an AI assistant (Claude, or any app that speaks the [Model Context Protocol](https://modelcontextprotocol.io)) manage Pledges (Michango) for you: contacts, pledges, payments, budget, invitation cards, messages and reports. Super admins also get credits, close/reopen and integration key tools.
+Lets an AI assistant (Claude, or any app that speaks the [Model Context Protocol](https://modelcontextprotocol.io)) manage Velaro Events for you: contacts, pledges, payments, budget, invitation cards, messages and reports. Super admins also get credits, close/reopen and integration key tools.
 
 ## Connect it (hosted, nothing to install)
 
@@ -8,11 +8,11 @@ The connector is live on the web app's own address and ships with every deploy o
 
 **`https://pledges-8xs.pages.dev/mcp`** (moves with the custom domain when there is one)
 
-- **Claude** (claude.ai, desktop, mobile): Settings → Connectors → Add custom connector → name `Michango`, URL above. Then **Connect**: a "Sign in to connect" page in the Michango colours opens; sign in with your mobile number and the texted code (or "Use email instead").
+- **Claude** (claude.ai, desktop, mobile): Settings → Connectors → Add custom connector → name `Velaro Events`, URL above. Then **Connect**: a "Sign in to connect" page in the Velaro Events colours opens; sign in with your mobile number and the texted code (or "Use email instead").
 - **Claude Code**: `claude mcp add --transport http michango https://pledges-8xs.pages.dev/mcp`, then `/mcp` → Authenticate.
 - **ChatGPT, Cursor, VS Code** and other apps with remote MCP + OAuth: add the same URL.
 
-Each person signs in with their own Michango account and sees only their own events. Apps that show server branding get the name **Michango (Pledges)**, the Progress-ring logo (`/brand/mark-ink.svg`, `/icons/icon-512.png`) and the site link.
+Each person signs in with their own Velaro Events account and sees only their own events. Apps that show server branding get the name **Velaro Events**, the Progress-ring logo (`/brand/mark-ink.svg`, `/icons/icon-512.png`) and the site link.
 
 It also runs locally, with the same tools:
 

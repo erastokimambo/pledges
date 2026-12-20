@@ -12,7 +12,7 @@ export const UPDATED = '12 Dec 2026';
 
 /** Who runs the service and how to reach them. Empty values are simply not shown. */
 export const OPERATOR = {
-  /** Legal name of the company that runs Michango (as registered with BRELA). */
+  /** Legal name of the company that runs Velaro Events (as registered with BRELA). */
   name: '',
   /** Postal / physical address in Tanzania. */
   address: '',
@@ -29,12 +29,12 @@ export const OPERATOR = {
 export interface LegalSection { h: string; p?: string[]; list?: string[]; after?: string[] }
 export interface LegalDoc { title: string; intro: string; sections: LegalSection[] }
 
-const who = (lang: Lang) => OPERATOR.name || (lang === 'sw' ? 'timu ya Michango' : 'the Michango team');
+const who = (lang: Lang) => OPERATOR.name || (lang === 'sw' ? 'timu ya Velaro Events' : 'the Velaro Events team');
 
 const privacy: Record<Lang, () => LegalDoc> = {
   en: () => ({
     title: 'Privacy policy',
-    intro: `Michango (also called Pledges) helps event committees in Tanzania track pledges, payments, invitation cards and budgets. This policy explains what personal data the service holds, why, who it is shared with, and the rights you have under the Personal Data Protection Act, 2022 (PDPA). The service is run by ${who('en')} ("we").`,
+    intro: `Velaro Events helps event committees in Tanzania track pledges, payments, invitation cards and budgets. This policy explains what personal data the service holds, why, who it is shared with, and the rights you have under the Personal Data Protection Act, 2022 (PDPA). The service is run by ${who('en')} ("we").`,
     sections: [
       {
         h: 'Who is responsible',
@@ -71,7 +71,7 @@ const privacy: Record<Lang, () => LegalDoc> = {
           'SMS providers (Beem Africa and NextSMS, Tanzania): receive the phone number and text of each SMS, including sign-in codes.',
           'A WhatsApp provider, once the event uses WhatsApp: receives the phone number and message.',
           'Members of the same event committee see that event\'s records.',
-          'Vendor contacts: the name, phone, email and location of vendors (caterers, venues, decorators and other service providers) entered on a budget may be shared with other Michango customers when we recommend vendors. If you are a vendor and do not want this, contact us and we will stop.',
+          'Vendor contacts: the name, phone, email and location of vendors (caterers, venues, decorators and other service providers) entered on a budget may be shared with other Velaro Events customers when we recommend vendors. If you are a vendor and do not want this, contact us and we will stop.',
           'Authorities, when the law requires it.',
         ],
         after: ['When data leaves Tanzania we rely on the providers\' contractual safeguards, as the PDPA requires for cross-border transfers.'],
@@ -113,7 +113,7 @@ const privacy: Record<Lang, () => LegalDoc> = {
   }),
   sw: () => ({
     title: 'Sera ya faragha',
-    intro: `Michango (pia huitwa Pledges) inasaidia kamati za shughuli Tanzania kufuatilia ahadi, malipo, kadi za mwaliko na bajeti. Sera hii inaeleza ni taarifa binafsi zipi huduma inahifadhi, kwa nini, inashirikishwa na nani, na haki zako chini ya Sheria ya Ulinzi wa Taarifa Binafsi, 2022 (PDPA). Huduma inaendeshwa na ${who('sw')} ("sisi").`,
+    intro: `Velaro Events inasaidia kamati za shughuli Tanzania kufuatilia ahadi, malipo, kadi za mwaliko na bajeti. Sera hii inaeleza ni taarifa binafsi zipi huduma inahifadhi, kwa nini, inashirikishwa na nani, na haki zako chini ya Sheria ya Ulinzi wa Taarifa Binafsi, 2022 (PDPA). Huduma inaendeshwa na ${who('sw')} ("sisi").`,
     sections: [
       {
         h: 'Nani anawajibika',
@@ -150,7 +150,7 @@ const privacy: Record<Lang, () => LegalDoc> = {
           'Watoa huduma wa SMS (Beem Africa na NextSMS, Tanzania): wanapokea namba ya simu na maandishi ya kila SMS, zikiwemo namba za kuingia.',
           'Mtoa huduma wa WhatsApp, shughuli ikitumia WhatsApp: anapokea namba ya simu na ujumbe.',
           'Wanakamati wa shughuli hiyo hiyo wanaona kumbukumbu za shughuli hiyo.',
-          'Mawasiliano ya watoa huduma: jina, simu, barua pepe na mahali pa watoa huduma (wapishi, kumbi, wapambaji na wengine) walioandikwa kwenye bajeti yanaweza kushirikishwa na wateja wengine wa Michango tunapopendekeza watoa huduma. Kama wewe ni mtoa huduma na hutaki hili, wasiliana nasi na tutaacha.',
+          'Mawasiliano ya watoa huduma: jina, simu, barua pepe na mahali pa watoa huduma (wapishi, kumbi, wapambaji na wengine) walioandikwa kwenye bajeti yanaweza kushirikishwa na wateja wengine wa Velaro Events tunapopendekeza watoa huduma. Kama wewe ni mtoa huduma na hutaki hili, wasiliana nasi na tutaacha.',
           'Mamlaka za serikali, pale sheria inapotaka.',
         ],
         after: ['Taarifa zinapotoka nje ya Tanzania tunategemea kinga za kimkataba za watoa huduma hao, kama PDPA inavyotaka kwa uhamisho wa nje ya nchi.'],
@@ -195,9 +195,9 @@ const privacy: Record<Lang, () => LegalDoc> = {
 const terms: Record<Lang, () => LegalDoc> = {
   en: () => ({
     title: 'Terms of use',
-    intro: `These terms apply when you use Michango (Pledges), run by ${who('en')}. By creating an account you agree to them.`,
+    intro: `These terms apply when you use Velaro Events, run by ${who('en')}. By creating an account you agree to them.`,
     sections: [
-      { h: 'The service', p: ['Michango is a tool for event committees: it records pledges, payments, invitation cards, budgets and messages. It does not collect or hold money for you; contributions go directly from contributors to the committee\'s own mobile-money or bank account.'] },
+      { h: 'The service', p: ['Velaro Events is a tool for event committees: it records pledges, payments, invitation cards, budgets and messages. It does not collect or hold money for you; contributions go directly from contributors to the committee\'s own mobile-money or bank account.'] },
       {
         h: 'Your account',
         list: [
@@ -210,8 +210,8 @@ const terms: Record<Lang, () => LegalDoc> = {
         h: 'Data you add',
         list: [
           'You may only add people (contributors, guests, vendors) you have a lawful reason to contact, and you must tell them how their details are used. Our privacy policy explains what we do with that data.',
-          'Do not use Michango to send messages people have not agreed to receive. A contributor who asks to stop must be marked as opted out.',
-          'Vendor contacts you enter on a budget may be shared with other Michango customers when we recommend vendors.',
+          'Do not use Velaro Events to send messages people have not agreed to receive. A contributor who asks to stop must be marked as opted out.',
+          'Vendor contacts you enter on a budget may be shared with other Velaro Events customers when we recommend vendors.',
           'You can download and delete your data at any time from the app.',
         ],
       },
@@ -230,7 +230,7 @@ const terms: Record<Lang, () => LegalDoc> = {
       {
         h: 'Availability and liability',
         p: [
-          'We work to keep Michango running and your data safe, but the service is provided as it is. SMS and WhatsApp delivery depends on the networks and providers.',
+          'We work to keep Velaro Events running and your data safe, but the service is provided as it is. SMS and WhatsApp delivery depends on the networks and providers.',
           'Check important totals before acting on them. As far as the law allows, we are not liable for indirect losses, and our total liability is limited to what you paid us in the 12 months before the claim.',
         ],
       },
@@ -240,9 +240,9 @@ const terms: Record<Lang, () => LegalDoc> = {
   }),
   sw: () => ({
     title: 'Masharti ya matumizi',
-    intro: `Masharti haya yanahusu matumizi yako ya Michango (Pledges), inayoendeshwa na ${who('sw')}. Kwa kufungua akaunti unakubali masharti haya.`,
+    intro: `Masharti haya yanahusu matumizi yako ya Velaro Events, inayoendeshwa na ${who('sw')}. Kwa kufungua akaunti unakubali masharti haya.`,
     sections: [
-      { h: 'Huduma', p: ['Michango ni chombo cha kamati za shughuli: inahifadhi ahadi, malipo, kadi za mwaliko, bajeti na ujumbe. Haikusanyi wala kushikilia pesa kwa niaba yako; michango inaenda moja kwa moja kutoka kwa wachangiaji kwenda kwenye akaunti ya simu au benki ya kamati.'] },
+      { h: 'Huduma', p: ['Velaro Events ni chombo cha kamati za shughuli: inahifadhi ahadi, malipo, kadi za mwaliko, bajeti na ujumbe. Haikusanyi wala kushikilia pesa kwa niaba yako; michango inaenda moja kwa moja kutoka kwa wachangiaji kwenda kwenye akaunti ya simu au benki ya kamati.'] },
       {
         h: 'Akaunti yako',
         list: [
@@ -255,8 +255,8 @@ const terms: Record<Lang, () => LegalDoc> = {
         h: 'Taarifa unazoongeza',
         list: [
           'Ongeza tu watu (wachangiaji, wageni, watoa huduma) ambao una sababu halali ya kuwasiliana nao, na uwaeleze jinsi taarifa zao zinavyotumika. Sera yetu ya faragha inaeleza tunachofanya na taarifa hizo.',
-          'Usitumie Michango kutuma ujumbe kwa watu ambao hawajakubali kuupokea. Mchangiaji akiomba kuacha kutumiwa ujumbe, aandikwe kuwa amejiondoa.',
-          'Mawasiliano ya watoa huduma unayoandika kwenye bajeti yanaweza kushirikishwa na wateja wengine wa Michango tunapopendekeza watoa huduma.',
+          'Usitumie Velaro Events kutuma ujumbe kwa watu ambao hawajakubali kuupokea. Mchangiaji akiomba kuacha kutumiwa ujumbe, aandikwe kuwa amejiondoa.',
+          'Mawasiliano ya watoa huduma unayoandika kwenye bajeti yanaweza kushirikishwa na wateja wengine wa Velaro Events tunapopendekeza watoa huduma.',
           'Unaweza kupakua na kufuta taarifa zako wakati wowote kutoka kwenye programu.',
         ],
       },
@@ -275,7 +275,7 @@ const terms: Record<Lang, () => LegalDoc> = {
       {
         h: 'Upatikanaji na dhima',
         p: [
-          'Tunajitahidi Michango iendelee kufanya kazi na taarifa zako ziwe salama, lakini huduma inatolewa kama ilivyo. Kufika kwa SMS na WhatsApp kunategemea mitandao na watoa huduma.',
+          'Tunajitahidi Velaro Events iendelee kufanya kazi na taarifa zako ziwe salama, lakini huduma inatolewa kama ilivyo. Kufika kwa SMS na WhatsApp kunategemea mitandao na watoa huduma.',
           'Hakiki jumla muhimu kabla ya kuchukua hatua. Kwa kadiri sheria inavyoruhusu, hatuwajibiki kwa hasara zisizo za moja kwa moja, na dhima yetu yote haizidi ulichotulipa katika miezi 12 kabla ya dai.',
         ],
       },
@@ -300,7 +300,7 @@ export const LEGAL_UI: Record<Lang, {
     updated: 'Last updated',
     privacy: 'Privacy', terms: 'Terms', contact: 'Contact', home: 'Home',
     contactTitle: 'Contact us',
-    contactIntro: 'Questions about Michango, your plan, or your data? Reach us here.',
+    contactIntro: 'Questions about Velaro Events, your plan, or your data? Reach us here.',
     email: 'Email', phone: 'Phone', whatsapp: 'WhatsApp', address: 'Address', dpo: 'Data protection officer', pdpc: 'PDPC registration',
     noContact: 'Our contact details will be added here shortly.',
     dataRequests: 'To see, correct, download or delete your data you can also use the app: Profile menu → Your data. Guests can remove their details from their invitation card link.',
@@ -312,7 +312,7 @@ export const LEGAL_UI: Record<Lang, {
     updated: 'Imesasishwa',
     privacy: 'Faragha', terms: 'Masharti', contact: 'Mawasiliano', home: 'Mwanzo',
     contactTitle: 'Wasiliana nasi',
-    contactIntro: 'Una maswali kuhusu Michango, kifurushi chako au taarifa zako? Tupate hapa.',
+    contactIntro: 'Una maswali kuhusu Velaro Events, kifurushi chako au taarifa zako? Tupate hapa.',
     email: 'Barua pepe', phone: 'Simu', whatsapp: 'WhatsApp', address: 'Anwani', dpo: 'Afisa wa ulinzi wa taarifa', pdpc: 'Usajili wa PDPC',
     noContact: 'Mawasiliano yetu yataongezwa hapa hivi karibuni.',
     dataRequests: 'Kuona, kurekebisha, kupakua au kufuta taarifa zako unaweza pia kutumia programu: Menyu ya wasifu → Taarifa zako. Wageni wanaweza kuondoa taarifa zao kupitia kiungo cha kadi yao ya mwaliko.',

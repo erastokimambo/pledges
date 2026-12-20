@@ -164,7 +164,7 @@ function useAccountDownload() {
       ...labels, account: t('rights.account'), events: t('rights.events'), role: t('rights.role'), owner: t('rights.owner'), member: t('rights.member'),
       myCommittee: t('rights.myCommittee'), myActions: t('rights.myActions'),
     });
-    saveSheets(format, `michango-${fileSlug(user.name) || 'account'}`, sheets, t('rights.readme', { date: today() }));
+    saveSheets(format, `velaro-events-${fileSlug(user.name) || 'account'}`, sheets, t('rights.readme', { date: today() }));
   }, [user, labels, t]);
 }
 
@@ -300,7 +300,7 @@ export function EventDataPanel({ event }: { event: EventDoc }) {
 
   const build = async (format: Format, win: Window | null) => {
     const snap = await loadEventSnapshot(event.id);
-    if (format !== 'pdf') { saveSheets(format, `michango-${fileSlug(event.name) || event.id}`, eventSheets(snap, labels), t('rights.readme', { date: today() })); return; }
+    if (format !== 'pdf') { saveSheets(format, `velaro-events-${fileSlug(event.name) || event.id}`, eventSheets(snap, labels), t('rights.readme', { date: today() })); return; }
     const p = (k: string) => t(`rights.print.${k}`);
     const l = Object.fromEntries(PRINT_KEYS.map((k) => [k, p(k)])) as unknown as PrintLabels;
     win!.document.open();

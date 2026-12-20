@@ -1,4 +1,4 @@
-# Pledges (Michango)
+# Velaro Events
 
 Pledges, payments, invitation cards and budgets for weddings and events in Tanzania.
 

@@ -28,9 +28,9 @@ export function meetingIcs(m: MeetingDoc, eventName: string, now = new Date()): 
   const start = new Date(m.startsAt);
   const end = new Date(start.getTime() + 2 * 3600_000);
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Michango//Pledges//SW', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Velaro Events//Velaro Events//SW', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${m.id}@michango`,
+    `UID:${m.id}@velaro-events`,
     `DTSTAMP:${icsDate(now)}`,
     `DTSTART:${icsDate(start)}`,
     `DTEND:${icsDate(end)}`,

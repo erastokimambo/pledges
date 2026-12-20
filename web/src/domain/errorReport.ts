@@ -34,7 +34,7 @@ export const ignored = (message: string, action = '') => !message.trim() || EXPE
 
 /** A short device label from the user agent (never the whole string). */
 export function deviceOf(ua: string, native = false): string {
-  if (native) return 'Michango app (Android)';
+  if (native) return 'Velaro Events app (Android)';
   const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
   const br = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /OPR\/|Opera/.test(ua) ? 'Opera' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
   return [os, br].filter(Boolean).join(' · ');

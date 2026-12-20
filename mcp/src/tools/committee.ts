@@ -27,7 +27,7 @@ export const committeeTools = [
   tool({
     name: 'invite_member',
     tier: 'committee',
-    description: 'Invites someone to the committee by mobile number (preferred) or email. They join when they sign in to Michango with that number or confirmed email. Send them the app link yourself, or ask the person to.',
+    description: 'Invites someone to the committee by mobile number (preferred) or email. They join when they sign in to Velaro Events with that number or confirmed email. Send them the app link yourself, or ask the person to.',
     input: {
       eventId,
       phone: z.string().optional().describe('Mobile number, e.g. 0754 123 456.'),

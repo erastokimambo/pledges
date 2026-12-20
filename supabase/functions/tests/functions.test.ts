@@ -445,12 +445,12 @@ Deno.test('admin users: invite staff by phone sends one SMS; existing accounts g
   assertEquals([out.status, out.phone, out.sms], ['invited', '+255712345678', true]);
   assertEquals(invites['inv-1'], { phone: '+255712345678', roles: ['support'] });
   assertEquals(texts[0].phone, '+255712345678');
-  assertMatch(texts[0].body, /^Habari Asha, umealikwa kuwa Huduma kwa wateja kwenye Michango\. Jisajili kwa namba hii: https:\/\/.+\/login$/);
+  assertMatch(texts[0].body, /^Habari Asha, umealikwa kuwa Huduma kwa wateja kwenye Velaro Events\. Jisajili kwa namba hii: https:\/\/.+\/login$/);
   assert(texts[0].body.length <= 160);
 
   const g = await (await post({ phone: '+255754000111', name: 'Ben', roles: ['finance'], lang: 'en' })).json();
   assertEquals(g.status, 'granted');
-  assertMatch(texts[1].body, /^Hi Ben, you now have Finance access on Michango\./);
+  assertMatch(texts[1].body, /^Hi Ben, you now have Finance access on Velaro Events\./);
 
   assertEquals((await h(req('DELETE', '/admin/users/invites/inv-1', { token: 'a', otp: totp(SECRET, now) }))).status, 200);
   assertEquals((await h(req('DELETE', '/admin/users/invites/inv-1', { token: 'a', otp: totp(SECRET, now) }))).status, 404);

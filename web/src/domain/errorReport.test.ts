@@ -47,7 +47,7 @@ describe('error reporting (like The Table)', () => {
     expect(() => report({ kind: 'crash', message: 'boom on android' })).not.toThrow();
     configureReporting({ native: true, send: (b) => { sent.push(b); return Promise.resolve(); } });
     report({ kind: 'crash', message: 'boom again' });
-    expect(sent[0]).toMatchObject({ source: 'android', device: 'Michango app (Android)' });
+    expect(sent[0]).toMatchObject({ source: 'android', device: 'Velaro Events app (Android)' });
   });
 
   it('short device labels and the event from the address', () => {
