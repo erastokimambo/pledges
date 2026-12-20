@@ -64,7 +64,7 @@ function page({ preheader, sw, en, action }) {
   <tr><td align="center" style="padding:24px 12px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#FFFFFF;border:1px solid ${C.line};border-radius:14px;overflow:hidden">
       <tr><td bgcolor="${C.emerald}" style="background:${C.emerald};padding:22px 32px">
-        <img src="{{ .SiteURL }}/brand/email-logo.png" width="242" height="33" alt="Velaro Events" style="display:block;border:0;outline:none;width:180px;height:auto;color:${C.ivory};font-family:${FONT};font-size:22px;font-weight:700">
+        <img src="{{ .SiteURL }}/brand/email-logo.png" width="198" height="24" alt="Velaro Events" style="display:block;border:0;outline:none;width:180px;height:auto;color:${C.ivory};font-family:${FONT};font-size:22px;font-weight:700">
       </td></tr>
       <tr><td bgcolor="${C.gold}" style="background:${C.gold};height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
       <tr><td style="padding:28px 32px 8px">
